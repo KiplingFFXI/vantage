@@ -101,7 +101,7 @@ SKILL_TABLES = {
                    'pet_skill_param', 'pet_skill_finish_category', 'knockback', 'primary_sc', 'secondary_sc', 'tertiary_sc'],
 }
 # The weapon skills a level 75 player can reach: a skill level of 276 or under (the A+ cap at 75), or a relic weapon's,
-# which needs the weapon and no skill. The planner lists only these. Every weapon skill is read from a packet either way.
+# which needs the weapon and no skill. Only these are exported: no one on Phoenix can use any other.
 ERA_SKILL_LEVEL = 276
 RELIC_WEAPONSKILLS = {10, 26, 43, 57, 73, 89, 105, 121, 137, 153, 170, 185, 200, 216}
 # Which spell scripts can magic burst, by the helper they call (scripts/combat/basic/magic_burst.lua is asked by these
@@ -210,9 +210,7 @@ def skillchain_data(read, repo):
                'properties': [names[part.strip()] for part in chain[1].split(',')] if chain else []}
         if level:
             row['level'] = level
-        if (level and level <= ERA_SKILL_LEVEL) or ident in RELIC_WEAPONSKILLS:
-            row['era'] = True
-        if row['properties']:
+        if row['properties'] and ((level and level <= ERA_SKILL_LEVEL) or ident in RELIC_WEAPONSKILLS):
             weaponskills[ident] = row
     tables = {}
     for table, path in (('mob_skills', 'sql/mob_skills.sql'), ('pet_skills', 'sql/pet_skills.sql')):

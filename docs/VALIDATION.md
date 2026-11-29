@@ -30,7 +30,7 @@ The skillchain displays play Phoenix's rule as its code has it at `9785020970` w
 - A burst counts while a chain that formed is there (`scripts/combat/basic/magic_burst.lua`). Its damage is 1.25 plus 0.05 a step (`modules/era/lua/combat/magic_burst.lua`).
 - The chain damage multipliers are the era table in `modules/era/lua/combat/skillchain.lua`.
 
-`tools/export_catalog.py` writes `vantage/data/skillchains.lua` from the pinned weapon skill, mob skill, pet skill and blue magic tables, with the era module SQL applied over them. Each blood pact takes its avatar, level and recast timer from `sql/abilities.sql`, and one tagged for content Phoenix has off is left out. A weapon skill that needs more than 276 skill, past the era cap, is marked out of era. Relic weapon skills stay. `tests/test_skillchains.lua` checks the rules above against made-up packets.
+`tools/export_catalog.py` writes `vantage/data/skillchains.lua` from the pinned weapon skill, mob skill, pet skill and blue magic tables, with the era module SQL applied over them. Each blood pact takes its avatar, level and recast timer from `sql/abilities.sql`, and one tagged for content Phoenix has off is left out. A weapon skill that needs more than 276 skill, past the era cap, is left out. Relic weapon skills stay. `tests/test_skillchains.lua` checks the rules above against made-up packets.
 
 Some things can't be read from the source. A skill's travel time to the server is guessed, so the window's edges are moved in by 0.2 and 0.6 seconds. A burst's cast time is the base one, with no Fast Cast or haste. The party's weapon skills are only the ones Vantage saw each member use. A day or weather hint is left out, as Vantage has no reader for the weather yet.
 

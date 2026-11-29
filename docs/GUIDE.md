@@ -377,7 +377,7 @@ These start off:
 
 Under **Alerts** on its **Show** tab, five notices start off: the window opening, the window closing at 2 seconds, a chain forming, a burst landing and a chain starting over. They show like your other alerts, with no sound, and need **Alerts** on and not muted.
 
-**Plan a chain** works a chain out before you try it. It's a fold on the **Skillchains** page's **Show** tab, after **Alerts** and before the **Magic burst** fold. Pick an opener and up to three weapon skills after it. Each step says what it makes, its burst bonus and its damage multiplier, or that it starts over. In each list after the opener, a skill that would chain shows what it makes, like **Savage Blade > Light**. **Only weapon skills I have** starts on. With it on, the lists hold only your own weapon skills, and after the opener only the ones that chain. With it off, every weapon skill is listed. Picking a different skill for a step, or **None**, clears the steps after it. The plan lasts until you unload Vantage.
+**Plan a chain** works a chain out before you try it. It's a fold on the **Skillchains** page's **Show** tab, after **Alerts** and before the **Magic burst** fold. Pick an opener and up to three weapon skills after it. Each step says what it makes, its burst bonus and its damage multiplier, or that it starts over. In each list after the opener, a skill that would chain shows what it makes, like **Savage Blade > Light**. **Only weapon skills I have** starts on. With it on, the lists hold only your own weapon skills, and after the opener only the ones that chain. With it off, every weapon skill on Phoenix is listed. Picking a different skill for a step, or **None**, clears the steps after it. The plan lasts until you unload Vantage.
 
 ### Magic burst
 

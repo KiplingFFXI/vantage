@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1
+
+- **Plan a chain** lists only the weapon skills that exist on Phoenix. Skills past the era skill cap, like Aeolian Edge and Requiescat, are gone from its lists, and so are the mythic and empyrean skills. Relic skills stay.
+
 ## 1.5.0
 
 This update adds displays that follow skillchains and magic bursts, lets Vantage hide while the chat log or a game menu is open, gives countdowns a minutes and seconds look, and makes every tooltip say what the thing is.

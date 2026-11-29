@@ -21,7 +21,15 @@ local count = 0;
 for _, row in pairs(DATA.combos) do for _ in pairs(row) do count = count + 1; end end
 assert(count == 29, 'Twenty-nine combinations: ' .. count);
 assert(DATA.combos[LIGHT][LIGHT] == LIGHT_II and DATA.combos[14][14] == 16, 'Light and Light make the level 4 Light.');
-assert(DATA.weaponskills[TORNADO_KICK].era ~= true, 'Tornado Kick needs 300 skill, past the 276 of era.');
+assert(DATA.weaponskills[TORNADO_KICK] == nil, 'Tornado Kick needs 300 skill, past the 276 of era, so it is left out.');
+local RELIC = { [10] = true, [26] = true, [43] = true, [57] = true, [73] = true, [89] = true, [105] = true, [121] = true, [137] = true,
+    [153] = true, [170] = true, [185] = true, [200] = true, [216] = true };
+local kept = 0;
+for id, row in pairs(DATA.weaponskills) do
+    kept = kept + 1;
+    assert(RELIC[id] or row.level and row.level <= 276, row.name .. ' needs more skill than era allows.');
+end
+assert(kept == 134, 'The 134 weapon skills Phoenix has: ' .. kept);
 assert(table.concat(DATA.weaponskills[MERCY_STROKE].properties, ',') == '14,9', 'Mercy Stroke has its era properties.');
 assert(chains.combine({ LIQUEFACTION }, DATA.weaponskills[SHOULDER_TACKLE].properties) == FUSION, 'Liquefaction and Impaction make Fusion.');
 assert(chains.combine({ FUSION }, DATA.weaponskills[SAVAGE_BLADE].properties) == LIGHT, 'Fusion and Fragmentation make Light.');
