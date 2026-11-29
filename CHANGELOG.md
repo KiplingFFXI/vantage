@@ -38,6 +38,7 @@ This update adds displays that follow skillchains and magic bursts, lets Vantage
 - **Times read as**, under **Text effects** on the main page, picks how every countdown reads. **Like the game (1m)** is the default and reads as before. **Minutes and seconds (1:05)** shows the seconds all the way down, like 1:05 and 0:45, and 1:02:05 from an hour. Over heads, a countdown wider than its icon gets smaller to fit.
 - Pointing at an icon over someone's head shows its tooltip, as on the party list: what the effect is, whose it is, what it does and its time. A party cooldown over a head shows its own. The icons stay click-through.
 - Tooltips are shorter and say what the thing is. Each leads with its name and what it does in the game's own words, now for recasts and party cooldowns too, then who it's on and who cast it, its time left (marked as an estimate where it is one) and its full length. The lines on how each time was worked out are gone from the tooltips, and **Copy timer details** still gives them.
+- An export made with 1.5.0 that holds one of the new settings, such as a skillchain display or a whole profile, can't be read by 1.4.0 or older. It asks you to update Vantage.
 
 ## 1.4.0
 
