@@ -19,6 +19,21 @@ Some things weren't checked. `modules/phoenix_ac` is an empty gitlink (`0d44a6c0
 
 Recheck when Phoenix opens WotG content or changes its era settings. The list is `AUDITED_OUT` in `tools/export_catalog.py`. An id that was left out does no harm if it does turn up. It tracks and draws under the game's own name, and one saved in a list or rule stays there until you take it out.
 
+## Skillchain rules
+
+The skillchain displays play Phoenix's rule as its code has it at `9785020970` with the era SQL applied. Each part was read in the source, not taken from a wiki.
+
+- The window is `GetSkillChainEffect` in `src/map/utils/battleutils.cpp`. An opener holds its properties for 10 seconds. A skill closes only once more than 3 seconds have passed. A chain starts the clock again and takes a second off the window. A skill too early, or one that doesn't combine, starts a new chain with a fresh 10 seconds. The step count stops at 5.
+- Which pair combines is `FormSkillchain`: the properties the chain holds in their order, each against the closer's in its order, the first pair that makes something.
+- A weapon skill counts only when its first target's result is not a miss or a parry and the mob is still alive (`src/map/entities/char_entity.cpp`). Blue magic counts under Chain Affinity or Azure Lore when it dealt damage, with no HP check. A summoner's list of what continues a chain has the summoned avatar's blood pacts up to its level. The game lists only that avatar's pacts, by ability id (`src/map/utils/charutils.cpp :3336-3368`), and an avatar's level is the summoner's main or support Summoner level (`src/map/utils/petutils.cpp :781-805`). The blue magic listed is the set the game sends in 0x044 (`src/map/packets/s2c/0x044_extended_job_blu.h`).
+- The client hears of a chain only as the closing hit's added effect, message 288 to 301, or 385 to 398 when the mob absorbs it (`src/map/action/action.cpp recordSkillchain`). A level 4 Light or Darkness is sent as plain Light or Darkness.
+- A burst counts while a chain that formed is there (`scripts/combat/basic/magic_burst.lua`). Its damage is 1.25 plus 0.05 a step (`modules/era/lua/combat/magic_burst.lua`).
+- The chain damage multipliers are the era table in `modules/era/lua/combat/skillchain.lua`.
+
+`tools/export_catalog.py` writes `vantage/data/skillchains.lua` from the pinned weapon skill, mob skill, pet skill and blue magic tables, with the era module SQL applied over them. Each blood pact takes its avatar, level and recast timer from `sql/abilities.sql`, and one tagged for content Phoenix has off is left out. A weapon skill that needs more than 276 skill, past the era cap, is marked out of era. Relic weapon skills stay. `tests/test_skillchains.lua` checks the rules above against made-up packets.
+
+Some things can't be read from the source. A skill's travel time to the server is guessed, so the window's edges are moved in by 0.2 and 0.6 seconds. A burst's cast time is the base one, with no Fast Cast or haste. The party's weapon skills are only the ones Vantage saw each member use. A day or weather hint is left out, as Vantage has no reader for the weather yet.
+
 ## Job ability effects
 
 **Only effects from job abilities** goes by the action Vantage saw put each effect on. Blood pacts and rolls count as job abilities. When Vantage didn't see the action, because the effect was up before you zoned in or loaded Vantage or it landed out of range, the tick goes by `vantage/data/ability_effects.lua`.

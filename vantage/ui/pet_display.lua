@@ -395,7 +395,7 @@ function display.details(found, now)
     if found.kind == 'jug' then return pet.jug_details(found.item); end
     if found.kind == 'maneuver' then return pet.maneuver_details(found.item, now); end
     if found.kind == 'recast' then return pet.recast_details(found.item, now); end
-    return require('ui.hud').details(found.item, now, SPAN);
+    return require('ui.hud').tooltip(found.item, now, SPAN);
 end
 
 return display;

@@ -60,3 +60,7 @@ reproduced, without editing it.
 The exporter leaves out the effects an audit found can't exist on Phoenix. The
 list is in the tool, and the audit is in docs/VALIDATION.md. It also lists the
 spells and job abilities players can have there, for the Timer durations page.
+It writes vantage/data/skillchains.lua too: every chain and the pairs that make
+them, the properties of each weapon skill, monster skill, pet skill and blue
+magic spell, and the spells that can burst, from the same pinned Phoenix
+revision with the era module SQL applied over the tables.

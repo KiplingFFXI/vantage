@@ -439,22 +439,12 @@ function methods:refresh(now, settings, snapshot, subjects, recast_rows)
     return shown;
 end
 
--- The tooltip of the charm line.
+-- The tooltip of the charm line: when the charm ends, an estimate from Phoenix's charm formula.
 function pet.charm_details(record, now)
     local countdown = require('ui.countdown_text');
-    if not record.deadline then
-        return 'Charmed. A charm\'s time is estimated from the mob\'s level, which the game gives with a /check before the charm.';
-    end
-    local lines = { record.deadline > now and 'Charm estimated to end in ' .. countdown.time(record.deadline - now) .. '.'
-        or 'The estimated charm time has passed.' };
-    lines[#lines + 1] = 'From Phoenix\'s charm formula with your CHR ' .. tostring(record.chr) .. ', your level ' .. tostring(record.level)
-        .. ', the level your /check gave, ' .. tostring(record.mob_level) .. (record.charm_time > 0 and ', and charm time gear +' .. record.charm_time or '') .. '.';
-    if record.familiar then
-        lines[#lines + 1] = 'Familiar added 25 to 30 minutes' .. (record.familiar_bonus > 0 and ' and ' .. record.familiar_bonus .. ' more' or '')
-            .. '; the estimate counts the least.';
-    end
-    lines[#lines + 1] = 'A /check gives a few mobs\' levels a little off, and gear Vantage doesn\'t know of can change it.';
-    return table.concat(lines, '\n');
+    if not record.deadline then return 'Charmed. A /check before the charm gives its time.'; end
+    return record.deadline > now and 'Charm ends in ' .. countdown.time(record.deadline - now) .. ' (estimate).'
+        or 'The estimated charm time has passed.';
 end
 
 -- The tooltip of a jug's clock.
@@ -464,17 +454,10 @@ function pet.jug_details(jug)
 end
 
 -- The tooltip of an automaton's HP shown as a number.
-function pet.hp_details()
-    return 'Your automaton\'s HP and max HP, from the automaton status the server sends you as a PUP. Every other pet\'s HP only '
-        .. 'comes as a percent. Vantage shows the number only while it agrees with the percent the game shows. When they '
-        .. 'don\'t agree, like at 0 HP, the bar shows the percent.';
-end
+function pet.hp_details() return 'Your automaton\'s HP and max HP.'; end
 
 -- The tooltip of an automaton's MP shown as a number.
-function pet.mp_details()
-    return 'Your automaton\'s MP and max MP, from the automaton status the server sends you as a PUP. Vantage shows the number '
-        .. 'only while it agrees with the percent the game shows.';
-end
+function pet.mp_details() return 'Your automaton\'s MP and max MP.'; end
 
 -- The tooltip of the mark on the TP bar.
 function pet.sic_details()
@@ -497,12 +480,13 @@ function pet.maneuver_details(line, now)
     return table.concat(lines, '\n');
 end
 
--- The tooltip of one recast row.
+-- The tooltip of one recast row: the ability, in the game's words, and when it's ready.
 function pet.recast_details(entry, now)
     local countdown = require('ui.countdown_text');
     local left = entry.row.remaining;
-    return entry.info.name .. (finite(left) and left > 0 and ' - ready in ' .. countdown.time(left) or '')
-        .. '\nFrom your recast timer. Full recast ' .. countdown.time(entry.full) .. '.';
+    local about = entry.row.ability_id and require('core.catalog').action_description('ability', entry.row.ability_id);
+    return entry.info.name .. (about and '\n' .. about or '') .. (finite(left) and left > 0 and '\nReady in ' .. countdown.time(left) or '')
+        .. '\nFull recast: ' .. countdown.time(entry.full);
 end
 
 -- What Sample displays show, by your main job: one of its pets with a few effects and recasts, and for any other job a

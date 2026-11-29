@@ -1,13 +1,15 @@
 -- Icon sets you add. Each is a folder in the icons folder of Vantage's settings folder, holding a picture for each effect
--- named by the effect's number, such as 33.png for Haste, or holding one folder that does. Each set is a choice beside
+-- named by the effect's number, such as 33.png for Haste, or holding one folder that does. A set's recasts folder holds a
+-- picture for each spell, job ability or weapon skill, named s, a or w and its number, such as s144.png for Fire, for
+-- Recast icons. Each set is a choice beside
 -- Original FFXI and XI View wherever status icons are picked (ui/icons.lua), and an effect a set has no picture for draws
 -- as Original FFXI would. Vantage ships no pictures. It only reads the ones put there.
 local packs = {};
 local steady = require('core.steady');
 
 -- The help of Reload icons and Open icons folder, on the main page and on Party list's Look tab.
-packs.reload_help = 'Reads the icons folder in Vantage\'s settings folder again, so a set you added or changed shows without reloading Vantage. Put each set in a folder of its own there, with a picture per effect named by its number, such as 33.png for Haste. Vantage reads folders, not zip files, so extract a zipped set into a folder first.';
-packs.open_help = 'Opens the folder your own icon sets go in. Put each set in a folder of its own, with a picture per effect named by its number, like 33.png for Haste. Vantage reads folders, not zip files, so extract a zipped set into a folder first. Then press Reload icons.';
+packs.reload_help = 'Reads the icons folder in Vantage\'s settings folder again, so a set you added or changed shows without reloading Vantage. Put each set in a folder of its own there, with a picture per effect named by its number, such as 33.png for Haste. A recasts folder in a set holds pictures for Recast icons, named s, a or w and the spell, job ability or weapon skill number, like s144.png for Fire. Vantage reads folders, not zip files, so extract a zipped set into a folder first.';
+packs.open_help = 'Opens the folder your own icon sets go in. Put each set in a folder of its own, with a picture per effect named by its number, like 33.png for Haste. A recasts folder in a set holds pictures for Recast icons, named s, a or w and the spell, job ability or weapon skill number, like s144.png for Fire. Vantage reads folders, not zip files, so extract a zipped set into a folder first. Then press Reload icons.';
 
 -- The picture kinds D3DX reads, the most bytes a picture may have, the most pixels it may be each way, and the most a
 -- set's usual texture is each way. A smaller picture is made at its own size.
@@ -30,7 +32,10 @@ local RETRY = 5;
 local BUILT_IN = { client = true, ['original ffxi'] = true, ['xi view'] = true };
 
 -- The sets found, in name order, by name, and their names. generation goes up each time the folder is read.
+-- recast_names are the names of the sets with recast pictures, effect_names of those with effect pictures, and
+-- recast_missing what the line under Recast icons says about a name it can't use, made once a read.
 local sets, by_name, names, scanned, generation = {}, {}, {}, false, 0;
+local recast_names, effect_names, recast_missing = {}, {}, {};
 -- The sets by their names in lower case, as Windows finds a folder whatever the case of its name, and what each name
 -- asked for found that way, so one in another case makes no new string each frame.
 local sets_lower, looked, looked_count = {}, {}, 0;
@@ -117,9 +122,47 @@ local function take(name, path, entries)
             elseif id then set.files[id], set.bytes[id], set.count = entry.name, tonumber(entry.size) or 0, set.count + 1;
             elseif picture then skip = 'Its name doesn\'t start with an effect number.'; end;
             if skip then set.skipped[#set.skipped + 1] = { file = entry.name, reason = skip }; end;
-        end;
+        elseif entry.name:lower() == 'recasts' then set.recast_folder = entry.name; end;
     end;
     return set;
+end;
+
+-- What a recast picture is for, from its name: s, a or w for a spell, a job ability or a weapon skill, then its number,
+-- as in s144.png or a35 Provoke.png, as the key it is kept under, such as s144. The second value says whether it is a
+-- picture at all.
+local RECAST_KINDS = { s = 'spell', a = 'job ability', w = 'weapon skill' };
+local function recast_key(name)
+    local stem, kind = name:match('^(.+)%.([^%.]+)$');
+    if not stem or not KINDS[kind:lower()] then return nil, false; end;
+    local letter, digits = stem:match('^([sSaAwW])(%d+)$');
+    if not letter then letter, digits = stem:match('^([sSaAwW])(%d+)[%s_%-%.]'); end;
+    local id = digits and #digits <= 4 and tonumber(digits);
+    if not id or id > 1023 then return nil, true; end;
+    return letter:lower() .. id, true;
+end;
+
+-- The pictures in set's recasts folder, kept with its effect pictures under their keys. recasts counts the ones used.
+local function read_recasts(set)
+    set.recasts = 0;
+    if not set.recast_folder then return; end;
+    local entries, why = assets().list_folder(set.path .. '/' .. set.recast_folder);
+    if not entries then
+        set.skipped[#set.skipped + 1] = { file = set.recast_folder, reason = why or 'It could not be read.' };
+        return;
+    end;
+    table.sort(entries, by_lower);
+    for _, entry in ipairs(entries) do
+        if not entry.folder then
+            local key, picture = recast_key(entry.name);
+            local file, skip = set.recast_folder .. '/' .. entry.name, nil;
+            if key and set.files[key] then
+                skip = 'Another picture in this set is already for ' .. RECAST_KINDS[key:sub(1, 1)] .. ' ' .. key:sub(2) .. '.';
+            elseif key and (tonumber(entry.size) or 0) > MOST_BYTES then skip = 'It is over 1 MB.';
+            elseif key then set.files[key], set.bytes[key], set.recasts = file, tonumber(entry.size) or 0, set.recasts + 1;
+            elseif picture then skip = 'Its name doesn\'t start with s, a or w and a number, as in s144.png.'; end;
+            if skip then set.skipped[#set.skipped + 1] = { file = file, reason = skip }; end;
+        end;
+    end;
 end;
 
 -- A set from its folder's files, or nil and why it isn't one. A zip that held its set in a folder extracts one folder
@@ -131,15 +174,17 @@ local function read_set(root, name)
     local entries, why = assets().list_folder(path);
     if not entries then return nil, why; end;
     local set = take(name, path, entries);
+    read_recasts(set);
     -- None can be a second picture for an effect while none is used, so each is too big.
-    if set.count == 0 and set.numbered > 0 then return nil, 'Each of its pictures named by effect number is over 1 MB.'; end;
-    if set.count == 0 then
+    if set.count == 0 and set.recasts == 0 and set.numbered > 0 then return nil, 'Each of its pictures named by effect number is over 1 MB.'; end;
+    if set.count == 0 and set.recasts == 0 then
         -- take put entries in name order, so the folders in it are too.
         local inside = {};
         for _, entry in ipairs(entries) do
             local listed = entry.folder and assets().list_folder(path .. '/' .. entry.name);
             local found = listed and take(name, path .. '/' .. entry.name, listed);
-            if found and found.count > 0 then
+            if found then read_recasts(found); end;
+            if found and (found.count > 0 or found.recasts > 0) then
                 found.inner = entry.name;
                 inside[#inside + 1] = found;
             end;
@@ -193,6 +238,7 @@ local function scan()
     for _, set in ipairs(sets) do release_textures(set); end;
     release_later();
     sets, by_name, names, left_out, folder_reason, scanned = {}, {}, {}, {}, nil, true;
+    recast_names, effect_names, recast_missing = {}, {}, {};
     archives, loose, nested, warning = {}, {}, {}, nil;
     sets_lower, looked, looked_count = {}, {}, 0;
     generation = generation + 1;
@@ -215,6 +261,8 @@ local function scan()
                 set, problem, inside = read_set(root, name);
                 if set then
                     sets[#sets + 1], by_name[name], names[#names + 1] = set, set, name;
+                    if set.count > 0 then effect_names[#effect_names + 1] = name; end;
+                    if set.recasts > 0 then recast_names[#recast_names + 1] = name; end;
                     sets_lower[name:lower()] = sets_lower[name:lower()] or set;
                 elseif inside then nested[#nested + 1] = { folder = name, count = inside }; end;
             end;
@@ -244,11 +292,13 @@ local function find(name)
     return known or nil;
 end;
 
--- The names of the sets found, in order, and a number that changes each time the folder is read again.
-function packs.names()
+-- The names of the sets found with effect pictures, in order, or with kind 'recasts' those with recast pictures.
+function packs.names(kind)
     if not scanned then scan(); end;
-    return names;
+    return kind == 'recasts' and recast_names or effect_names;
 end;
+
+-- A number that changes each time the folder is read again.
 
 function packs.generation()
     if not scanned then scan(); end;
@@ -263,7 +313,7 @@ function packs.name_of(name)
     return set and set.name;
 end;
 
--- Whether set name has a picture for effect id.
+-- Whether set name has a picture for effect id, or for a recast's key, such as s144.
 function packs.has(name, id)
     local set = find(name);
     return set ~= nil and set.files[id] ~= nil;
@@ -279,6 +329,21 @@ function packs.reason(name)
     if not text then
         text = 'The icon set ' .. name .. ' isn\'t in the icons folder, so the game\'s icons show. Put it back, then press Reload icons.';
         missing[name] = text;
+    end;
+    return text;
+end;
+
+-- What the line under Recast icons says about set name: that it isn't there, that it has no recast pictures, or why some
+-- of its pictures aren't used.
+function packs.recast_reason(name)
+    local set = find(name);
+    if set and set.recasts > 0 then return set.reason; end;
+    if type(name) ~= 'string' then return nil; end;
+    local text = recast_missing[name];
+    if not text then
+        text = set and ('The icon set ' .. set.name .. ' has no recasts folder with pictures in it, so the game\'s art shows. Put pictures named like s144.png in a recasts folder in it, then press Reload icons.')
+            or ('The icon set ' .. name .. ' isn\'t in the icons folder, so the game\'s art shows. Put it back, then press Reload icons.');
+        recast_missing[name] = text;
     end;
     return text;
 end;
@@ -523,7 +588,7 @@ function packs.report()
             sized[#sized + 1] = { file = set.files[id], size = failed.size, reason = failed.reason };
         end;
         table.sort(sized, function(a, b) return a.file < b.file; end);
-        out.sets[#out.sets + 1] = { name = set.name, inner_folder = set.inner, pictures = set.count, made = made, left_out = problems,
+        out.sets[#out.sets + 1] = { name = set.name, inner_folder = set.inner, pictures = set.count, recast_pictures = set.recasts, made = made, left_out = problems,
             sizes_failed = sized };
     end;
     return out;
@@ -536,7 +601,8 @@ if VANTAGE_TEST_MODE then
     function packs._set_folder_for_tests(value)
         test_folder = value;
         for _, set in ipairs(sets) do release_textures(set); end;
-        sets, by_name, names, scanned, missing = {}, {}, {}, false, {};
+        sets, by_name, names, scanned, missing, recast_missing = {}, {}, {}, false, {}, {};
+        recast_names, effect_names = {}, {};
         sets_lower, looked, looked_count = {}, {}, 0;
     end;
 end;

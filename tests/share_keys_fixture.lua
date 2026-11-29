@@ -218,7 +218,7 @@ return {
         .. ' text_outline text_shadow theme title_color title_size track_color unknown_color value_color warning_color'
         .. ' window_type',
     ['tracking'] = 'follow_subtarget max_entities stale_seconds',
-    ['visibility'] = 'hide_events hide_map hide_typing hide_ui',
+    ['visibility'] = 'hide_events hide_log hide_map hide_menus hide_typing hide_ui',
     ['window'] = 'height open peek sections tab width x y',
     ['window_style'] = 'font_size',
 };

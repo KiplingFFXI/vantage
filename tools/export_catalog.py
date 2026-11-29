@@ -83,6 +83,218 @@ def blob(repo, ref, path):
     return subprocess.check_output(['git', '-C', str(repo), 'show', ref + ':' + path])
 
 
+def tree(repo, ref, path):
+    out = subprocess.check_output(['git', '-C', str(repo), 'ls-tree', '--name-only', ref + ':' + path]).decode()
+    return sorted(line for line in out.splitlines() if line)
+
+
+# The Lua folders init.txt loads SQL from, in its order (modules/init.txt). dbtool runs them on the live database after
+# the base tables, so what they change about a skill's properties is what the server has.
+SQL_MODULES = ['phoenix/sql', 'era/sql/rov', 'era/sql/abyssea', 'era/sql/soa', 'era/sql/wotg']
+# The tables whose rows give skills their properties, and the columns that hold them.
+SKILL_TABLES = {
+    'mob_skills': ['mob_skill_id', 'mob_anim_id', 'mob_skill_name', 'mob_skill_aoe', 'mob_skill_aoe_radius', 'mob_skill_distance',
+                   'mob_anim_time', 'mob_prepare_time', 'mob_valid_targets', 'mob_skill_flag', 'mob_skill_param', 'knockback',
+                   'primary_sc', 'secondary_sc', 'tertiary_sc'],
+    'pet_skills': ['pet_skill_id', 'mob_skill_id', 'pet_anim_id', 'pet_skill_name', 'pet_skill_aoe', 'pet_skill_radius',
+                   'pet_skill_distance', 'pet_anim_time', 'pet_prepare_time', 'pet_valid_targets', 'pet_message', 'pet_skill_flag',
+                   'pet_skill_param', 'pet_skill_finish_category', 'knockback', 'primary_sc', 'secondary_sc', 'tertiary_sc'],
+}
+# The weapon skills a level 75 player can reach: a skill level of 276 or under (the A+ cap at 75), or a relic weapon's,
+# which needs the weapon and no skill. The planner lists only these. Every weapon skill is read from a packet either way.
+ERA_SKILL_LEVEL = 276
+RELIC_WEAPONSKILLS = {10, 26, 43, 57, 73, 89, 105, 121, 137, 153, 170, 185, 200, 216}
+# Which spell scripts can magic burst, by the helper they call (scripts/combat/basic/magic_burst.lua is asked by these
+# alone). Drain, Aspir and the Absorb spells call xi.spells.absorb, which never asks, so they can't. Blue magic asks only
+# under Burst Affinity or Azure Lore (scripts/globals/bluemagic.lua :882, :956, :1053, :1266).
+BURST_HELPERS = {'xi.spells.damage.useDamageSpell(': 'damage', 'xi.spells.enfeebling.useEnfeeblingSpell(': 'enfeeble',
+                 'xi.spells.enfeebling.useEnfeeblingSong(': 'song', 'xi.spells.blue.useMagicalSpell(': 'blue',
+                 'xi.spells.blue.useDrainSpell(': 'blue', 'xi.spells.blue.useBreathSpell(': 'blue',
+                 'xi.spells.blue.useEnfeeblingSpell(': 'blue'}
+SPELL_FOLDERS = ['black', 'white', 'ninjutsu', 'songs', 'blue']
+
+
+def sql_values(text):
+    """The SET @NAME = value lines of a SQL file, so a row's @SC_FUSION reads as its number."""
+    return {name: int(value) for name, value in re.findall(r'^SET @(\w+)\s*=\s*(-?\d+);', text, re.M)}
+
+
+def sql_field(text, values):
+    text = text.strip()
+    if not text.startswith("'") and ('+' in text or '|' in text):
+        total = 0
+        for part in re.split(r'[+|]', text):
+            total |= sql_field(part, values)
+        return total
+    if text.startswith('@'):
+        return values[text[1:]]
+    if text.startswith("'"):
+        return text.strip("'")
+    if text == 'NULL':
+        return None
+    return float(text) if '.' in text else int(text)
+
+
+def sql_rows(text, table, values):
+    rows = {}
+    for row in re.findall(r'^INSERT INTO `' + table + r'` VALUES \((.*)\);', text, re.M):
+        fields = [sql_field(field, values) for field in re.findall(r"'[^']*'|[^,]+", row)]
+        rows[fields[0]] = dict(zip(SKILL_TABLES[table], fields))
+    return rows
+
+
+def apply_module_sql(text, tables, values):
+    """What a module's SQL does to the skill tables: its UPDATEs by name or id, DELETEs and INSERTs, in file order."""
+    for statement in re.split(r';\s*\n', re.sub(r'--[^\n]*', '', text)):
+        statement = ' '.join(statement.split())
+        update = re.match(r'UPDATE `?(\w+)`? SET (.+?) WHERE `?(\w+)`? (=|IN) \(?(.+?)\)?$', statement, re.I)
+        if update and update[1] in tables:
+            rows, key = tables[update[1]], update[3]
+            wanted = {sql_field(value, values) for value in re.findall(r"'[^']*'|[^,\s]+", update[5])}
+            for column, value in re.findall(r'`?(\w+)`?\s*=\s*(-?[\w@.]+)', update[2]):
+                for row in rows.values():
+                    if row.get(key) in wanted and column in row:
+                        row[column] = sql_field(value, values)
+            continue
+        delete = re.match(r'DELETE FROM `?(\w+)`? WHERE `?(\w+)`? = (\d+)$', statement, re.I)
+        if delete and delete[1] in tables:
+            tables[delete[1]].pop(int(delete[3]), None)
+            continue
+        insert = re.match(r'INSERT INTO `(\w+)` VALUES \((.*)\)$', statement, re.I)
+        if insert and insert[1] in tables:
+            tables[insert[1]].update(sql_rows('INSERT INTO `' + insert[1] + '` VALUES (' + insert[2] + ');', insert[1], values))
+
+
+def properties(row):
+    return [value for value in (row['primary_sc'], row['secondary_sc'], row['tertiary_sc']) if value]
+
+
+def title(name):
+    return ' '.join(part.capitalize() for part in name.split('_'))
+
+
+def skillchain_data(read, repo):
+    """Everything data/skillchains.lua holds, read from the pinned Phoenix tree with its era SQL applied."""
+    kinds = read('data/enums/skillchain_type.yaml')
+    names = {}
+    types = {}
+    for name, ident, level in re.findall(r'^  (\w+):\s+(\d+) # Lv(\d)', kinds, re.M):
+        if int(ident) > 0:
+            names[name] = int(ident)
+            types[int(ident)] = {'name': title(name).replace(' Ii', ' II'), 'level': int(level)}
+    if len(types) != 16:
+        raise RuntimeError('Pinned skillchain types changed unexpectedly.')
+    camel = {title(name).replace(' ', ''): ident for name, ident in names.items()}
+    combos = {}
+    battle = read('src/map/utils/battleutils.cpp')
+    table = battle.split('skillchain_map = {', 1)[1].split('};', 1)[0]
+    for closer, resonance, result in re.findall(r'\{ \{ xi::SkillchainType::(\w+), xi::SkillchainType::(\w+) \}, xi::SkillchainType::(\w+) \}', table):
+        combos.setdefault(camel[resonance], {})[camel[closer]] = camel[result]
+    if sum(len(row) for row in combos.values()) != 29:
+        raise RuntimeError('Pinned skillchain table changed unexpectedly.')
+    elements = read('scripts/data/element_tables.lua').split('skillchainElementTable =', 1)[1].split('}\n', 1)[0]
+    element_ids = {'FIRE': 1, 'ICE': 2, 'WIND': 3, 'EARTH': 4, 'THUNDER': 5, 'WATER': 6, 'LIGHT': 7, 'DARK': 8}
+    for element, row in re.findall(r'\[xi.element.(\w+)\s*\] = \{([^}]*)\}', elements):
+        for ident, on in enumerate(row.split(','), 1):
+            if on.strip() == '1':
+                types[ident].setdefault('elements', []).append(element_ids[element])
+    weapon = read('data/weapon_skills.yaml').split('\nweapon_skills:\n', 1)[1]
+    era = dict(re.findall(r'^  (\w+):\s*\{[^}]*\blevel:\s*(\d+)', read('modules/era/data/weapon_skills.yaml'), re.M))
+    weaponskills = {}
+    for name, body in re.findall(r'^  (\w+):\n((?:    .*\n|\s*\n)*)', weapon, re.M):
+        ident = int(re.search(r'^    id:\s*(\d+)', body, re.M)[1])
+        chain = re.search(r'^    skillchain:\s*\[([^\]]*)\]', body, re.M)
+        level = re.search(r'^    level:\s*(\d+)', body, re.M)
+        level = int(era.get(name, level[1] if level else 0)) or None
+        row = {'name': title(name), 'skill': re.search(r'^    skill:\s*(\w+)', body, re.M)[1],
+               'properties': [names[part.strip()] for part in chain[1].split(',')] if chain else []}
+        if level:
+            row['level'] = level
+        if (level and level <= ERA_SKILL_LEVEL) or ident in RELIC_WEAPONSKILLS:
+            row['era'] = True
+        if row['properties']:
+            weaponskills[ident] = row
+    tables = {}
+    for table, path in (('mob_skills', 'sql/mob_skills.sql'), ('pet_skills', 'sql/pet_skills.sql')):
+        text = read(path)
+        tables[table] = sql_rows(text, table, sql_values(text))
+    for folder in SQL_MODULES:
+        for file in tree(repo, PHOENIX, 'modules/' + folder):
+            if file.endswith('.sql'):
+                text = read('modules/' + folder + '/' + file)
+                apply_module_sql(text, tables, sql_values(text))
+    mob_skills = {ident: properties(row) for ident, row in tables['mob_skills'].items() if properties(row)}
+    pet_skills = {}
+    for ident, row in tables['pet_skills'].items():
+        if properties(row):
+            pet_skills[ident] = {'name': title(row['pet_skill_name']), 'properties': properties(row),
+                                 'category': row['pet_skill_finish_category'], 'prepare': row['pet_prepare_time'] / 1000}
+            if row['mob_skill_id']:
+                pet_skills[ident]['mob_skill'] = row['mob_skill_id']
+    blue_text = read('sql/blue_spell_list.sql')
+    blue = {}
+    for row in re.findall(r'^INSERT INTO `blue_spell_list` VALUES \((.*)\);', blue_text, re.M):
+        fields = row.split(',')
+        # Blue magic chains on its first two properties only (src/map/entities/char_entity.cpp :1539).
+        chain = [int(value) for value in fields[5:7] if int(value)]
+        if chain:
+            blue[int(fields[0])] = chain
+    spell_text = read('sql/spell_list.sql')
+    values = sql_values(spell_text)
+    spells = {}
+    for row in re.findall(r'^INSERT INTO `spell_list` VALUES \((.*)\);', spell_text, re.M):
+        fields = row.split(',')
+        if fields[3] != TRUST_GROUP and fields[24].strip("'") in OPEN_CONTENT:
+            spells[fields[1].strip("'")] = (int(fields[0]), sql_field(fields[5], values), int(fields[10]))
+    bursts = {}
+    for folder in SPELL_FOLDERS:
+        for file in tree(repo, PHOENIX, 'scripts/actions/spells/' + folder):
+            name = file[:-4]
+            if not file.endswith('.lua') or name not in spells:
+                continue
+            ident, element, cast = spells[name]
+            script = read('scripts/actions/spells/' + folder + '/' + file)
+            kind = next((kind for helper, kind in BURST_HELPERS.items() if helper in script), None)
+            if kind and 1 <= element <= 8:
+                bursts[ident] = {'element': element, 'kind': kind, 'cast': cast / 1000}
+    ability_text = read('sql/abilities.sql')
+    abilities = {name: int(ident) for ident, name in re.findall(r"^INSERT INTO `abilities` VALUES \((\d+),'(\w+)'", ability_text, re.M)}
+    # Each avatar's blood pacts, by the pact's ability id: Carbuncle's from 512 to 520, sixteen each from Fenrir's at 528
+    # to Ramuh's, and Diabolos's from 656 to 667. The game lists one as a pet command once the avatar's level reaches the
+    # pact's (src/map/utils/charutils.cpp :3336-3368, src/map/utils/petutils.h :44-52).
+    avatars = [('Carbuncle', 512, 520), ('Diabolos', 656, 667)]
+    for offset, name in enumerate(['Fenrir', 'Ifrit', 'Titan', 'Leviathan', 'Garuda', 'Shiva', 'Ramuh']):
+        avatars.append((name, 528 + offset * 16, 543 + offset * 16))
+    for row in re.findall(r'^INSERT INTO `abilities` VALUES \((.*)\);', ability_text, re.M):
+        fields = row.split(',')
+        ident = int(fields[0])
+        avatar = next((name for name, low, high in avatars if low <= ident <= high), None)
+        if avatar and ident in pet_skills and pet_skills[ident]['category'] == 13 and fields[20].strip("'") in OPEN_CONTENT:
+            pet_skills[ident].update({'avatar': avatar, 'level': int(fields[3]), 'timer': int(fields[6])})
+    blue_mage = read('scripts/globals/job_utils/blue_mage.lua')
+    seconds = {effect: int(value) for effect, value in re.findall(r'xi.effect.(\w+), \{ duration = (\d+)', blue_mage)}
+    if not (seconds.get('CHAIN_AFFINITY') == seconds.get('AZURE_LORE') == seconds.get('BURST_AFFINITY') == 30):
+        raise RuntimeError('Pinned blue mage durations changed unexpectedly.')
+    return {
+        'types': types, 'combos': combos, 'weaponskills': weaponskills, 'mob_skills': mob_skills, 'pet_skills': pet_skills,
+        'blue': blue, 'bursts': bursts,
+        'abilities': {'chain_affinity': abilities['chain_affinity'], 'burst_affinity': abilities['burst_affinity'],
+                      'azure_lore': abilities['azure_lore'], 'meikyo_shisui': abilities['meikyo_shisui'], 'seconds': 30},
+    }
+
+
+def skillchain_lua(data):
+    def rows(table):
+        return ''.join(f'        [{key}] = {lua(value)},\n' for key, value in sorted(table.items()))
+    out = ['-- Generated by tools/export_catalog.py. Skillchain properties and rules from phoenix/live ' + PHOENIX[:10] + '.',
+           '-- types: each chain by its id, with its level and the elements that burst on it. combos: resonance, then closer,',
+           '-- then the chain they make. A skill lists its properties highest priority first.', 'return {']
+    for key in ('types', 'combos', 'weaponskills', 'mob_skills', 'pet_skills', 'blue', 'bursts'):
+        out.append(f'    {key} = {{\n{rows(data[key])}    }},')
+    out.append(f"    abilities = {lua(data['abilities'])},")
+    return '\n'.join(out) + '\n}\n'
+
+
 def lua(value):
     if isinstance(value, bool):
         return 'true' if value else 'false'
@@ -413,7 +625,9 @@ def main():
     for item, mod, value in re.findall(r'INSERT INTO `item_mods` VALUES \((\d+),(\d+),(-?\d+)\)', item_mods):
         if int(mod) in names:
             gear.setdefault(int(item), {})[names[int(mod)]] = int(value)
+    chains = skillchain_data(lambda path: read(args.phoenix, PHOENIX, path), args.phoenix)
     outputs = {
+        ROOT / 'vantage/data/skillchains.lua': skillchain_lua(chains),
         ROOT / 'vantage/data/catalog.lua': '-- Generated by tools/export_catalog.py.\nreturn {\n' +
             ''.join(f'    [{k}] = {lua(v)},\n' for k, v in sorted(result.items())) + '}\n',
         ROOT / 'vantage/data/effects.lua': effects,

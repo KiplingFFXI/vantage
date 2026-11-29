@@ -14,6 +14,8 @@ local starts = { [7] = true, [8] = true };
 local finishes = { [2] = true, [3] = true, [4] = true, [11] = true, [13] = true };
 local STOPPED = 0x7073;
 local own_pet;
+-- While a skillchain display is on, every start is read too, for the skill a unit readies (core/chain_reader.lua).
+local chain_reader = require('core.chain_reader');
 local sources = { [4] = 'spells', [6] = 'abilities', [11] = 'skills', [13] = 'pacts' };
 -- Absorb-STR to Absorb-CHR that took say so with 329 to 335 and name the Down they put on (Phoenix
 -- globals/spells/absorb_spell.lua :70, :79).
@@ -160,7 +162,7 @@ local decoded, result_rows = { rows = {} }, {};
 -- only a finished spell sends one (src/map/packets/s2c/0x028_battle2.cpp :40-46, src/map/action/action.cpp :103-107).
 local function decode_action(total)
     local category = read(82, 4);
-    if not wanted[category] and not (starts[category] and own_pet and read(40, 32) == own_pet) then return nil; end
+    if not wanted[category] and not (starts[category] and (chain_reader.watching or own_pet and read(40, 32) == own_pet)) then return nil; end
     local count = read(72, 6);
     if count < 1 or count > 15 then return nil; end
     local action, used = decoded, 0;
@@ -180,6 +182,8 @@ local function decode_action(total)
             local row = result_rows[used];
             if not row then row = {}; result_rows[used] = row; end
             row.target, row.param, row.message = target, read(start + 27, 17), read(start + 44, 10);
+            -- Whether it missed and whether it defeated the target, for the skillchain reader (core/chain_reader.lua).
+            row.resolution, row.info = read(start, 3), read(start + 17, 5);
             -- What the last packet read into this row, which this one may not have.
             row.added, row.added_param, row.reaction_param, row.reaction, row.reaction_kind = nil, nil, nil, nil, nil;
             at = at + 85;
@@ -975,6 +979,7 @@ function observer.read(e, now, snapshot, size, data)
     client.accept(e, now, snapshot, size, data);
     if id == 0x00A and size >= 50 then
         sneaking = {};
+        chain_reader.reset();
         halted, halted_count = {}, 0;
         return { { kind = 'reset', reason = 'Zone changed' } };
     end
@@ -984,7 +989,12 @@ function observer.read(e, now, snapshot, size, data)
         local action = observer.decode(e, size);
         own_pet = nil;
         if action then
+            -- A start from anything but your own pet is read only for the skillchain displays.
+            if starts[action.category] and not (snapshot.pet and action.actor == snapshot.pet.id) then
+                return chain_reader.read(action, snapshot, now, {});
+            end
             local out = action_events(action, snapshot, now);
+            if chain_reader.watching then chain_reader.read(action, snapshot, now, out); end
             -- Before what the action itself did, so an effect it put on its own user stays.
             local awake = acting(action, snapshot);
             if awake then table.insert(out, 1, awake); end

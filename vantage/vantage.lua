@@ -1,6 +1,6 @@
 addon.name = 'vantage';
 addon.author = 'Kipling';
-addon.version = '1.4.0';
+addon.version = '1.5.0';
 addon.desc = 'Customizable buff, debuff and recast timers, with buffs beside the game party list, for Phoenix.';
 addon.link = 'https://github.com/KiplingFFXI/vantage';
 
@@ -56,6 +56,7 @@ local recast_source = require('core.recasts');
 local recasts = recast_source.new();
 local cooldown_watch = require('core.party_cooldowns').new();
 local roll_watch = require('core.rolls').new();
+local chain_watch = require('core.skillchains').new();
 local pet_watch = require('core.pet').new(require('core.patterns').environment('VANTAGE_PET'));
 local ready_pulses = require('core.ready_pulse').new();
 local overhead = require('core.overhead');
@@ -115,6 +116,10 @@ local state = { settings=defaults.make(),snapshot={valid=false},view={rows={},su
 pet_watch.announce=function(key,message,t)
     if state.settings.alerts.enabled and not state.settings.alerts.muted then alerts:announce(key,message,t); end
 end;
+-- So do the skillchain display's.
+chain_watch.announce=function(key,message,t)
+    if state.settings.alerts.enabled and not state.settings.alerts.muted then alerts:announce(key,message,t); end
+end;
 local callbacks = {};
 local refresh;
 -- Packets that wake a refresh at once. Your 0x037 wakes one only when your status icons change, and the party's HP
@@ -122,7 +127,7 @@ local refresh;
 local refresh_packets = { [0x061]=true, [0x063]=true, [0x076]=true, [0x0DD]=true, [0x0E1]=true };
 local no_subjects = {};
 -- What a Present checks between refreshes, since no packet says it changed.
-local visibility_keys = { 'hidden', 'map', 'in_event', 'chat_open' };
+local visibility_keys = { 'hidden', 'map', 'in_event', 'chat_open', 'full_log', 'menu_open' };
 
 local function now()
     return tonumber(ashita.time.get_tick64()) / 1000;
@@ -1193,6 +1198,11 @@ function callbacks.sound_files()
     return sound.files();
 end
 
+-- The Chain log's Clear button.
+function callbacks.clear_chain_log()
+    chain_watch:reset_stats();
+end
+
 function callbacks.refresh_sounds()
     return sound.refresh();
 end
@@ -1370,7 +1380,7 @@ local function clear_zone(reason,t)
     tracker:clear(reason,t);
     recasts:reset();
     -- Rolls, charms and /check levels belong to the zone they were seen in. A jug can come along.
-    roll_watch:clear(); pet_watch:clear(t);
+    roll_watch:clear(); pet_watch:clear(t); chain_watch:forget_all();
     state.recast_sampled,state.recast_demand=nil,nil;
     alerts:reset();
     state.queue={};
@@ -1589,6 +1599,11 @@ refresh = function(t, force_roster)
     -- The Phantom Roll display's rolls and the pet display's pet, from this refresh's view and recasts.
     state.view.rolls=roll_watch:refresh(t,state.settings,snapshot,state.view.rows);
     state.view.pet=pet_watch:refresh(t,state.settings,snapshot,state.party_subjects,state.recasts.rows);
+    -- The skillchain displays' chains, and whether the packet reader reads every start for them.
+    local chains_on=false;
+    for _,id in ipairs(require('core.skillchains').IDS) do chains_on=chains_on or state.settings[id].enabled==true; end
+    require('core.chain_reader').watching=chains_on;
+    state.view.skillchains=chains_on and chain_watch:refresh(t,state.settings,snapshot) or nil;
     local events=tracker:drain_events();
     -- A wear-off of your own cast adds its time to the learned ones once nothing spoiled it for a second, saved with
     -- the settings but kept out of Undo. A fight can learn many, so they wait for the next save, at most a minute. Each
@@ -1637,10 +1652,17 @@ local function export_pending()
     if not saved then problem(issue or 'The report could not be saved.'); end;
 end;
 
+-- Whether the full-screen chat log or a game menu hides Vantage by the user's rules. Party list and Overhead icons
+-- hide for these too.
+local function by_menus(rules,snapshot)
+    return (rules.hide_log and snapshot.full_log) or (rules.hide_menus and snapshot.menu_open) or false;
+end;
+
 -- Whether the user's own rules hide the panels, and with them the settings window, for this snapshot.
 local function hidden_by_rules(settings,snapshot)
     local rules=settings.visibility;
-    return (rules.hide_events and snapshot.in_event) or (rules.hide_map and snapshot.map) or (rules.hide_ui and snapshot.hidden) or false;
+    return (rules.hide_events and snapshot.in_event) or (rules.hide_map and snapshot.map) or (rules.hide_ui and snapshot.hidden)
+        or by_menus(rules,snapshot) or false;
 end;
 
 -- A copy parked by a save that failed on a character since switched away from is written once its file can
@@ -1699,6 +1721,8 @@ local function present()
     if t~=state.sampled then tracker:project(state.view,t,state.party_remapped); recasts:project(state.recasts,t); end
     local focused=game_focused(t);
     callbacks.focused=focused;
+    -- Times read as: every countdown this frame reads the game's way or as a clock.
+    require('ui.countdown_text').set_format(state.settings.style.time_format);
     local ok,shift=true,false;
     if focused then ok,shift=pcall(shift_held); end;
     callbacks.shift=ok and shift or false;
@@ -1817,7 +1841,7 @@ local function present()
     -- while it is open.
     local treasure_open=state.ready~=false and not party_waits and s.party_ui.enabled and not s.party_ui.preview and native_party.treasure_open()==true;
     -- The strips' show conditions hide them, unless their samples or edit mode show them.
-    if state.ready~=false and not party_waits and not displays_hidden and not treasure_open and (s.party_ui.preview or callbacks.editing or require('core.conditions').shown('party_ui')) then
+    if state.ready~=false and not party_waits and not displays_hidden and not treasure_open and not by_menus(s.visibility,state.snapshot) and (s.party_ui.preview or callbacks.editing or require('core.conditions').shown('party_ui')) then
         party_options.shift,party_options.global_style,party_options.cooldowns=callbacks.shift and not callbacks.editing,s.style,s.party_cooldowns;
         -- In edit mode a panel of its own leaves the mouse and the keys to edit mode, one that scrolls too.
         party_options.editing=callbacks.editing;
@@ -2066,6 +2090,10 @@ ashita.events.register('packet_in','vantage_packet_in',function(e)
         elseif observation.kind=='roll' then
             -- A roll goes to the Phantom Roll display, and what the pet display follows goes to it, on or off.
             if state.settings.rolls.enabled then roll_watch:observe(observation,now()); end
+        elseif observation.kind=='chain_skill' or observation.kind=='chain_burst' or observation.kind=='chain_ready' then
+            -- What makes or readies a skillchain goes to the skillchain displays, and draws from the next refresh.
+            chain_watch:observe(observation,now(),state.snapshot,state.settings.skillchain);
+            woken=true;
         elseif observation.kind=='used' then
             -- Your job ability, or your avatar's pact going off, goes to the recast reader for the cooldown it starts.
             recasts:used(observation.ability,now());
@@ -2116,9 +2144,26 @@ local function overhead_frame()
     local started=performance and performance.now();
     local t=now();
     -- Their show conditions hide the blocks over heads; the samples still show.
-    local lines=overhead.update(state.view,state.settings,state.snapshot,t,state.hidden or state.gui_off,not conditions.shown('overhead'),
+    local lines=overhead.update(state.view,state.settings,state.snapshot,t,state.hidden or state.gui_off or by_menus(state.settings.visibility,state.snapshot),not conditions.shown('overhead'),
         callbacks.effect_filters,callbacks.effect_recipients);
-    overhead_icons.draw(overhead.plan,state.party_subjects,state.settings,t,callbacks.effect_filters,callbacks.effect_recipients);
+    -- The mouse finds an icon as it does on the party strips: not while Shift drags, the chat line is open, a button
+    -- is held, edit mode is on or the settings window or edit mode's bar is under it.
+    local imgui=require('imgui');
+    local mx,my=imgui.GetMousePos();
+    local pointing=callbacks.focused and not callbacks.shift and not callbacks.editing and state.snapshot.chat_open~=true
+        and not imgui.IsMouseDown(0) and not callbacks.settings_blocks_input(mx,my,false,false);
+    overhead_icons.draw(overhead.plan,state.party_subjects,state.settings,t,callbacks.effect_filters,callbacks.effect_recipients,
+        nil,pointing and mx or nil,my);
+    local effect,cooldown,name,id=overhead_icons.hovered();
+    if effect then
+        if cooldown then
+            imgui.BeginTooltip();imgui.PushTextWrapPos(360);
+            imgui.TextUnformatted(require('core.party_cooldowns').details(effect,t));
+            imgui.PopTextWrapPos();imgui.EndTooltip();
+        else
+            require('ui.party_hud').effect_tooltip(imgui,effect,{name=name},(state.party_subjects or {})[id]);
+        end;
+    end;
     overhead_preview.draw(state.settings,state.snapshot,t,callbacks.effect_filters,callbacks.effect_recipients);
     if performance then performance.record('frame.overhead',started);end;
     if lines then
@@ -2214,7 +2259,7 @@ local function run_command(e)
     if command=='' or command=='settings' then
         if not state.settings.window.open then
             show_settings('Home');
-            if hidden_by_rules(state.settings,state.snapshot) then say('The settings window shows when the event, map or hidden interface ends.'); end
+            if hidden_by_rules(state.settings,state.snapshot) then say('The settings window shows when the event, map, chat log, game menu or hidden interface ends.'); end
         else
             -- A stopped window isn't on screen, so this closes it too and the next /vg opens it and tries
             -- it again. The close is saved, so the window doesn't open (or fail) again on the next load.
@@ -2319,6 +2364,7 @@ local function run_command(e)
         state.settings.alerts.notice_locked=command=='lock';
         state.settings.party_cooldowns.list.locked,state.settings.ready_pulse.locked=command=='lock',command=='lock';
         state.settings.rolls.locked,state.settings.pet.locked=command=='lock',command=='lock';
+        for _,id in ipairs(require('core.skillchains').IDS) do state.settings[id].locked=command=='lock'; end
         callbacks.changed('after'); save();
         say(command=='lock' and 'Every display is locked.' or 'Every display is unlocked. Hold Shift and drag one to move it.');
     elseif command=='edit' then
@@ -2491,4 +2537,4 @@ ashita.events.register('command','vantage_command',function(e)
 end);
 
 if VANTAGE_TEST_MODE then return {state=state,tracker=tracker,alerts=alerts,callbacks=callbacks,refresh=refresh,cooldowns=cooldown_watch,
-    pulses=ready_pulses,rolls=roll_watch,pet=pet_watch,party_subjects=party_subjects}; end
+    pulses=ready_pulses,rolls=roll_watch,pet=pet_watch,chains=chain_watch,party_subjects=party_subjects}; end

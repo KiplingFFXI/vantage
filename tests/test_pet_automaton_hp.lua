@@ -39,7 +39,7 @@ local function hover()
     end
 end
 local found = hover();
-assert(found and display.details(found, MOCK.now):find('percent', 1, true), 'The bar\'s tooltip says where the number comes from.');
+assert(found and display.details(found, MOCK.now):find('max HP', 1, true), 'The bar\'s tooltip says what the number is.');
 settings.pet.exact_hp = false;
 assert(not hover(), 'With the percent showing, the bar has no tooltip.');
 settings.pet.exact_hp = true;

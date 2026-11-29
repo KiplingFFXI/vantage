@@ -15,7 +15,7 @@ CLIENT = Path(os.environ['ASHITA_LIBS']).resolve().parent.parent / 'SquareEnix' 
 class LookConfirmPreviewTests(unittest.TestCase):
     def replay(self, width, height, font_size):
         # The page scrolled so Skin is on screen, as it is when a player reaches for it.
-        actions = [{'frame': 4, 'mouse': [100 + width * 0.6, 300], 'wheel': -3 if font_size < 30 else -8}]
+        actions = [{'frame': 4, 'mouse': [100 + width * 0.6, 300], 'wheel': -3 if font_size < 30 else -10}]
         for frame, target in ((7, '##main_skin'), (12, 'Mint##Mint'), (19, 'Cancel##look_main_skin'), (24, '##main_skin'), (29, 'Mint##Mint'),
                               (36, 'Apply##look_main_skin')):
             actions.extend([{'frame': frame, 'target': target, 'down': True}, {'frame': frame + 1, 'down': False}])

@@ -140,11 +140,10 @@ local function tooltip(imgui, effect, member, subject)
             imgui.TextUnformatted('Level Sync is active without a fixed countdown.');
         else
             local timer = layout.effect_time(effect);
-            local source = effect.status == 'server' and 'Supplied timer' or effect.status == 'estimated' and 'Estimated timer';
-            if source and timer ~= '' then imgui.TextUnformatted(source .. ': ' .. timer); end
-            if effect.reason and effect.reason ~= '' then imgui.TextUnformatted(effect.reason); end
+            if timer ~= '' and (effect.status == 'server' or effect.status == 'estimated') then
+                imgui.TextUnformatted('Time left: ' .. timer .. (effect.status == 'estimated' and not effect.exact and ' (estimate)' or ''));
+            end
         end
-        if subject and subject.complete == false then imgui.TextUnformatted('Vantage may not see every effect on this member.'); end
     end
     imgui.PopTextWrapPos();
     imgui.EndTooltip();

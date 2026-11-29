@@ -9,12 +9,26 @@ local function non_negative(value)
 end
 
 -- Every time Vantage shows reads as the game's own: whole hours from an hour, whole minutes from a minute, then
--- seconds rounded up, so 59.5 seconds shows 60s. Each text is made once, by what it shows, so a ticking countdown
--- makes nothing. Bounded, as a long timer's hours each make one. A time that isn't one is turned away first, so it
--- never takes a slot.
+-- seconds rounded up, so 59.5 seconds shows 60s. With Times read as on Minutes and seconds (style.time_format
+-- 'clock', set by countdown.set_format), it reads as a clock instead: 0:45, 1:05, and 1:02:05 from an hour, the
+-- seconds rounded up. Each text is made once, by what it shows, so a ticking countdown makes nothing. Bounded, as a
+-- long timer's hours each make one. A time that isn't one is turned away first, so it never takes a slot.
 local texts, text_count = {}, 0
+local clock_texts, clock_count, clock = {}, 0, false
+function countdown.set_format(format) clock = format == 'clock' end
+local function clock_time(seconds)
+    local whole = math.ceil(seconds)
+    local text = clock_texts[whole]
+    if text then return text end
+    local hours, minutes, left = math.floor(whole / 3600), math.floor(whole % 3600 / 60), whole % 60
+    if hours > 0 then text = ('%d:%02d:%02d'):format(hours, minutes, left)
+    else text = ('%d:%02d'):format(minutes, left) end
+    if clock_count < 16384 then clock_texts[whole], clock_count = text, clock_count + 1 end
+    return text
+end
 function countdown.time(seconds)
     if not non_negative(seconds) then return '' end
+    if clock then return clock_time(seconds) end
     local key = seconds >= 3600 and 20000 + math.floor(seconds / 3600) or seconds >= 60 and 10000 + math.floor(seconds / 60)
         or math.ceil(seconds)
     local text = texts[key]

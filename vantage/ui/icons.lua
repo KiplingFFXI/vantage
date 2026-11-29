@@ -164,26 +164,36 @@ function icons.reason(artwork, id)
 end
 
 -- The icon choices: Original FFXI and XI View, then your sets, with saved among them while its set isn't there, and
--- what each is called. Kept for each saved choice until the sets are read again, so a frame makes none.
+-- what each is called. With kind 'recasts', the Recast icons choices: the sets with recast pictures, and saved among
+-- them while its set has none. Kept for each saved choice until the sets are read again, so a frame makes none.
 local built_in = { 'Original FFXI', 'XI View' }
-local choice_lists, choice_generation = {}, nil
-function icons.choices(saved)
+local choice_lists, choice_generation = { effects = {}, recasts = {} }, nil
+function icons.choices(saved, kind)
     local generation = packs.generation()
-    if choice_generation ~= generation then choice_lists, choice_generation = {}, generation end
+    if choice_generation ~= generation then choice_lists, choice_generation = { effects = {}, recasts = {} }, generation end
+    local recasts = kind == 'recasts'
+    local lists = recasts and choice_lists.recasts or choice_lists.effects
     local key = type(saved) == 'string' and saved or false
-    local held = choice_lists[key]
+    local held = lists[key]
     if held then return held.list, held.names end
     local list, names = {}, {}
     for index, name in ipairs(built_in) do list[index], names[name] = name, name end
-    for _, name in ipairs(packs.names()) do list[#list + 1], names[name] = name, name end
+    for _, name in ipairs(packs.names(recasts and 'recasts' or nil)) do list[#list + 1], names[name] = name, name end
     if key and not names[key] then
         local found = packs.name_of(key)
-        if found then names[key] = found
+        if found and (not recasts or names[found]) then names[key] = found
+        elseif found then list[#list + 1], names[key] = key, found .. ' (no recast pictures)'
         elseif packs.valid_name(key) then list[#list + 1], names[key] = key, key .. ' (not in the icons folder)' end
     end
     held = { list = list, names = names }
-    choice_lists[key] = held
+    lists[key] = held
     return list, names
+end
+
+-- The line under Recast icons: why its set can't be used, or why some of its pictures aren't, or nil.
+function icons.recast_reason(artwork)
+    if artwork_kinds[artwork] then return nil end
+    return packs.recast_reason(artwork)
 end
 
 -- Reload icons: the icons folder is read again, and what a note says about it, with any packed set not extracted yet,

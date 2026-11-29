@@ -367,7 +367,7 @@ function MOCK.putbits(bytes, offset, length, value)
 end
 -- A 0x028's bytes: the actor at bit 40, the target count at 72, the category at 82, the action id at 86 and the recast
 -- at 118 when given. From bit 150 each target { id, rows } is its id and result count, then each result is 85 bits with
--- its param at +27 and its message at +44. After those come the added effect and the reaction, each a flag bit and,
+-- its resolution at +0, its info at +17, its param at +27 and its message at +44. After those come the added effect and the reaction, each a flag bit and,
 -- when it's set, its own bits: an added effect's param at +10 and message at +27, and a reaction's kind at +0, param at
 -- +10 and message at +24. A row's reaction can be true for one with no message.
 function MOCK.action_bytes(actor, category, id, targets, recast)
@@ -377,6 +377,8 @@ function MOCK.action_bytes(actor, category, id, targets, recast)
     for _, target in ipairs(targets) do
         put(bytes, at, 32, target.id); put(bytes, at + 32, 4, #target.rows); at = at + 36;
         for _, row in ipairs(target.rows) do
+            -- A row's resolution (1 a miss, 3 a parry) at +0 and its info bits (1 defeated) at +17, when given.
+            put(bytes, at, 3, row.resolution or 0); put(bytes, at + 17, 5, row.info or 0);
             put(bytes, at + 27, 17, row.param or 0); put(bytes, at + 44, 10, row.message or 0); at = at + 85;
             put(bytes, at, 1, row.added and 1 or 0); at = at + 1;
             if row.added then put(bytes, at + 10, 17, row.added_param or 0); put(bytes, at + 27, 10, row.added); at = at + 37; end

@@ -19,7 +19,7 @@ watch:track(100, snapshot);
 watch:fill(shown, 100, config, snapshot);
 assert(shown.line_count == 2 and named(shown, 'Strobe').value == 'Not known yet' and named(shown, 'Shock Absorber').value == 'Not known yet',
     'An automaton already out has recasts Vantage can\'t know yet.');
-assert(named(shown, 'Strobe').details:find('loaded with the automaton out', 1, true), 'And its tooltip says why.');
+assert(named(shown, 'Strobe').details:find('fires while the automaton fights', 1, true), 'And its tooltip says what it does.');
 watch:track(131, snapshot);
 watch:fill(shown, 131, config, snapshot);
 assert(named(shown, 'Strobe').value == 'Needs Fire' and named(shown, 'Shock Absorber').value == 'Not known yet',

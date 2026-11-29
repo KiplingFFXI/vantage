@@ -101,6 +101,18 @@ local cooldowns_line = listed({ text = 'Party cooldowns', help = 'When your part
         function(s) return s.party_cooldowns.enabled and s.party_cooldowns.overhead and cooldowns.over_heads(s); end,
         function(s, on) cooldowns.place(s, 'overhead', on); end),
 } });
+local function chain_place(text, id, help)
+    return place(text, 'chains_' .. id, text .. ' display', help,
+        function(s) return s[id].enabled; end,
+        function(s, on) s[id].enabled = on; if not on then s[id].preview = false; end; end);
+end;
+local chains_line = listed({ text = 'Skillchains', help = 'Skillchains and magic bursts on your target, by Phoenix\'s rules.',
+    edit = 'Edit##main_skillchain', edit_help = 'Open the full editor for Skillchain.', page = 'Display', panel = 'skillchain', places = {
+    chain_place('Skillchain', 'skillchain', 'The chain on your target: the wait, the time left, the skills it came from and what your weapon skills and the party\'s would make of it.'),
+    chain_place('Magic burst', 'burst', 'While a chain can be burst: its elements, the bonus, the time left and your spells that burst.'),
+    chain_place('Chain list', 'chain_list', 'Every mob with a chain, with its time.'),
+    chain_place('Chain log', 'chain_log', 'Chains, bursts and resets, newest first, and the counts.'),
+} });
 local distance_row = place('Show the distance to each member', 'distance', nil, 'How far each member is, beside the game\'s party list. It turns Party list on, alone there if Party list was off.',
     function(s) return s.party_ui.enabled and s.party_ui.distance == true; end,
     function(s, on) party_defaults.show_beside(s, 'distance', on); end);
@@ -122,7 +134,7 @@ local groups = {
         element('Overhead icons', 'overhead', 'Shows buffs and debuffs above heads in the game world.', 'Display', 'overhead'),
     }),
     group('Party', 'Your party and alliance: their buffs, their cooldowns, how far they are and Phantom Roll.', {
-        buffs_line, cooldowns_line, distance_row,
+        buffs_line, cooldowns_line, distance_row, chains_line,
         element('Phantom Roll', 'rolls', 'While you or a party member rolls: the total, what it gives, lucky and unlucky numbers, the bust chance and who got it.', 'Display', 'rolls'),
     }),
     -- Its one row is Alerts too, so the search knows it by that row.
@@ -133,8 +145,12 @@ local groups = {
 local playing_row = listed({ text = 'While playing', help = 'What every display does as you play.' });
 local hide_game_row = option('Hide Vantage in cutscenes, on the map and when the game hides its menus', 'hide_game',
     'Hides every display and this window at those times. Tracking goes on. Party list and Overhead icons hide then either way.');
+local hide_log_row = option('Hide Vantage while the chat log is expanded', 'hide_log',
+    'Hides every display and this window while the game\'s chat log fills the screen. Typing on the chat line doesn\'t count. Tracking goes on.');
+local hide_menus_row = option('Hide Vantage while a game menu is open', 'hide_menus',
+    'Hides every display and this window while a game menu has focus, such as Equipment or Items. The chat line, the command menu and the macro palettes don\'t count. Tracking goes on.');
 local hide_typing_row = option('Hide timer panels while I type', 'hide_typing', 'Hides the timer panels while the chat line is open.');
-local hover_row = option('Show details when I point at a timer', 'hover', 'Point at an effect for a moment to see its timing and full details. Clicks still pass through.');
+local hover_row = option('Show details when I point at a timer', 'hover', 'Point at an effect or recast for a moment to see what it is, what it does and its time. Clicks still pass through.');
 local typing_and_hover = hide_typing_row.text .. hover_row.text;
 -- It sets what "my target" is in core/client.lua. Overhead icons reads both target slots itself (core/overhead.lua).
 local follow_row = option('Follow the cursor while I am choosing a target', 'follow_subtarget',
@@ -196,7 +212,7 @@ local art_rows = {
     art('Icons', 'icon_art', 'icon_art', { 'Original FFXI', 'XI View' },
         'Original FFXI and XI View read their installed packs. Your own icon sets, from the icons folder in Vantage\'s settings folder, come after them. It doesn\'t follow the font or gauges, and picking a skin puts the skin\'s icons back. Party list picks its own on its Look tab.'),
     art('Recast icons', 'recast_icon_art', 'recast_icon_art', { 'Original FFXI', 'XI View' },
-        'The artwork for recasts that show their spell or ability. Recasts that show the effect they give use Icons, and item pictures come from the client.'),
+        'The artwork for recasts that show their spell or ability, and for the weapon skills, blood pacts and spells the Skillchain displays show. Your own sets with a recasts folder come after them, and a spell or ability a set has no picture for shows as Original FFXI. Recasts that show the effect they give use Icons, and item pictures come from the client.'),
     art('Gauges', 'gauge_art', 'gauge_art', { 'Original FFXI', 'XI View' },
         'The bar artwork, independent of the font. Applies to Original FFXI timer bars; custom gradients keep their own drawing. Missing XI View artwork falls back to the stock gauges.'),
 };
@@ -225,6 +241,9 @@ local outline_row = listed({ text = 'Outline', id = '##main_countdown_outline', 
     help = 'Usual for each display outlines the timer panels and Party list and leaves the rest plain. The Party cooldowns list stays plain either way.' });
 local outline_color = listed({ text = 'Outline color', label = 'Outline color##main_countdown_color', search = 'Countdown outline color', value = { 0, 0, 0, 1 },
     help = 'The outline around countdown text, on every display but the Party cooldowns list.' });
+local time_format_row = listed({ text = 'Times read as', id = '##main_time_format', choices = { 'game', 'clock' },
+    names = { game = 'Like the game (1m)', clock = 'Minutes and seconds (1:05)' },
+    help = 'How every countdown reads. Like the game shows whole hours and minutes, then seconds under a minute. Minutes and seconds shows the seconds all the way down, and 1:02:05 from an hour.' });
 local text_shadow = option('Shadow', 'text_shadow', 'Adds a small dark shadow behind names, headings and other text. Countdowns have their own above.', 'Other text shadow');
 local text_outline = option('Outline', 'text_outline', 'Outlines names, headings and other text. Countdowns have their own above.', 'Other text outline');
 local text_color = listed({ text = 'Outline color', label = 'Outline color##main_text_color', search = 'Other text outline color', value = { 0, 0, 0, 1 },
@@ -284,7 +303,7 @@ listed({ text = 'How it looks', help = 'Skin, font and text effects reach every 
 local artwork_fold = listed({ text = 'Artwork', help = 'The icon and gauge artwork, and the window frame.' });
 local sizes_fold = listed({ text = 'Sizes', help = 'Icon size, row height, the space between rows and the heading size.' });
 local boxes_fold = listed({ text = 'Boxes', help = 'Opacity, corners, backgrounds and borders.' });
-local effects_fold = listed({ text = 'Text effects', help = 'Bold, shadows and outlines on countdowns and other text.' });
+local effects_fold = listed({ text = 'Text effects', help = 'How times read, and bold, shadows and outlines on countdowns and other text.' });
 listed({ text = 'Moving', help = 'Unlock displays to move and resize them, then lock them again.' });
 local window_caption = listed({ text = 'This window', help = 'Its text size, and seeing through it while you place displays under it.' });
 
@@ -294,6 +313,8 @@ local function each_lock(settings, fn)
     fn(settings.party_ui, 'locked', 'Party list', 'party_ui'); fn(settings.alerts, 'notice_locked', 'Alerts', 'notices');
     fn(settings.party_cooldowns.list, 'locked', 'Party cooldowns list', 'cooldown_list'); fn(settings.ready_pulse, 'locked', 'Ready pulse', 'pulse');
     fn(settings.rolls, 'locked', 'Phantom Roll', 'rolls'); fn(settings.pet, 'locked', 'Pet', 'pet');
+    fn(settings.skillchain, 'locked', 'Skillchain', 'skillchain'); fn(settings.burst, 'locked', 'Magic burst', 'burst');
+    fn(settings.chain_list, 'locked', 'Chain list', 'chain_list'); fn(settings.chain_log, 'locked', 'Chain log', 'chain_log');
 end;
 
 -- What the settings say in words: made again when they change. The header's Undo can swap the settings mid-draw, so the
@@ -745,6 +766,14 @@ local function what_to_show(imgui, settings, view, c)
         local on = hide_game_row.value[1];
         edit(c, 'Hide Vantage with the game', function() for _, key in ipairs(hide_keys) do visibility[key] = on; end; end);
     elseif mixed then partly(imgui, c); end;
+    if tick(imgui, c, hide_log_row, visibility.hide_log) then
+        local on = hide_log_row.value[1];
+        edit(c, hide_log_row.text, function() visibility.hide_log = on; end);
+    end;
+    if tick(imgui, c, hide_menus_row, visibility.hide_menus) then
+        local on = hide_menus_row.value[1];
+        edit(c, hide_menus_row.text, function() visibility.hide_menus = on; end);
+    end;
     if tick(imgui, c, hide_typing_row, visibility.hide_typing) then
         local on = hide_typing_row.value[1];
         edit(c, hide_typing_row.text, function() visibility.hide_typing = on; end);
@@ -900,6 +929,13 @@ local function artwork(imgui, settings, c)
             if button(imgui, c, reload_icons) and c.note then c.note(icons.reload_sets()); end;
             imgui.SameLine();
             if folder_button(imgui, c, open_icons, 'Open icons folder##main_open_icons') and c.note then c.note(icons.open_folder()); end;
+        elseif row.key == 'recast_icon_art' then
+            -- Your sets with recast pictures are listed after the built-in choices, and one that can't be used says so.
+            local list, names = icons.choices(style.recast_icon_art, 'recasts');
+            local chosen = pick(imgui, c, row, names[style.recast_icon_art] or tostring(style.recast_icon_art), style.recast_icon_art, list, names);
+            if chosen then edit(c, row.text, function() style.recast_icon_art = chosen; end); end;
+            local recast_reason = icons.recast_reason(style.recast_icon_art);
+            if recast_reason then shaded(imgui, c, recast_reason); end;
         elseif row.key ~= 'gauge_art' or skin.active(style) then
             local chosen = pick(imgui, c, row, tostring(style[row.key]), style[row.key]);
             if chosen then edit(c, row.text, function() style[row.key] = chosen; end); end;
@@ -941,6 +977,8 @@ end;
 
 local function text_effects(imgui, settings, c)
     local style = settings.style;
+    local format = pick(imgui, c, time_format_row, time_format_row.names[style.time_format] or tostring(style.time_format), style.time_format);
+    if format and format ~= style.time_format then c.changed(function() style.time_format = format; end, false, 'Times read as'); end;
     countdown_rows(imgui, settings, c);
     caption(imgui, 'Other text');
     imgui.SameLine();

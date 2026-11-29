@@ -7,6 +7,10 @@
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "b1ff94249279a527da40d2376d567e213eb515176150435bc62958faebfd86f1"
     },
+    "data/enums/skillchain_type.yaml": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d076a644e45dcee4164f7704d0b6c6217a8dac5c0b8dfde62c64a6ed0bf56d43"
+    },
     "data/merits.yaml": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "fca109d2b1f3c6841a613305f7bcff141b0e5c98cce803d60c5ca836d8265fd3"
@@ -14,6 +18,10 @@
     "data/status_effects.yaml": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "2a02e943e89f77f0cbd0200eae5ba8d89714ed3ade894f07780d8eb88ac5d7b2"
+    },
+    "data/weapon_skills.yaml": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fc1eab2ca0a4041aeb436204a04da0caf9a3da868de1cb19c83cdbcdc488bb1f"
     },
     "duration tables": {
       "revision": "2c23661d5b8c87130a0b4d5b9e2e09d0fcf09938",
@@ -23,9 +31,101 @@
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "67fd04ca826140609c212a98735cf723f81123aec7b8b8d6b8abf456f4fbd095"
     },
+    "modules/era/data/weapon_skills.yaml": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2febf067fc1c159107ab732a8e55951db526b83b9f819efa03636c261ddab062"
+    },
     "modules/era/lua/globals/job_utils/corsair.lua": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "70c5b84a16189eafe9df291405aa302f3612b08fa157ba0706dcb5e7491a13d8"
+    },
+    "modules/era/sql/abyssea/abyssea_synth_recipes.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "27d1be311a8efd4fe563bd2c7a1f49d68bbcdd97013e21c2d57ba17a7ce6d274"
+    },
+    "modules/era/sql/abyssea/attachments.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "80937415836b91efda4a20e909a9b73b0859a32b4f4fb5c7ad4e7e4964aee3e0"
+    },
+    "modules/era/sql/abyssea/era_abilities_enmity.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a2d200af3954b35d4df11c2f35208b639eb7eb2af96277e33cec3eb1f2fad91b"
+    },
+    "modules/era/sql/abyssea/era_spell_enmity.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7d307f53895fae16b6082ddd064fd9df0fe21f5596aef7642df241c2ee4a991c"
+    },
+    "modules/era/sql/abyssea/gardening_results.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "095f492e6269573338d7e393a84b42284bd36015c556945830ab74c5a4d5f723"
+    },
+    "modules/era/sql/abyssea/guild_item_points.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fae6cc21d05c59a3ee5b52ad1ab8b114e7fd1765450fe2cf6fa71cff90764610"
+    },
+    "modules/era/sql/abyssea/item_cooldowns.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f82989eba31c2b71a4989d9e0330c0150bc8179f301c2ae1d9e618676dfa7c08"
+    },
+    "modules/era/sql/abyssea/job_adjustments.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ca8d1b6a421fe5f5fc07e8ad60a1188b166a70d77bee82571176d527d3768958"
+    },
+    "modules/era/sql/abyssea/mob_spell_lists.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7582af261aa5ee4d27814c0bb00be7d50b43d29cfa7ba8904d338d2231f9fdf8"
+    },
+    "modules/era/sql/abyssea/revert_two_hours.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3802b59f1537b11d5b588cf6926316ff0a330fa81e0cdaa318576f3247cc645f"
+    },
+    "modules/era/sql/abyssea/spell_adjustments.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c157aff7f957a963e0d93e707f744e646bdd020903a901f343e4bbb92e1861ef"
+    },
+    "modules/era/sql/rov/guild_item_points.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c1ea388ea7da40c9dde0e5ab797a9d0104ad11cb6331f739690d7518e0ee291e"
+    },
+    "modules/era/sql/rov/job_adjustments.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d6c553db9d1027b02172b87d3548d2e2ee18fdcf359a313a836120a31b83898e"
+    },
+    "modules/era/sql/rov/rov_synth_recipes.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c844170933139024279f6731a29cd83e86f1cc4ab051a1ef7fc1b666fd2cf735"
+    },
+    "modules/era/sql/rov/spell_adjustments.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "1a7ed801896badfd46f1e55276af66a9722db8f147a46978079227ddc8777116"
+    },
+    "modules/era/sql/soa/bloodpact_skillchains.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4315e93c8d201ae912d6cb3e8ccb2869f22d5138b847bea63efc9ae00fb0a972"
+    },
+    "modules/era/sql/soa/job_adjustments.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "25a9ab64d32422cff577e2d6fd410f3006e0a6288e406a2c0fd05b56fc57098a"
+    },
+    "modules/era/sql/soa/soa_synth_recipes.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "639a39326072ee3514dfd70c6c8464c4754106d0696ebd9b7246dc919b3b6d99"
+    },
+    "modules/era/sql/soa/spell_adjustments.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "acb396875b7509b4c64f5ca2386ee234e9d9d70aef66fa499d275c064db130fe"
+    },
+    "modules/era/sql/wotg/automaton.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "25fce7197b5adb2e976f505c2a4f1852d7b96f1392f092bd35ec644f60179fa8"
+    },
+    "modules/era/sql/wotg/job_adjustments.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d66cd77e1c1f24b70c8352f13dbe9080d9c1004797e9dd59d628f77f6bc44e40"
+    },
+    "modules/era/sql/wotg/spell_adjustments.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d0a03ea3378534b330a55374e7d610b6d49ea04284803bc81eba715106cce35f"
     },
     "modules/init.txt": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
@@ -43,6 +143,1998 @@
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "ab94f36e3d9e415c9c39b75f0092b87872bf6634309ed0a771da2b07040b34a7"
     },
+    "modules/phoenix/sql/account_vars.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3df176294e9edcb62e9049b60f567c78202f11d714e211180ae64d0a0839e986"
+    },
+    "modules/phoenix/sql/audit_gil.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f24279ab95d7bc92814f5c751b5b13d05177a1fad4c002fa8aaf27a6811f3389"
+    },
+    "modules/phoenix/sql/audit_indexes.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4ba806a61632a040cbaeba076da48c689136ccce44f8c03e74ee9960cc1f0131"
+    },
+    "modules/phoenix/sql/fishing_history.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3e8e32fe5b71a5bada4595c613d46440cf487733943c4d367675b01766b84f00"
+    },
+    "modules/phoenix/sql/guild_shop_state.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8797ab07b6228bd4c95c3a888e70d16b15497ea173c69f52608be6c55226c46e"
+    },
+    "modules/phoenix/sql/pernicious_presents_event.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "08c5990835e6cbbd064ad40070a46235756c01fe58270b52af317a1bb60e0b3f"
+    },
+    "modules/phoenix/sql/phx_mob_skills.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "cde2a019646cc8bbe976fe776978343f3d3196096ad8a9b4bdc1a95965ed3077"
+    },
+    "modules/phoenix/sql/pre_rmt_basesell_vendor_revert.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b8041c67dac6d898845195f0b970d3d0d9196eb3a9a5234e441fb667ff165cf2"
+    },
+    "modules/phoenix/sql/pxi_item_basic.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "15b389eb85dd76929f3bb77b97bad0ad6d37912c83b9891a85ac315d227a561a"
+    },
+    "modules/phoenix/sql/pxi_item_equipment.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "76276712ea23519ec2d330bbd63e5897a19f104de3cb16e875daa541d06fea10"
+    },
+    "modules/phoenix/sql/pxi_item_furnishing.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "bc1b82e10a9cc22d665b60d019e5bdb292dbb4dcde6632df3dff4cfe1d6f88f5"
+    },
+    "modules/phoenix/sql/pxi_item_usable.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2e1fb4a8fdbecbedb20ab7d8be89c36c5dd3ec82fe6639fe858ab1b2b89c1f16"
+    },
+    "scripts/actions/spells/black/absorb-agi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "749693cbdb7059b758f98401fd3a70462ac6f3b6c4e853e5e3cd71ce1c1d0f24"
+    },
+    "scripts/actions/spells/black/absorb-chr.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3101452f1a13d5976805fd47c1c61eeced77d9fb33d8a8387178bc48a2f30c6f"
+    },
+    "scripts/actions/spells/black/absorb-dex.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e2de89c404f1cb24a9c955dbd36b1f4164dbbeb23edba4372045fda1cd0e8159"
+    },
+    "scripts/actions/spells/black/absorb-int.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e9d5d667dc594c276ef02876d2684b5399086f5c80149641b258bc37845c82eb"
+    },
+    "scripts/actions/spells/black/absorb-mnd.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "709a300e4ef920110c4d67c339ada47f82f6e58919bdc5178d0b3ba20b09573a"
+    },
+    "scripts/actions/spells/black/absorb-str.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4c8ee27d54055d09ac330f7953dd6ab3b4835d21a47e9bfc1b75c94ddd1435c9"
+    },
+    "scripts/actions/spells/black/absorb-tp.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ab44d7fd3375405b316a5894cb3ca097f0ee55a5ece4a5bcc52ed3875b23ec79"
+    },
+    "scripts/actions/spells/black/absorb-vit.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c9d7381bb548fdc023da4fdb0614e9bdf116aec18a11595d369d71b15dd28c8f"
+    },
+    "scripts/actions/spells/black/aero.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "391708b880d18fc57886c55454f49a5a724e2042dfb67a83fbc4de5040d52abc"
+    },
+    "scripts/actions/spells/black/aero_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "cf013be55999b6e97fb2a6efa5b1dd847e506264cc621a65473223c860aad4a3"
+    },
+    "scripts/actions/spells/black/aero_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7615b6a22542ad2afb192ec8f8c7117e67eb5207e8cf1ab6647c5a299b182438"
+    },
+    "scripts/actions/spells/black/aero_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c03c3ce2f1c934e766523629fea1425f3bfcd09c914f57db36d0a324a9710ede"
+    },
+    "scripts/actions/spells/black/aeroga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "eb20ed54a9f397fb2262b7f0837feb6cc5865a00094674474c8f572f2923b2ad"
+    },
+    "scripts/actions/spells/black/aeroga_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d11ccb996bcd73ba9dcbc13a259bd39c4a49af7a155209515bd1d9241dd0aa80"
+    },
+    "scripts/actions/spells/black/aeroga_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4a254c46b47437e201424b4ae10cdde874bbba3e18126b235375296f2b2324e0"
+    },
+    "scripts/actions/spells/black/aeroga_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "06bf86e6eb71e6147ba243866e30df83deb759b703021d5b4faccc4cf45bf7bb"
+    },
+    "scripts/actions/spells/black/aeroga_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b569216df11eff277f79e0e344d332824e04c5197fe8045a3c3f0b78234f2334"
+    },
+    "scripts/actions/spells/black/anemohelix.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "634d3959c4de907a9aef92bbc12437ba58ebdb7a447330102984571da7902292"
+    },
+    "scripts/actions/spells/black/anemohelix_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fb41cfd78572c29fa1e8275994fb82a7bd2c20e2514cca7a2a5edb27599ae7f1"
+    },
+    "scripts/actions/spells/black/aspir.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6de7ddebd8fc5c4cf8f5060d0b3f6c01b292c3e4a051287106e9c3798a1b91ea"
+    },
+    "scripts/actions/spells/black/bind.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "80e91502c3da52cb4580991b6c0a11e8e2181ee049da135b9ad9a3edd6675270"
+    },
+    "scripts/actions/spells/black/bindga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "00b734b72b79cab71848eab64fd687be8a57c98a98b8ef1b190271f69b697ba7"
+    },
+    "scripts/actions/spells/black/bio.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "dbd5d779483139e6b3c412b4b0673aeca050f9c7794339659b99405f2c22b56c"
+    },
+    "scripts/actions/spells/black/bio_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "34b727902e4f3a7acd1ef30f59a67235e7f385e99e23acb9174dfae28cb10b55"
+    },
+    "scripts/actions/spells/black/bio_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5c34c79d77f910bc655ba6579266ef77d6c5f95779370cb2e34290505f962628"
+    },
+    "scripts/actions/spells/black/bio_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e0b20118e97079ae74d7ea0de479b8b1418a408865da9a55edb82e3c5bda0873"
+    },
+    "scripts/actions/spells/black/bio_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ae53290e3e7f3e989a491d3ccc4f8c80e983cad0fd1d3866aa77afc3da665634"
+    },
+    "scripts/actions/spells/black/blaze_spikes.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "44f8af0403340f94aa5a464365680d555d30536c0eb43bda9325fba1846419cc"
+    },
+    "scripts/actions/spells/black/blind.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "74e6505ba02ad1cf817174e094eee6289a434104ad0574694a83790449b21343"
+    },
+    "scripts/actions/spells/black/blind_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c8f6ef17be6aa93991dfa5b4f386f93d952897eba50074ad8976626b64444af5"
+    },
+    "scripts/actions/spells/black/blindga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "74e6505ba02ad1cf817174e094eee6289a434104ad0574694a83790449b21343"
+    },
+    "scripts/actions/spells/black/blizzaga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "677dad4bfcc25d74b2a2b2d1b5b1bf3ac0a63bd3a1e3022c49c597e64c826219"
+    },
+    "scripts/actions/spells/black/blizzaga_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "83fc99e93c363ba9888f8b257778729650506b719c3981b05d0996aea29eaf8b"
+    },
+    "scripts/actions/spells/black/blizzaga_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "0f6c1b0a8e7911ef7fe8eae9316c7e31cdc3f968affeb01a2d6741a6f416db6c"
+    },
+    "scripts/actions/spells/black/blizzaga_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "dcbd0d099acf57b2d1afe669c415038df5edbb023ac40edac3a3c7342e3c1138"
+    },
+    "scripts/actions/spells/black/blizzaga_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "dcbd0d099acf57b2d1afe669c415038df5edbb023ac40edac3a3c7342e3c1138"
+    },
+    "scripts/actions/spells/black/blizzard.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fe931d000b4a4a11959acb609573a9bd301245a6033a188c92cdd7da120ac082"
+    },
+    "scripts/actions/spells/black/blizzard_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "0861ad5935cf1f60c18ed462b241b0d4120e821b6d4cb13b62e54bbd48102b0c"
+    },
+    "scripts/actions/spells/black/blizzard_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "89693fb8d54705cc9609a9ca6cfee810eceab77db6e6c8002748ec95e3631dd3"
+    },
+    "scripts/actions/spells/black/blizzard_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "da7af77541ebde5a1b30345ce23f48200fa89bacf1ff6e1b9d0ed7e3c741972d"
+    },
+    "scripts/actions/spells/black/burn.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f6fa3ac9a181d32b3192e553d4b32b230d63ee962ca55d3d800d0c89bfa22741"
+    },
+    "scripts/actions/spells/black/burst.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "405489411f10c1349820287ebd8993983108a619a42bc5096419b3eadf522471"
+    },
+    "scripts/actions/spells/black/burst_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7e0ee6b468e96129702b004c0043d536bc96603f5dd909dc7781f74a3c451d72"
+    },
+    "scripts/actions/spells/black/choke.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fa8e3ac7bdc782064b0b88f169f6ea1cea6e98c859e394fe9bff17e6feab97d5"
+    },
+    "scripts/actions/spells/black/cryohelix.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "af16a5ed50ca2cca0340890c447e587ff985dde4aef4d7f989eef6bf0835d862"
+    },
+    "scripts/actions/spells/black/cryohelix_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "0dc6329c6316728432fa7f4e9bfd01d2909786bf8629a39b52b3d8572a5ca222"
+    },
+    "scripts/actions/spells/black/curse.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "54ba00c40427c41d9b6c286fced1d38b5e3c3a989f7869722604c3f959ef33ff"
+    },
+    "scripts/actions/spells/black/death.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "9c9b420441e4140ca22477497e58e54870dedf23a28590a4faae4b8e3607f8d1"
+    },
+    "scripts/actions/spells/black/dispel.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d383320740624419a9c4b0847341fbc05fdcda7d3f4bf4527ce57ffe5b0a22b9"
+    },
+    "scripts/actions/spells/black/dispelga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "bf76463972a3de74314179e2be577073628706741cfeac92d2ca0fb7f545a4dd"
+    },
+    "scripts/actions/spells/black/drain.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "58b8960aea44bf4fbacdeb6f23616bbea7a729a2c6e686e7c00a4e83a5756c11"
+    },
+    "scripts/actions/spells/black/drain_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8e3377a306b2600f0c41c3aad09a9b1cef96e2a6fff338573a243dbc272d2b15"
+    },
+    "scripts/actions/spells/black/dread_spikes.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a80f4a88f8a3727db8f2a8783063318ace6b919bfd8e9de8c340c548e988f940"
+    },
+    "scripts/actions/spells/black/drown.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3c1f870896ea6d06973baf4dde7bd1dc0c8e17471bcd3e3fc2332c649de520be"
+    },
+    "scripts/actions/spells/black/escape.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "677cb0b2e37406eceaea62947780d1c4ca2b8d8cfefdd8379e2b2cfd289de37b"
+    },
+    "scripts/actions/spells/black/firaga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2bc0e27c074312063aa23293db916c77fd2fc2009652219a71b58211a75ccff8"
+    },
+    "scripts/actions/spells/black/firaga_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7365608565caae0ac8dee24efe267a64577276ef0cdf1a09fd0ede9d5e71e64a"
+    },
+    "scripts/actions/spells/black/firaga_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "9d772e60c339ed3065ddda47d61c1bad5c64327db1929ff70de1c9286100902c"
+    },
+    "scripts/actions/spells/black/firaga_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8dad23d35b11079eb24b40cfeccb2457690bd2c24fe440158844ce966e4f3d2c"
+    },
+    "scripts/actions/spells/black/firaga_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7516e096fb13147aa423aa5514592380134e3510c31a6df6cc675d99669a6c8d"
+    },
+    "scripts/actions/spells/black/fire.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4a871f9bb3c6f62b036f9dd883aec7ea976b0c60c8ef80d6d2f864bb82302467"
+    },
+    "scripts/actions/spells/black/fire_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "64dcc53b5fabcd9ec88a8c8dea17bb938529a64cca05a46a34eedb260377ef3c"
+    },
+    "scripts/actions/spells/black/fire_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "67b9b7224d54d2ef56fbcaf5140e51c59acd0296798d37a156d0063cb755c289"
+    },
+    "scripts/actions/spells/black/fire_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "46a27e1cec2ba41e2583f3005a2da6da7d07acf724fead120e221d1bf9705c64"
+    },
+    "scripts/actions/spells/black/flare.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "221e9e4c30b51307e3196df62f6a1208cc9ffba8d455ea2c85d69fefdc7d7a04"
+    },
+    "scripts/actions/spells/black/flare_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "78edf79e853a2f68a34fc470ea8052a543926f7cd5d127146b956de3bbb28de7"
+    },
+    "scripts/actions/spells/black/flood.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4c9c6beea8f843bc0386c6cb1e4e532a184482df6e7ece416eda47d5d1d34428"
+    },
+    "scripts/actions/spells/black/flood_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e8c37c0d5da7810dd0746c449d91d8c700ffa58aadcf9645e4598e7b1ec5b933"
+    },
+    "scripts/actions/spells/black/freeze.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "0f13b508ce0fac392d2134444106dd48b5b88e4019a0141279f611854e99b182"
+    },
+    "scripts/actions/spells/black/freeze_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "90c21f73a55e8a96eb07534c62504a769724b7bf9a2558b0d75053f97b24cee8"
+    },
+    "scripts/actions/spells/black/frost.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fa2458b6b99125561240544e5db90f5de2b05b3898694390d4f59a352c9026d7"
+    },
+    "scripts/actions/spells/black/geohelix.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "798c49cf5d516d942722d5235ac5ad6c354109128a8b99cccb6ce4e9e977d342"
+    },
+    "scripts/actions/spells/black/geohelix_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fabd145b3327836c903d6e1ac8b22208b4261e1c9a1cb6a0d481432989591813"
+    },
+    "scripts/actions/spells/black/graviga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e4c1342f418a8f2497b7d8a2c71f32152839f119f55b40c3cc8e80528cf17b37"
+    },
+    "scripts/actions/spells/black/gravity.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e4c1342f418a8f2497b7d8a2c71f32152839f119f55b40c3cc8e80528cf17b37"
+    },
+    "scripts/actions/spells/black/hydrohelix.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2e1968b9ee914ddb39656eca8e91540b987720a6a1c1e514b53da83ccadb0b1e"
+    },
+    "scripts/actions/spells/black/hydrohelix_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "35965b8e53327d3c27a8d729776eade431b980a7656671660931b175dc31300b"
+    },
+    "scripts/actions/spells/black/ice_spikes.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "efdee39621c7d2e5bce43f079057549b1879b2577168b7d8e14c127fac76aa36"
+    },
+    "scripts/actions/spells/black/ionohelix.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c7fab2b3e6a89a467440c51b82d84d4fb8d7c7f9186169ca874c25e85b3e462e"
+    },
+    "scripts/actions/spells/black/ionohelix_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "413fd421ff07a53f980ab0e6c7c60a26c2a0fd64448aee9005903546a1089bdd"
+    },
+    "scripts/actions/spells/black/luminohelix.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c71ba84dc845563bf6db7b41605d7189dc9044c27c0fd964ac66b3215278d05a"
+    },
+    "scripts/actions/spells/black/luminohelix_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a483cb2ee8409a81e0a49af5394af2bfeade5e2d61d9d442f01dc2777b055869"
+    },
+    "scripts/actions/spells/black/noctohelix.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d18c8f9b061d24642ddc7dac03a3d070834046daf3f00fcd62517eb9099b0c0c"
+    },
+    "scripts/actions/spells/black/noctohelix_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b34f9af8da822c817858095a76c14b9ebf0d8af0f7d76bdc3b4370e5cad42d52"
+    },
+    "scripts/actions/spells/black/poison.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4c40eaf5dd8b0220e019765a2bd4c765e98491f7771d860ca92a3873141c8c27"
+    },
+    "scripts/actions/spells/black/poison_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "eb5bb5afbb312326ed865908766b4e88a3c642c80425d315097a49248e7ac991"
+    },
+    "scripts/actions/spells/black/poison_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "95a1933c49f45125821e59a9f2344e2b0495011654107e2ef30d9ec02409ae8e"
+    },
+    "scripts/actions/spells/black/poisonga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ee66176704d4954332a0618d12b15e6fa4589de6226527babc7621ce6803a2c6"
+    },
+    "scripts/actions/spells/black/poisonga_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c421e522c04af39775a8343838f84289fa46144b21f56a1743cbeb9d437a8aa5"
+    },
+    "scripts/actions/spells/black/poisonga_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "efadbb16b9f24dfe7da96d450c84e3ccc7ae0f81264819f86e0cd6d41fbd60f6"
+    },
+    "scripts/actions/spells/black/pyrohelix.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a43c98e283b52fbdc42ccc3b79b6c2a21d889391b4ce440449dfab0e0dd7be6f"
+    },
+    "scripts/actions/spells/black/pyrohelix_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8a7a539dde84f981e398528cad7b027ba13aef69cc8b5a68edb441226fec5e20"
+    },
+    "scripts/actions/spells/black/quake.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "30e191b88b525760c7e50b00bd96242c324d3c657d6672dfb522fbe4a675fb8e"
+    },
+    "scripts/actions/spells/black/quake_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a6ce3a4eb1a4ef42c871e7935e196dce900082577f401325f2cd4d0e86459538"
+    },
+    "scripts/actions/spells/black/rasp.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e553e95c626be75021404b986c1a2fa9b1077de0295105095ab3dcbc09bf71be"
+    },
+    "scripts/actions/spells/black/shock.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "858daa0accb64cfcf942d2929acdb7ce7921d85425f564a512c7ace43a7a9c57"
+    },
+    "scripts/actions/spells/black/shock_spikes.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d09d0c8101ed73e18ecc328bf0bba10f4e9c43a522dcd974fb2e2baa33387be0"
+    },
+    "scripts/actions/spells/black/sleep.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ebd6ff9891856b2dd4dcd0cd207326d479f346f50e563224410616c5afa07bdb"
+    },
+    "scripts/actions/spells/black/sleep_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "837f0149ecd8b70ec328959675bd6da88bb137c47bac7008248d6c0e38911162"
+    },
+    "scripts/actions/spells/black/sleepga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "41be652965be499e298e5884e0c1c99bbdb808c5fd0a089df2b4a8523556ceac"
+    },
+    "scripts/actions/spells/black/sleepga_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b45d8182e34bb7a7b7a4ae0baa40e1eec69d6c520d9c9a68370c18664bab4017"
+    },
+    "scripts/actions/spells/black/stone.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d12eecfbce732b5c514a4e69178dea1ad109516ba6f2cea5e7477d0e6bdb9773"
+    },
+    "scripts/actions/spells/black/stone_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "9268933b08b6dba04cc91b68a3213b08a8189f300f0cd7592b5400f6dad26647"
+    },
+    "scripts/actions/spells/black/stone_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "98c669a2acac99639afdb1e7005eeb71ddc433c12d4b08db0f0bebcc1a77d623"
+    },
+    "scripts/actions/spells/black/stone_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "86da2f2f990060b4636b6abd1076306b5c92e2e589158cda029ec697eaf415c6"
+    },
+    "scripts/actions/spells/black/stonega.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "da8a743040607dcb61fe8ff7406cd3c72f4c030a8dc633d2c2f98fc45babd7f1"
+    },
+    "scripts/actions/spells/black/stonega_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d7f9d7be969e98d69cbe89be267e475d47a06b177bd71a838b9d6a41ca85828e"
+    },
+    "scripts/actions/spells/black/stonega_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c78bd3a31fe5bb9440dbfdc8f2d890d73666157ae9d8bbc3f817d14a0c88ef6b"
+    },
+    "scripts/actions/spells/black/stonega_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "cf7fdcd1e70702e884e1c767ffc49acc4883c8e3de678ae32b2dcc8de2a2e17d"
+    },
+    "scripts/actions/spells/black/stonega_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "1ca199aed38d11dfea1ef098c656b584500d806cee099b41d6cee9a2e40e79f5"
+    },
+    "scripts/actions/spells/black/stun.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ff7139797f7575c3cce58115326cb2b38822703398104970cd969ca1407be1f6"
+    },
+    "scripts/actions/spells/black/thundaga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3f78952586dd951413b281ef05148d887dd7b9ebeefbb14e89e3a915db79e145"
+    },
+    "scripts/actions/spells/black/thundaga_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ce813b827fb90ff12826b8b91396ea7ebb5b294e176375e7deda5fe7d2d0fc4c"
+    },
+    "scripts/actions/spells/black/thundaga_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "638db343804632fb651c3ec6e70ac91958ee43c862c0af5fe8bd6406dcdc089d"
+    },
+    "scripts/actions/spells/black/thundaga_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "573ed00997ae77f3c9b7e1e4f09ee3e94d39043a7536973495e533880e16964d"
+    },
+    "scripts/actions/spells/black/thundaga_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "cf7115593782c99b703ffef769bf860a2d362e7283d67ee9bd2be9c183f7bea4"
+    },
+    "scripts/actions/spells/black/thunder.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "bad22ab1ac13ba18820d9e27496973828d9ac9b3ab365b72dd197514fd209951"
+    },
+    "scripts/actions/spells/black/thunder_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5f120d6933883876122ea78021a431fa35b35680fdd3a82cf6183ea57abe67d4"
+    },
+    "scripts/actions/spells/black/thunder_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3fd750115b3e89a1f571a890ed32779dde39616314ca3a84061235d3fbb45246"
+    },
+    "scripts/actions/spells/black/thunder_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a3516c43379b60ff90feccb319a9d63e5671658fce5a94e9c668e8a1b9166487"
+    },
+    "scripts/actions/spells/black/tornado.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "daffd4aefbe769b9606262e8a52bd594221cb5bc2a23ba1e98314bce2090107e"
+    },
+    "scripts/actions/spells/black/tornado_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ffd9ebc250795f28dfe916b7b371146037765e960041f27cf973d9d260793997"
+    },
+    "scripts/actions/spells/black/tractor.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "9dcc8314a43de23d168d81e51f697653c17766db3ccdd4d233ffba8ff196740e"
+    },
+    "scripts/actions/spells/black/virus.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "55a5d9ea44575ea3715088b19a0fbc79c324b15d6a09096343ccb4dfff5ccaa3"
+    },
+    "scripts/actions/spells/black/warp.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "469296f4d6ef0225b673fc5e7e46f62108773efef7f67105911202e47d0b95a8"
+    },
+    "scripts/actions/spells/black/warp_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "710f2a7f4096d214ece9bcd779dc5c614a11cc94f65b6ac2bbc4fb4312c2eeef"
+    },
+    "scripts/actions/spells/black/water.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "1ac2aae9071f41031f1efb6424b0f8fe45c9635d3672e002690a1afd188ac678"
+    },
+    "scripts/actions/spells/black/water_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d71f9b73f7b1c02d23a20729bfcb1cee6e61dc52bb679aeb329a183d2b783808"
+    },
+    "scripts/actions/spells/black/water_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "142deb43c59bd3c961b37b5f32465f437e84e439b5039d79c323d5811768ba5a"
+    },
+    "scripts/actions/spells/black/water_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "653b560f0422d34e5bc92171cce1a19604256c4bad1fc5cf9b956cad3db20f02"
+    },
+    "scripts/actions/spells/black/waterga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "534bb6999c85c105edcff22248dea896afe0b1250db53da78ed79920f163974d"
+    },
+    "scripts/actions/spells/black/waterga_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "22a49a0365a33f0fd760eff72269fed9780495374820c868372fd06f8ef9c93b"
+    },
+    "scripts/actions/spells/black/waterga_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5fa99f6d3711b9b3ef28c55370d231dba58b3457c8d22c62341902849e1c136e"
+    },
+    "scripts/actions/spells/black/waterga_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b7b54293ccb49ad75e787a8f5af9afeabb339c43e86a1414581d44c1ff730a6a"
+    },
+    "scripts/actions/spells/black/waterga_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6419c7645ebef0bc6332604e1067f853534fb91631a17ea6315663ac504d723f"
+    },
+    "scripts/actions/spells/blue/1000_needles.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "954ee9324c5ec14ed48d8c827a1cafee146fb12c94bd8721da35148435ab8840"
+    },
+    "scripts/actions/spells/blue/actinic_burst.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f04055f3c705dd92994f58122bf6ae85c427b232dbac98d59d0a15092822082b"
+    },
+    "scripts/actions/spells/blue/amplification.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "764512615b40d1b4110218ded1c5dbb13a6972e75f76f95b3cb65d8946c0f516"
+    },
+    "scripts/actions/spells/blue/asuran_claws.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "01a2ea0fe7952463cfb7c5c62fc5a77258801f7e07ab89c108c3183fc3d06996"
+    },
+    "scripts/actions/spells/blue/awful_eye.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "079a1651e56bb1001757ff92933916f51f7755ae3a7f908ae60e8caf3364efb1"
+    },
+    "scripts/actions/spells/blue/bad_breath.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "707140003d72093ee5c34a2294ee7c774f7873c684166ed1c3c6f3de8a21d2cd"
+    },
+    "scripts/actions/spells/blue/battle_dance.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "42f31ba9ce4f0d80c1811ee36af9e1d2e71c654cb074eae312f961b2e1ce97a7"
+    },
+    "scripts/actions/spells/blue/blank_gaze.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2fd05208bc0f1f86f8da75c885f22d65f08034a3b006a7692a93747cd5fee387"
+    },
+    "scripts/actions/spells/blue/blastbomb.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "9d223985b9ea5511afa611f780eb2f4a3f1923b81d2157552cba6af33e467452"
+    },
+    "scripts/actions/spells/blue/blitzstrahl.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7ac52683f1a6b2f739da683e962eda01030b975a171c55f8189205f49f518f96"
+    },
+    "scripts/actions/spells/blue/blood_drain.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6ff38cfc8ecb93f8c1a3b166d819a85d1132ad696d1e27a9bb10569a638a6425"
+    },
+    "scripts/actions/spells/blue/blood_saber.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "aa4538eb67cf736d0ca55952b0cfb7dd81c0585a67ceeb352d32996f7fbbcfd9"
+    },
+    "scripts/actions/spells/blue/bludgeon.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8e6dd5c968d6a59ede218f7fa62e9058bdc234364935ae50f9cb0ee7d08edfe8"
+    },
+    "scripts/actions/spells/blue/body_slam.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6b6b9e02df58730fc614d9f13b2bec18e1e231ac0d11f522bb83c8de7dde84be"
+    },
+    "scripts/actions/spells/blue/bomb_toss.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "eb5fb839b5645e19face4e7c153dfbc60b6dfad58997267773703f6d24b3e749"
+    },
+    "scripts/actions/spells/blue/cannonball.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "485064fe620a73f6ee091f1325b4d74d4e4e7c6319d2ff96baeb6a44fbe98438"
+    },
+    "scripts/actions/spells/blue/chaotic_eye.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6b086ce8419ca33a9bbce9c3725150b419410c8668a804114258218b2f18cdc7"
+    },
+    "scripts/actions/spells/blue/claw_cyclone.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "1647e2baa72cca23c1bdc572c1ec77c6d54e6012043fa895978cd5eb7a44e287"
+    },
+    "scripts/actions/spells/blue/cocoon.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a4d275a2af48ba7f0ddad8fb68220e5be6d5aea2c4822568e963d1695402d068"
+    },
+    "scripts/actions/spells/blue/cold_wave.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fd088e478c7cb397d4b6516f853863aefa02c273cb97f2e6202eb6f16b035140"
+    },
+    "scripts/actions/spells/blue/corrosive_ooze.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "97b9caed527f163d31cf16318fc12565696205c053b8b55ea0f3e162efea7df4"
+    },
+    "scripts/actions/spells/blue/cursed_sphere.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "73b8e3ea5d32e45d1958ea7269b3975a0e2e78c0a505cccc1042e8471e2f6eae"
+    },
+    "scripts/actions/spells/blue/death_ray.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "29d2f584cde8fd03f127458f2d00221d0b7492eb67240c2524dfcbe91d924189"
+    },
+    "scripts/actions/spells/blue/death_scissors.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2f0992b1966a5d5b86de3c374fac4274f3450e238b1dd5ce0e9040bf1c7cc4dc"
+    },
+    "scripts/actions/spells/blue/diamondhide.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "56c61f62a6d4b7c0e83f7ca0f0549fd9982639e47ed62ffe19a2c53cf18e4e68"
+    },
+    "scripts/actions/spells/blue/digest.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8375856684b4bc072b8ce6088a104a06894130493f049e6ee9eeb4c8947eda9b"
+    },
+    "scripts/actions/spells/blue/dimensional_death.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "546690a0b78770847af8392c7a145d1bd9fcd2e5fcd23554c6ea224a93ce8b13"
+    },
+    "scripts/actions/spells/blue/disseverment.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "dfc16749af26b93a1f176ed74159f012dd9a8e281fac352be043e62070822c85"
+    },
+    "scripts/actions/spells/blue/enervation.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "61ef28d98735a1ab5023409efee2fb451c292d318a255b270921cc9d86f27bbc"
+    },
+    "scripts/actions/spells/blue/exuviation.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "947099cb416dc263a4281f3ff9f9567ed2c14512d5cccb90982ea8cefd9c93d1"
+    },
+    "scripts/actions/spells/blue/eyes_on_me.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "9fe7020ccfaa7fd024d96d6786d842d737dd5e9316203e6bbc8c0bded02377cd"
+    },
+    "scripts/actions/spells/blue/feather_barrier.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "af4812f2758e96172333c2d739c27d83d0d565fd089aec5b39e328bcb50f1110"
+    },
+    "scripts/actions/spells/blue/feather_storm.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a7b4d40a5c1ec8d960bc336f21a0df4d6bbe6b066b68608ecbb11dba9629f30c"
+    },
+    "scripts/actions/spells/blue/feather_tickle.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a073942df94ccf819e140229fa3e7ad43ed365ff3de35210a560e164b45fb947"
+    },
+    "scripts/actions/spells/blue/filamented_hold.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8391b93592fbb0657a7dc68b58f00aa1fe334ea2d4385d06f96f16f905b65d10"
+    },
+    "scripts/actions/spells/blue/firespit.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a1b2a2365dc4e468157d62187298c83221f63eab6b4b399b713b76adcc281648"
+    },
+    "scripts/actions/spells/blue/flying_hip_press.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b2f5af03a650787bcd64e2d8a3abb5fc7428fa8d02589ca4b57b72ffb0484375"
+    },
+    "scripts/actions/spells/blue/foot_kick.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "64e298adae45521bbafe34a88f0fdd69588c879966e1a1609d97231ccd9400a1"
+    },
+    "scripts/actions/spells/blue/frenetic_rip.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6d2273c0db6989626b83421b0932a887285ea1772e6eb09389325d56a24c5752"
+    },
+    "scripts/actions/spells/blue/frightful_roar.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c3848e7db2d98f690fcbbc217a58fe18461f7a96d903485cfa529ff816b1d07b"
+    },
+    "scripts/actions/spells/blue/frost_breath.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a0af91e8d36371bdbccff8911d4c526c1c2daafa6b560aa354c89b5c192dc075"
+    },
+    "scripts/actions/spells/blue/frypan.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b3a26039e82ce71fcc843f57b7bc347c3dea75b1369a09df516c6385dd56eda5"
+    },
+    "scripts/actions/spells/blue/geist_wall.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "704cc8858a3d4caba242c7398c13f2914af2ba3f5fdfab41c5e93d1512595127"
+    },
+    "scripts/actions/spells/blue/grand_slam.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "67a46b253374b000c1622afbc3e165e43eeafcdb4abfe7ec6157bd979cb83de7"
+    },
+    "scripts/actions/spells/blue/head_butt.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "1df9278f767c14ca93bf52324ac878c35022c8d223e441c8f2fef00a69b9c811"
+    },
+    "scripts/actions/spells/blue/healing_breeze.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b1f2a7148993ad645766f81e3918c9ec74d37b8808ebd9533f60c054c3278f47"
+    },
+    "scripts/actions/spells/blue/heat_breath.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e2a78dfffd13d0a4f3eb0d60393c77b8d97c4e211ab86e0ad8a369fc63a56946"
+    },
+    "scripts/actions/spells/blue/hecatomb_wave.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c5e438655cc8428829da4f427c147443e7e66fb5c15d15555f5776ad59a9c990"
+    },
+    "scripts/actions/spells/blue/helldive.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d693b93854e70bbafacf575f13e17e597658d4c18d302162ef2c6d11b4a9f88d"
+    },
+    "scripts/actions/spells/blue/hydro_shot.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "cc663c7aae9ded118e86e4a9e748a240ff67621f61cef471aa4eabf1a7e69498"
+    },
+    "scripts/actions/spells/blue/hysteric_barrage.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "27c829c106f3a2b484648b9aadf31940c9c43f8f1112888718040edc093b576c"
+    },
+    "scripts/actions/spells/blue/ice_break.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "13160276b75954f3975407cc0f3db1cc93f65a461a5a57350ca892f81f976eee"
+    },
+    "scripts/actions/spells/blue/infrasonics.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "970cfa9b630797862eb455c14973e52613899a1c2bc7a1cbc7f863869d04d16e"
+    },
+    "scripts/actions/spells/blue/jet_stream.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "dbd58da4dea717e84677c50e55dba64bf854dd978898d58aac06a31aa886d9ad"
+    },
+    "scripts/actions/spells/blue/jettatura.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "05023e3a547e75a87e592122a1a5564de3bcd11587ddb31c13c05268eaec0912"
+    },
+    "scripts/actions/spells/blue/light_of_penance.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "29059ae3589016b202315398b2059551d62111c1b474a638bdadb8a1cc6898ce"
+    },
+    "scripts/actions/spells/blue/lowing.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4cab6e407b2001434aa549d27ec4f67566af39fe559ab8a91768d7d3dc9273bf"
+    },
+    "scripts/actions/spells/blue/maelstrom.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "94de9f7bae48519f6ca1df868fb846e0ff25b5301c8578c288b1b88c1c92f85a"
+    },
+    "scripts/actions/spells/blue/magic_fruit.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ef798af2bba0719943ba7d86943a33a82798416e731f97beb5540334c41dccf9"
+    },
+    "scripts/actions/spells/blue/magic_hammer.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "77ed2ea3cffdea9cfd6f4f1816d79393457115912388d36ab505a87440fb3cfb"
+    },
+    "scripts/actions/spells/blue/magnetite_cloud.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "566f0b7bd5af975601a525be33a9e32b06447b4fe91cc33c7987e75f2bf8ae39"
+    },
+    "scripts/actions/spells/blue/mandibular_bite.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f80f579da38eee8babda3e846ead4c1c0cd22acdd274303afdfdf3741f5da4bc"
+    },
+    "scripts/actions/spells/blue/memento_mori.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d6084b67686a7ed730eff9f432114ba401e7996e820c33e0242e09596f4da272"
+    },
+    "scripts/actions/spells/blue/metallic_body.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "41b6ed6d7f42d2b44c8a42b8b3a193e47e066fb7aeaca73211dab59f1e13308d"
+    },
+    "scripts/actions/spells/blue/mind_blast.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "500ad65959b6e78f6a3cfaece1461ba543b1bb012a61a66f54c8c3e27bf2f222"
+    },
+    "scripts/actions/spells/blue/mp_drainkiss.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "57b3b1e97f7bbb3e9c66214153ef033372c10ae383484bb08e04bc63759afdb0"
+    },
+    "scripts/actions/spells/blue/mysterious_light.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a9231f345098eba49dab60169cd3c4c5a5c85ca807836725c05eac6847351772"
+    },
+    "scripts/actions/spells/blue/pinecone_bomb.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f2de470c09a5caad811ccec26d0fe6fd0060afc6e020d869b774bc52218872af"
+    },
+    "scripts/actions/spells/blue/plasma_charge.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2715e092fe3195a3498196740555f4099bb7148a989da86444e8f368fd8843ca"
+    },
+    "scripts/actions/spells/blue/poison_breath.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "803794be8280a246c20b4ee5aee7f0bb2f70148fc19fd62a5874938b364ee2ba"
+    },
+    "scripts/actions/spells/blue/pollen.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "0066eeb7cc1ac4bfa88b38e91479773ac4ca78452e3741bd8b5a9d6d3e0cc45d"
+    },
+    "scripts/actions/spells/blue/power_attack.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "66a4e9baeac2fb1b5740d267b841c6ca5da978d972a9cb84739e1a99e9d1ac9d"
+    },
+    "scripts/actions/spells/blue/queasyshroom.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "216e4dd777a599a726b0a9ae60dc580f2402a532e653f2f0b856af993fb1612e"
+    },
+    "scripts/actions/spells/blue/radiant_breath.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "45a4886f6eb241f38dd9c176a10a60e200cf95ae999b43ed6f503370784398c3"
+    },
+    "scripts/actions/spells/blue/ram_charge.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "cb1e845039440ce3aa63ddbf5ef3e481d7815a3b3aeb5f059633a999a0e4e78b"
+    },
+    "scripts/actions/spells/blue/reactor_cool.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ec7960885fee23813862705cb80b7fe931a1dec1e632d29d91f2a6d58c264a0f"
+    },
+    "scripts/actions/spells/blue/refueling.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "42ae203e33f8077ded3c14bf8cd8302df80a761dcdbfd43d606ecf487c68136b"
+    },
+    "scripts/actions/spells/blue/regurgitation.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "52ae303a54adee24bd0cca14499804bde4fbb64ef56d8eefe65574295afdce49"
+    },
+    "scripts/actions/spells/blue/saline_coat.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "73210bc3dc0f40886c0b730569a0b5ccf94db1a339a8cc6cb21454b20ddb11a7"
+    },
+    "scripts/actions/spells/blue/sandspin.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5fff561013c81653784ff3a2a022e659e8171f987c727d1fd52ff82fd7ce8ae7"
+    },
+    "scripts/actions/spells/blue/sandspray.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7aee474d6d7878f72db81a9376eb4406272c517ae4595414947ca04bb76ee284"
+    },
+    "scripts/actions/spells/blue/screwdriver.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3b47032a9f013eecd48abc787a51418ae2c3013a024212d3ca8d180dc1af0553"
+    },
+    "scripts/actions/spells/blue/seedspray.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "84437121b24aa353033de7ec9042a412c83e7716a605b31b3e022b33ddfe2b58"
+    },
+    "scripts/actions/spells/blue/self-destruct.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a58c292a1ba95fb94847acbbad3128ae50025841c3410838887cf6f5d8a74275"
+    },
+    "scripts/actions/spells/blue/sheep_song.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "11c2013fc4a24af7fc0ee7f02ddf39c983b00c2441316bd77ed4b0093fe290ac"
+    },
+    "scripts/actions/spells/blue/sickle_slash.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6b0bcda122f0cdc155018e0d6ca092f5effc443c6143c7cd42abfec794fdf857"
+    },
+    "scripts/actions/spells/blue/smite_of_rage.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b4cd0e7b89bc417986a6fbe54f861475461d1085eaac52457adc9a39f5568f8f"
+    },
+    "scripts/actions/spells/blue/soporific.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "78b4383e199efa0abb196a81873fe72098496bfe593a584da4594cbc52f22bfe"
+    },
+    "scripts/actions/spells/blue/sound_blast.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5f9c4d69a1b68d2d024f6b7e57983f353159ff26d763d6c9697d7dfc86ee1cf9"
+    },
+    "scripts/actions/spells/blue/spinal_cleave.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "24fdeaf04b875c176c12910aac9b0020fc0483590fccb5f713b76ad7d8b76bda"
+    },
+    "scripts/actions/spells/blue/spiral_spin.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "24b24c6cf36e144f151dc9f83138a8461c0318cbc2bf76d73b0c1b4db54eb974"
+    },
+    "scripts/actions/spells/blue/sprout_smack.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2d199d10403787fd1ad2d9c64494489131cb3f914768ed7fc5a416027d098da3"
+    },
+    "scripts/actions/spells/blue/stinking_gas.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "77e64ba3f869e1015c963a2a397d3520be2884807b9f6a70c908e56b76b22ea1"
+    },
+    "scripts/actions/spells/blue/sub-zero_smash.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4bc0e48b7dacb8f77e252d205083a083cf82b74d8d1f1f8546a930fad8648e43"
+    },
+    "scripts/actions/spells/blue/tail_slap.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5bbe53b0ab7a2f0288bcd0810301b7f4cadff10754c7d97630898b4153305410"
+    },
+    "scripts/actions/spells/blue/temporal_shift.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "06de69376e65d1f7af39540add050bb19c8c8e4050acdfc7df8e41340b4b41df"
+    },
+    "scripts/actions/spells/blue/terror_touch.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "0bfdaccca91515a5124519c0abda8d879c442e669405b3dca9c732225271e3ad"
+    },
+    "scripts/actions/spells/blue/triumphant_roar.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "995ba58c6e9d98e4081f7a5846c6ac96ea14a49326b84b99e83e3f5016135769"
+    },
+    "scripts/actions/spells/blue/uppercut.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "255f4a41a42c624ea9dba6065828d6c073091a44b85474530ba47e36e4495d16"
+    },
+    "scripts/actions/spells/blue/venom_shell.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4c649a8fce99d6871c487b2eac7064b8a3a867dd890df1d8f99c4d38a6ce418e"
+    },
+    "scripts/actions/spells/blue/vertical_cleave.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2f7f35bb42b382d3c1742d61e55255591b7eeba6b6ca80ea8e9e9752ac62dcea"
+    },
+    "scripts/actions/spells/blue/voracious_trunk.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b013108b284be8821d52bfa2779240109585be835a7cc0b6f4465dff763489d4"
+    },
+    "scripts/actions/spells/blue/warm-up.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "71e5db655cadcea2a3c73dcce5d71dcc1f7fcd7d8d19be5ff7236e95ffe819df"
+    },
+    "scripts/actions/spells/blue/wild_carrot.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "bba8b29f913145c763a8f54689087485b5ef0fa38cb201eb4434af3a8ad78258"
+    },
+    "scripts/actions/spells/blue/wild_oats.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6e961102c79b5b3a5a11d7d6e7fe6b0f2f378888faad13b709612ca3c9586edb"
+    },
+    "scripts/actions/spells/blue/yawn.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c6043fd29fb4bb5ce08eae84380039fd10983d4fe1144b104dd2aa7afd06224e"
+    },
+    "scripts/actions/spells/blue/zephyr_mantle.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "435f593110c3efe26181719e86320aaa7c0f9e0eef3f4129a069a5c6337ce503"
+    },
+    "scripts/actions/spells/ninjutsu/dokumori_ichi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "965eceeb9be068c3aafdd2f74211260db6fbd39d756ba9c9258a8d5cf4bb64c5"
+    },
+    "scripts/actions/spells/ninjutsu/dokumori_ni.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "925e0c3d1c035c4d75d51d2da57f425a3f8b3d12a7cc4ebd3cd304cde011559a"
+    },
+    "scripts/actions/spells/ninjutsu/dokumori_san.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "654db12609ff6f29adf238a021ff2832a6cda6a2a21b4d38cbdbdbc6d25c813c"
+    },
+    "scripts/actions/spells/ninjutsu/doton_ichi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "12fa45715ee9440e7c640ffe7af2b8d81472b7ec3bddb6fa5b8760e773c20f81"
+    },
+    "scripts/actions/spells/ninjutsu/doton_ni.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "76b3caba98954c55da23a6bb9fb6a33b2b02df5dcfabdcc5bb54c4aef625cb5a"
+    },
+    "scripts/actions/spells/ninjutsu/doton_san.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "855d9f596c13a49a309287fe772b124abb556fbc9874f9a9e999d4560c8ceb1a"
+    },
+    "scripts/actions/spells/ninjutsu/hojo_ichi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "64d3064506a7e6f654ad36d073996480a3c1c8e5a982b0897967ce49d56ae4eb"
+    },
+    "scripts/actions/spells/ninjutsu/hojo_ni.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "620b4a4eadffcf535becec0b8ed580b8968a48890c8ef93359e5ce71c847ec81"
+    },
+    "scripts/actions/spells/ninjutsu/hojo_san.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ae3b9b71f9712b2feab9569a6c620b55c2ac2cfaba2011be5fdef842b89a6ddd"
+    },
+    "scripts/actions/spells/ninjutsu/huton_ichi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7c53abeb535599dffc4cd951cf27d48e482db0a83e12d93336135b8155203b27"
+    },
+    "scripts/actions/spells/ninjutsu/huton_ni.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e67e937cb83d8a3eed8c782db6ba50d921edf8e22f3661dd22d4b5d94ed3aad3"
+    },
+    "scripts/actions/spells/ninjutsu/huton_san.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ec65af4f820fa50d6e47d9e512182c2a619b81be18ffb248967ec8282194a7a0"
+    },
+    "scripts/actions/spells/ninjutsu/hyoton_ichi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b614987e6f1bc88df61c92ec655c3eb57fd2e36cb667a1586f9d0a330e272f39"
+    },
+    "scripts/actions/spells/ninjutsu/hyoton_ni.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7840432a6704b8f0482a01321992a35ef8641f5000d60aaee9656ff8315f3af2"
+    },
+    "scripts/actions/spells/ninjutsu/hyoton_san.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "70ad78c8544f4fa4c37c9ab074adcbda9d167ec606a8a94efcb8abc1f06c390b"
+    },
+    "scripts/actions/spells/ninjutsu/jubaku_ichi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8e5cc77fde8f2b510e27afae63bded79f6d4aed726586556edc563ef1dbf8ee9"
+    },
+    "scripts/actions/spells/ninjutsu/jubaku_ni.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "752a2a1ecdff6c6bdbda8623de1663e33fbaf5333880e07970a7b5de499e6ce6"
+    },
+    "scripts/actions/spells/ninjutsu/jubaku_san.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "234f4ea25db551d64b31bc350882f4549a04fb18dc1de5d0920f800ad7228742"
+    },
+    "scripts/actions/spells/ninjutsu/katon_ichi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e3457b3fd58c4943af8934fa38dda9014afa12f2b783f94afc89e5e8f4a45114"
+    },
+    "scripts/actions/spells/ninjutsu/katon_ni.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6eff813d7fb88e02b232bea2b55b89350509b95d16f38b9d4b108334e1e2d80e"
+    },
+    "scripts/actions/spells/ninjutsu/katon_san.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5a5a0d6f3b97c5bfcf647b415fb1660914df04a8e280c9838f12172434e3edd7"
+    },
+    "scripts/actions/spells/ninjutsu/kurayami_ichi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "acc9e8a62424fb79676e3a07df065eda0afa198bc6a3ccc7ec6c798541ed19fb"
+    },
+    "scripts/actions/spells/ninjutsu/kurayami_ni.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "851b20d528dbb4855de5c4f52c321ffffed0e830f252509aee9e938dce8fe689"
+    },
+    "scripts/actions/spells/ninjutsu/kurayami_san.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "bb8bee53f8de0260327849e1d46a1c1b12c1b60042697446cb447f4175ce8d5e"
+    },
+    "scripts/actions/spells/ninjutsu/raiton_ichi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6adbdbdc991d073b91de3f39a29ebc302e366976eee1bfc5c5771e722fbb187f"
+    },
+    "scripts/actions/spells/ninjutsu/raiton_ni.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c9d45292227ab9a2a18557f57ce515b0576af647fcc46cf78868f56c1439c817"
+    },
+    "scripts/actions/spells/ninjutsu/raiton_san.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b21a429b812a804fde08f2b6d8289154bdbe18573cda426884f8861b60a75d15"
+    },
+    "scripts/actions/spells/ninjutsu/suiton_ichi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2c9b67bb8b0072e52ee420a49306925d20138bf5d4bc77fe4e19bb02fb1ae5f8"
+    },
+    "scripts/actions/spells/ninjutsu/suiton_ni.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b4d2074ffe62cf174b47d0849fdb40946701a8203f42236ddabf1668fae5d875"
+    },
+    "scripts/actions/spells/ninjutsu/suiton_san.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "1489dd8b1eff2213ac0cab0761907276840d8b06567c1912c397989377e5047d"
+    },
+    "scripts/actions/spells/ninjutsu/tonko_ichi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e6abfd7d8a5734664350ade8596562eeac4c35e0d3b911101fa199062339382d"
+    },
+    "scripts/actions/spells/ninjutsu/tonko_ni.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e5c4bfccaf4eb4d826541b9c8be2eaf40555d23e1e4ccb969e5a6be48daf063a"
+    },
+    "scripts/actions/spells/ninjutsu/utsusemi_ichi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "752305d60bd8b35b73a0fa706cf42cd0a383e37d8364a0288b34c05ff5922c65"
+    },
+    "scripts/actions/spells/ninjutsu/utsusemi_ni.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a5f9c4b8d7a6576cc47fa66305df975b452ebb98f5a8b9e559aabccb374e4de7"
+    },
+    "scripts/actions/spells/ninjutsu/utsusemi_san.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5cb67996a5bea4e32442ed59bb89056abee0299bafd9102667ba3d3e087a391f"
+    },
+    "scripts/actions/spells/songs/advancing_march.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fcee0c0b1fb31f68c610d6ce8478dde533d96bf598bd4a8c30fc19447cd60d95"
+    },
+    "scripts/actions/spells/songs/adventurers_dirge.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "87cb69de053f345bcb434fb5a57939f2f5bb5a57f714a02b84657574bd59c108"
+    },
+    "scripts/actions/spells/songs/archers_prelude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "317d51beb0850d0df6ff7e9b8a6ac35832535830c36a974a725b4f21549009eb"
+    },
+    "scripts/actions/spells/songs/armys_paeon.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f426e15c7e9846e003f7ac1281168ae62ed53b1a875b7406363458b1c72b4eaa"
+    },
+    "scripts/actions/spells/songs/armys_paeon_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "22283f0f8aa4b1ef886bbbbcca185123ec94f18a292f948ca5dec6b7ec0e91e8"
+    },
+    "scripts/actions/spells/songs/armys_paeon_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4794fa6912f4ceb4d2cf5eed2f77f93b9994de0a7ca27a1eb475720d6cf2e551"
+    },
+    "scripts/actions/spells/songs/armys_paeon_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8d513c6d389111463912c67fb4c7c00c548b4e33609085bcf5b857a7e51f0473"
+    },
+    "scripts/actions/spells/songs/armys_paeon_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fa532adc3b9437b159234c19efe0c99699f214562d5f0a8e10f07c27a84c1973"
+    },
+    "scripts/actions/spells/songs/battlefield_elegy.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "54e423876175188fcd363183aaba473e7e48fd86fd2c8b4e7ea8aef45e40bcd3"
+    },
+    "scripts/actions/spells/songs/bewitching_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f8232404877212db2ed02c191ad002c0b968260425345199bf93f192862d743a"
+    },
+    "scripts/actions/spells/songs/blade_madrigal.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "dba74d3a526d35927bace944add50c14076f9acf225da0c6c986b138515f4d48"
+    },
+    "scripts/actions/spells/songs/carnage_elegy.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "55e9cac546617402c8c40225d5c8351f41d648735fda88c27c20fbab7babc654"
+    },
+    "scripts/actions/spells/songs/chocobo_mazurka.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a77dd25d87394822ef570050a901d33bccf8ad93afc7198335772eeaf41e95ca"
+    },
+    "scripts/actions/spells/songs/dark_carol.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "efea07cfcd10b258f7e78321a6d3099cdfb507dd079c8c0964423d8a6b435c31"
+    },
+    "scripts/actions/spells/songs/dark_threnody.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "cb4cc106e20c7bf6a9bc93a9dff5c36326424a80ba02d81ebdf7bf403bb3780d"
+    },
+    "scripts/actions/spells/songs/dextrous_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "47258f1df24b80a95ad9ab537a74583aa89af8f86b60facfbc49f5465d8b8a2a"
+    },
+    "scripts/actions/spells/songs/dragonfoe_mambo.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "752ecf59107d77f3251f84e36772a5e2c150ce92edf3a0a8573fb71c0f99fa0b"
+    },
+    "scripts/actions/spells/songs/earth_carol.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "dc023b5df9a5004f5d03a09a10bf16330182b9e19958119e6594d02c93274393"
+    },
+    "scripts/actions/spells/songs/earth_threnody.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "56c6b3dc4bee42e80a3d3c9221430bea1e1e75b78475d805dedcc066cb957967"
+    },
+    "scripts/actions/spells/songs/enchanting_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "12efa35f34243be78fb95c329c6a8593e4333421f464661d24b8c83b8c5f22c9"
+    },
+    "scripts/actions/spells/songs/fire_carol.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "bf81ec254881b5dbcfc5cb70e67cb12c9f16c00da07a4d923c8854a6d7283b15"
+    },
+    "scripts/actions/spells/songs/fire_threnody.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "78f4adcac1402dff11742f9381b7d8f55a0c45072db8ef3fc9f4a82512262f92"
+    },
+    "scripts/actions/spells/songs/foe_lullaby.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "19de29c3cca3b323c058cecaa8cbc1a2ebbfd3d9f2f874f47dbedaa3d6ae1298"
+    },
+    "scripts/actions/spells/songs/foe_requiem.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2f63819549f3d2568ff91c79cfd8274e1548e49f8cd23a7ad1d754c139e9979b"
+    },
+    "scripts/actions/spells/songs/foe_requiem_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "1cce6f8967d8d9a24cc6bb32992ae27b4dec9a2146e33ca4d0190ec379ea2a6b"
+    },
+    "scripts/actions/spells/songs/foe_requiem_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e3e12bab01f957aeb16e5db1d2c610d7a168f7a241e1cae519fbadc254af1c44"
+    },
+    "scripts/actions/spells/songs/foe_requiem_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "65833e95dadbbf556d8e0ae81667ff298fe52a2d94b9bc1d5baa280e57f7f23f"
+    },
+    "scripts/actions/spells/songs/foe_requiem_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fcee65b8b57f697a9ae9a3f28fecbc7b82004a0c9638d0611084c9c877d3800d"
+    },
+    "scripts/actions/spells/songs/foe_requiem_vi.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e237691703a6b5f3d233bc768b07b7e6c38ad6be937f1746b701bcda8ff731d9"
+    },
+    "scripts/actions/spells/songs/foe_sirvente.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "40816082bec8717f6fdca78dbfeb65f1c9ac9d7afde3b78a1c9cb232eece0388"
+    },
+    "scripts/actions/spells/songs/fowl_aubade.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3b7fef7b67dcbecccaa81680d53a50b899d4245c75a7e707eab46a3340b93eb8"
+    },
+    "scripts/actions/spells/songs/goblin_gavotte.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "85351550707cc3a2a0d440612a9e3166b4455f2e8d5d19a6eee50d720997a1ff"
+    },
+    "scripts/actions/spells/songs/goddesss_hymnus.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7a407cb93fdd700c2463b10ac4b9266dc4eb2911c51fed8982b607e20f60c7a4"
+    },
+    "scripts/actions/spells/songs/gold_capriccio.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e45c27432cbee42b3a7563dc740e83badb029a04716527bc6000219d55bb60f0"
+    },
+    "scripts/actions/spells/songs/herb_pastoral.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5514cacb45fc99bd33ad42d8dd72ed0108d5fc2cd1fed017c833b99eae158ba3"
+    },
+    "scripts/actions/spells/songs/herculean_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "edb32c370f36e2396d339d21e312ebeedbc9b7356af42b23b625110a3aa56a00"
+    },
+    "scripts/actions/spells/songs/horde_lullaby.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b7830b05e8614991bfdd0cf77e4bdee7aee8ef8d82a7763f1f87b99b0401c54b"
+    },
+    "scripts/actions/spells/songs/hunters_prelude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2d537f4cfd72130702cccc7687955420b0dcf02a2bf2a671a76e288e719dc8ac"
+    },
+    "scripts/actions/spells/songs/ice_carol.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a1aad4dd150a776ed208eb47ecf6c49217ce62eab52a152709bec421817bafc2"
+    },
+    "scripts/actions/spells/songs/ice_threnody.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "1cde4777d835170ffa903e6caf6fa5529cb3ea394d301a312bb58bc2d93074ff"
+    },
+    "scripts/actions/spells/songs/knights_minne.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d6dc12d0d6373389656e964c0bda75bcdf929cebfdd85e379dce0d3cc83ff77f"
+    },
+    "scripts/actions/spells/songs/knights_minne_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "954c0e40437c99dd7df76705457dc4ed491664fba447664055f299bf2e62e8e7"
+    },
+    "scripts/actions/spells/songs/knights_minne_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fee6251ec71d406dad8ae779384de73c74c60f2cc194902428792244339d2de1"
+    },
+    "scripts/actions/spells/songs/knights_minne_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "cf4990bf669a09afe7abc46b363870e9ff87ff6fc0f9c0e5c1f9a20ec5229fff"
+    },
+    "scripts/actions/spells/songs/learned_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "320b40c82bf75b84bff6018d777519df7bd0d2af0941f84a763e1d7c56f84159"
+    },
+    "scripts/actions/spells/songs/light_carol.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5681e0f1cf0dc0c304a91a3d3de39b7ec826cd8b52b34548f5889deea87d007a"
+    },
+    "scripts/actions/spells/songs/light_threnody.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "73ff9f1f7ca21b21e56fb9a630cb313d696f23d7e9307239fe69f44c7a0db718"
+    },
+    "scripts/actions/spells/songs/lightning_carol.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c711e9f893185e5b64223f4b6d659c31bb3ed246b71fe1013adcac77373f91ac"
+    },
+    "scripts/actions/spells/songs/lightning_threnody.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "14c1601ac011213246335fc7887891cc235d7cd8a37d6a72fdd1670bbbe6ca7a"
+    },
+    "scripts/actions/spells/songs/logical_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c6b42bf1c2736b6151a8317a2b151798e2dd994b3772501b1515b1eb24e32c1c"
+    },
+    "scripts/actions/spells/songs/mages_ballad.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "9e1a6b334d8f952fcd1a97a8eb987f93b07ecb1fed9e2b7ad4371128eba7c832"
+    },
+    "scripts/actions/spells/songs/mages_ballad_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5b7c26ba1dcff23cd0ee39013252ffee6518adfec2ede58b5c9a5bc0cae3a14d"
+    },
+    "scripts/actions/spells/songs/magic_finale.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a985622f526a544865984e48ce551cba0af879130d109cbdbeaecc05d33c841e"
+    },
+    "scripts/actions/spells/songs/maidens_virelai.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "af9994ce1cd1a481ae6a62dc13c7529442c3d9163afce5c9bb64b19ea961ebf7"
+    },
+    "scripts/actions/spells/songs/massacre_elegy.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ccb7fc3bf6fb6b50b054c87b087f4b13da7fb85c0f11f9d726f4ae077c8ad6e6"
+    },
+    "scripts/actions/spells/songs/puppets_operetta.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "987952db97a0aff8e173c2ad62e70425d51600bc9192408502ed7ca56220488b"
+    },
+    "scripts/actions/spells/songs/quick_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "393976db20b6b8f717e568735317863784951e57481af6905ed7c4954756518e"
+    },
+    "scripts/actions/spells/songs/raptor_mazurka.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e21631c11e7b36435c66c7ac461e207ddeff30e5daf9313cca43f73cf34a90b3"
+    },
+    "scripts/actions/spells/songs/sage_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3fbb98f78bf027455f3eb7b6e8b573bf12a7169a0491270f289c59b06506469d"
+    },
+    "scripts/actions/spells/songs/scops_operetta.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "366abfb2a1692de5711a4de88736541f7082a9ed41a17a78e91333d092f44d73"
+    },
+    "scripts/actions/spells/songs/sheepfoe_mambo.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "751e1812ce71c3206ea14b7cb637bc5c3b326843233e468c28b11dee53b1ed40"
+    },
+    "scripts/actions/spells/songs/shining_fantasia.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8c70a6b30467b163d731fe93139baba6f0d7e597318059fc8d612bb5fb047d2f"
+    },
+    "scripts/actions/spells/songs/sinewy_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "aef2e754a3da4f059267bf123a7bbd7d5bc0e4771268d7eeeef9d91cad8286cf"
+    },
+    "scripts/actions/spells/songs/spirited_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "972a358adabbd9d17df5daba886e5a195b3c0e3b866e3de87fcdff594cd88881"
+    },
+    "scripts/actions/spells/songs/swift_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "9cae64d6d1e871986e2037e79c31bdd32afbdf7f8d3f21abbb43cfab384a9d80"
+    },
+    "scripts/actions/spells/songs/sword_madrigal.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "0a6fb34ae6d8bd4da99c7b9bfd0ee77720f3a523bb8f12f46c4295133bbcbb2f"
+    },
+    "scripts/actions/spells/songs/uncanny_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c8547f21423c4698594221bf71f902bb61f2bc085f6224cb9c977e64f0ae1028"
+    },
+    "scripts/actions/spells/songs/valor_minuet.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "260ed03d012161f03d5c48ee04e7fc8a0763e4300f6dae107c958028294831f0"
+    },
+    "scripts/actions/spells/songs/valor_minuet_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c384db38d1f162a61ce2e92f7f878d0d5b903909e55564f638a38b4116a6e694"
+    },
+    "scripts/actions/spells/songs/valor_minuet_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f6a4dd8205a18aeefeebddeb01aa84852d95110017f0ad94114b74033e1387c8"
+    },
+    "scripts/actions/spells/songs/valor_minuet_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7fc8104fe8fd256c578c2ed81407e43b5b23beee3d54fa5871af1c4d315ec588"
+    },
+    "scripts/actions/spells/songs/victory_march.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "35606bf69a2065f8a7911fb674d8522e40a35506169d76674db5be6e6bd23105"
+    },
+    "scripts/actions/spells/songs/vital_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "1275dfed27c5e4e4e78eaa88de83bcd6cf03ad8dd5ff7b625c444660c4ca9ffa"
+    },
+    "scripts/actions/spells/songs/vivacious_etude.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c96bb38ca7238e2d965f2be61a6e020cb7420cae9e51fa6f1e3928d2f177ccfd"
+    },
+    "scripts/actions/spells/songs/warding_round.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "9d62c2b953504c1147b15aa7e5982b045dbb6951fb305e8ee78d9e0f20cfbc1d"
+    },
+    "scripts/actions/spells/songs/water_carol.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f4fb9285872477dc74d607e67a5aa5bc372703c286c6ff75d420a49a990dee41"
+    },
+    "scripts/actions/spells/songs/water_threnody.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e47a0dbaf8e6dbf9860d07132edf4dca3dcf61eaf346ac8663c68002beb5a6a2"
+    },
+    "scripts/actions/spells/songs/wind_carol.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "9a7a4c7b6e604eb4e58bf4a9026d7194017cd296424b8b224e7cf885d8fa37b6"
+    },
+    "scripts/actions/spells/songs/wind_threnody.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f59b3689e793776fc570df0d3ea5d7a86a01cb41a566669734ab348f87c25cbc"
+    },
+    "scripts/actions/spells/white/aquaveil.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2a67d07db92c44b4a0839cec09d43d6b416fbca9e4845de6901f9dca64fc2c71"
+    },
+    "scripts/actions/spells/white/aurorastorm.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ceca196955b2d1e4cd63305306a940f6f8ee35c7fd9cc9b8a68b315b812ce5f8"
+    },
+    "scripts/actions/spells/white/banish.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "83fef5937ef545b5222118238a6b59c60c4a8041226a0015e70982c6cbd1fa06"
+    },
+    "scripts/actions/spells/white/banish_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a4616d1cae1a086b341a1d224d5ecbbc6c4b7aece4ad7afd2bb950d449aa73c3"
+    },
+    "scripts/actions/spells/white/banish_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "15da3d3863cb6abe4ec3a9081bb317d7f354d20fa559d1fb93a82a5121619cb5"
+    },
+    "scripts/actions/spells/white/banish_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "9bffc26b983a4d86c265f7b53aea15a18af16028a6a2fb37504fafb79c8a5f6e"
+    },
+    "scripts/actions/spells/white/banishga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "61d5c0a042efb7e47f3f6de3a558a864914c155034a0710b326c3a99677f482e"
+    },
+    "scripts/actions/spells/white/banishga_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "052b970587230585a107c2890a9c8dcb4a15cc59b80b494f8583e5ca5660a30c"
+    },
+    "scripts/actions/spells/white/banishga_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "325c78042274bac56f78010e78e63f6ae29d87cffd3e7f0a4e68d0fdd27990fb"
+    },
+    "scripts/actions/spells/white/banishga_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "61d5c0a042efb7e47f3f6de3a558a864914c155034a0710b326c3a99677f482e"
+    },
+    "scripts/actions/spells/white/baraera.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3c2dcd5636c1c9769ecfeeada06c433161d57a70918019608ea1ee82fee860e0"
+    },
+    "scripts/actions/spells/white/baraero.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3b1708d003db867978cef3be0088b8fa5c8a3369121773b9e8e97a46153f7aa7"
+    },
+    "scripts/actions/spells/white/barblind.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f8a39169e96f60421d58543a1740df5de0bf5df6e40d57b56ae1dbc0e93124dd"
+    },
+    "scripts/actions/spells/white/barblindra.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8932c5a0e5f87144d394d341d8c9d0c2691f9fc3aed7aae9ea9b1ea76518df47"
+    },
+    "scripts/actions/spells/white/barblizzara.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "938f9eb48cb149e4286bdb4acdb841df94e8509871b2873b4a2bcb3736bfd842"
+    },
+    "scripts/actions/spells/white/barblizzard.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d57cdb171149d33cba4906355ba3195c75889dc2481a2ce38157a6a4a79ac247"
+    },
+    "scripts/actions/spells/white/barfira.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6c81a0ecfdec1383cdd406573876603992277daad2a2d3a54ca2f2009c26e337"
+    },
+    "scripts/actions/spells/white/barfire.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "30e876f9da74d7327cd5db4b5233e34e27ae8dca105e8c96c396718b7e6de264"
+    },
+    "scripts/actions/spells/white/barparalyze.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3c66726a099893ef529790e80691769ba58af487580f7e328f4ba73f1fa5443d"
+    },
+    "scripts/actions/spells/white/barparalyzra.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c8e5cb49f98bc9cd2cfcaede5cf497513da790b37f19ef75c0bf29116d4bd26f"
+    },
+    "scripts/actions/spells/white/barpetra.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e830ff1e66f60df29e4b96e41d990c39f31ec353c696fd252e843b51689864d3"
+    },
+    "scripts/actions/spells/white/barpetrify.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "451eaf8b36be250be5cc06e8cdab9b027ae59f1ccfa7c7735568b27d682ee5ef"
+    },
+    "scripts/actions/spells/white/barpoison.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "cc696975644ce092b80f175d73fa080574c04f56bb4934bcfad52d9fc30b8aa8"
+    },
+    "scripts/actions/spells/white/barpoisonra.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "94554a3b357f833694eeaf60c10a39c6640ffe655768c33fc3124d5d6aef177f"
+    },
+    "scripts/actions/spells/white/barsilence.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "00a3deff6e7226627defcd4ee3facb6c40b7f7291ee5a3c7425341f7966c26bf"
+    },
+    "scripts/actions/spells/white/barsilencera.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2b22c757f11c22a59141127c1feb5e6745bfff2daffae39316a796586db0eb30"
+    },
+    "scripts/actions/spells/white/barsleep.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b30c6be817af75818a0e92c393a931648b443123d2d5ad5afaeda155389d21ac"
+    },
+    "scripts/actions/spells/white/barsleepra.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "89aeb1732b274f6ac108501ed8b8448a0c4714f07b310a768e82fae3a7500e93"
+    },
+    "scripts/actions/spells/white/barstone.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "849566a29a08f9e107c5c360376473660e7551c3102e0a903d479dd922f2129d"
+    },
+    "scripts/actions/spells/white/barstonra.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a60a205a2b4ebe87237c3360e1d877f369db8277f014bdcd41bd497a9a330910"
+    },
+    "scripts/actions/spells/white/barthunder.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c08be191ea7ffd8ed26a9014b3e7561f01cda4154f4306467c5853f1d7e0a311"
+    },
+    "scripts/actions/spells/white/barthundra.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ec0bc86c6d30752972e5490cedb28c311d850e5bbcd46fb76dddfdbcda83cfd1"
+    },
+    "scripts/actions/spells/white/barvira.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c025fdea72153090a7f94e3e3d4ef2eb8e3b4d4e869cc1da5ea53b509616db05"
+    },
+    "scripts/actions/spells/white/barvirus.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "dab3f20d92a417ac1a09a0d28787584a1d8a00dc87d90341f35b35d3b601fb37"
+    },
+    "scripts/actions/spells/white/barwater.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "33efdd99fcb025084fb0f88f2b60e0bd5cdeabf71e297043802b6474c55fb224"
+    },
+    "scripts/actions/spells/white/barwatera.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7359a79d19fe367b8e34a1ba9cf3fbe3e07d8fe3dd8c4169841e0355e14b36b3"
+    },
+    "scripts/actions/spells/white/blindna.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fc3b0978318399cbb2d96031c35cc22d37ccddfac09604815cab58f4f966067a"
+    },
+    "scripts/actions/spells/white/blink.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a13748d7c769509c1ad661a17ffbdcb1839c8670088dbda0c8ff6b652afaaa88"
+    },
+    "scripts/actions/spells/white/curaga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b9389c850a5af3723d12d38acdf4e70b564afb81d6f1f7a5ae11f2db8c7b81e3"
+    },
+    "scripts/actions/spells/white/curaga_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "efa84f80eae150b99217f09e0c15485ddceb8808fa53fb34dd98643bd2792375"
+    },
+    "scripts/actions/spells/white/curaga_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "53dc7484e697a59f9e4761c7ef183eafeb37493b218bc3e4b4ff7d097e4c863f"
+    },
+    "scripts/actions/spells/white/curaga_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c8551fc8569d86fc341863d42ce581b38a08ab5872e0222fe37786bcf15b28ec"
+    },
+    "scripts/actions/spells/white/cure.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "bc0175ec60554b9727c348fdb67cc30014d8d6724c457e1c5a3b13309916efd8"
+    },
+    "scripts/actions/spells/white/cure_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "76df196661976147323d12796086eb7b93d09b8b737b5e34a87007f81d2d269e"
+    },
+    "scripts/actions/spells/white/cure_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4d41c91395cee58c72b450695c2fa32b970c799e8c762b22bceff2515b82ac99"
+    },
+    "scripts/actions/spells/white/cure_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3c4d41af7455c568ac3dbdf0250fa7179e093a59798a1d5bae29d1cb1a6eb4ca"
+    },
+    "scripts/actions/spells/white/cure_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "27588936b1319509c75418fdf4147707de33cda4a6bf808820af7f0d85ca9b47"
+    },
+    "scripts/actions/spells/white/cursna.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "cf16893e16f812cc753542d7fe9c3c08b1abc17eae9ab77ed93c071ba70c476d"
+    },
+    "scripts/actions/spells/white/deodorize.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e7c221f26f99202944a1c81fe654357026247631c442645d4a285e2e6d369840"
+    },
+    "scripts/actions/spells/white/dia.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "1d0db392c40f5f7d45939c89c932bb409d543725aaa2a498f22c94d5422855c6"
+    },
+    "scripts/actions/spells/white/dia_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "dc571070a4c1453d81ba54caa373ecb6486ec8c6f5e9b99174d090d6c7da648b"
+    },
+    "scripts/actions/spells/white/dia_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c411cad7c9ef584e1389a95c65fdf924a5a609d22377783979da40f039e5d889"
+    },
+    "scripts/actions/spells/white/dia_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "0eea3918180deb90e041388cacd7d0abf0ff5af550a2bf928319e5c4f9f4c9b9"
+    },
+    "scripts/actions/spells/white/dia_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2018413391160e29efce57f550ed87865d954fc3968b8d80bd7665c42a1fa46b"
+    },
+    "scripts/actions/spells/white/diaga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d32e6385c50d6874a82b88dfc30906f2cc7279b9c7e8055c1237ceb38bde0907"
+    },
+    "scripts/actions/spells/white/diaga_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e8d2358ff67282ee41435b7426453e4423935aa8ca255a5d5812f441bb2b1e75"
+    },
+    "scripts/actions/spells/white/diaga_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5d3fa87dc2adb0982ddce67f2f6a3cbb0bb399a2fd3f36beb6e8143a2c5549d9"
+    },
+    "scripts/actions/spells/white/diaga_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "68f62e40b5d9822751c0db115a071152e0c1e959b399dc6ee3ec749fd88935d8"
+    },
+    "scripts/actions/spells/white/diaga_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "03cd4bc45dab2a352b8878702edc5bc834a8e50f6c0fc0c1bd67eccc9d5a2379"
+    },
+    "scripts/actions/spells/white/enaero.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3c8e5e4821c2dcab32f444e79a7b2e6a157db41d59b95c9fd554c78950321d73"
+    },
+    "scripts/actions/spells/white/enblizzard.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4b81461aa9788e173fb9e7f0839c6a396c0e4f6288d3baacc11f1e5a49968a3c"
+    },
+    "scripts/actions/spells/white/enfire.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "09f61c96f9eb6a97f1949ad4a2ee1be2126e511ee394ee919060bafd9ead2be9"
+    },
+    "scripts/actions/spells/white/enstone.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "afb7f442e3696fa7b0d29e8eff52097d257ce0fdcdaf0f5f386533d82aabb355"
+    },
+    "scripts/actions/spells/white/enthunder.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "da9deb8d52364709613f532d8e3cbd6cd39c736c2bf856e45a8fabba2136cdc2"
+    },
+    "scripts/actions/spells/white/enwater.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "54ad6d965451616b04165c2ab802cc5edf587109393096db62d78d3a8e011a7c"
+    },
+    "scripts/actions/spells/white/erase.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e37b698dc8387f8312c07602bb1443b9461944b84ee6e0e712b8db4abb986e25"
+    },
+    "scripts/actions/spells/white/firestorm.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f693766d0f22af3530ae8f9420e53b356a7f878b07cded942b3989f14bb9319b"
+    },
+    "scripts/actions/spells/white/flash.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "80ed7c4ff077e29283649659106f6504ba367fa543ddd2a0844b4f563eab5771"
+    },
+    "scripts/actions/spells/white/hailstorm.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e4db80f24e157f6b16124d9c3e36bc0206d5c0a6d5ff2a8407609ba7e09aa083"
+    },
+    "scripts/actions/spells/white/haste.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8852785f71555552a1591d29ede3ff041c406f6e959f25bb9352d0f592fa9407"
+    },
+    "scripts/actions/spells/white/hastega.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "272cca465363851f59bb355398fbdc8bb28931779ef38a67dee770969f0102d2"
+    },
+    "scripts/actions/spells/white/holy.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d651c248260d6069963b5977a7e143808c4280edcc68998dad92e7b931dd01df"
+    },
+    "scripts/actions/spells/white/invisible.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d3e356f7707ba8a69481ac0f3b7ecd46a17c1f4e59f9c53f864b10a3327eb213"
+    },
+    "scripts/actions/spells/white/paralyga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "85265b12e4e6403c931dcce7176a400aaf581b08e9d222e2505c1e840f915960"
+    },
+    "scripts/actions/spells/white/paralyna.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "53dea236140d95d7cba86e339fdf36652f088cc64deb138e1e26e9b4cc45e370"
+    },
+    "scripts/actions/spells/white/paralyze.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d03bcdbc23f0250685194ce9e2aa64c164106cfa7f59e7213fc87f7094b3e664"
+    },
+    "scripts/actions/spells/white/paralyze_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4cec41fe67e87e164f71abec589b8038fa5416fa42e53a4cf8a9ca5161c16b49"
+    },
+    "scripts/actions/spells/white/phalanx.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fea03f033ccc344ff8bc98d311b751d5bdd2bd592f6af44f3d704bf6daa2025d"
+    },
+    "scripts/actions/spells/white/phalanx_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3366632f335222937667095c0b9b6853f3d814cec85ff8baa81bce99bc319844"
+    },
+    "scripts/actions/spells/white/poisona.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c79f771d5711a2e5381daee3896f641f694c6f51ac354f7573a22b449c83a606"
+    },
+    "scripts/actions/spells/white/protect.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4e525d7b95f6c2388a5001d41ba6c309c2edaa2f8f7907e46782146105e34136"
+    },
+    "scripts/actions/spells/white/protect_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "37d3596bf2191f6e605a5396880f9eefaa6a66f6ba3a2b57ad0cceac9c7bbd04"
+    },
+    "scripts/actions/spells/white/protect_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "f89a2bcc32357b162ec064ce879d550998c093e277bf8dbafbbaec5c6cee7cc3"
+    },
+    "scripts/actions/spells/white/protect_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b20adbbae968f15447e09a15087926e085ef53e08c8ddb4490a648b672b17e5a"
+    },
+    "scripts/actions/spells/white/protectra.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fbfd4e79789fd950470b4882d40dd075aaf11b2bbe7d55b3792352e13e45a06e"
+    },
+    "scripts/actions/spells/white/protectra_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "9d688711358813448940d6a083c5575f32717746e3ce336304a0b4fb96964bc2"
+    },
+    "scripts/actions/spells/white/protectra_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "257c430049729920f40821973f302eae1650e24489208d81ae498722272e3f72"
+    },
+    "scripts/actions/spells/white/protectra_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7c14ce2cf125a70d68dc276658f9fa6061e87b0e1dc6a5a06b94f177780a14ec"
+    },
+    "scripts/actions/spells/white/protectra_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c42a7bc570f99b5e1960e2cedc89aef889d97d5cfb4a3cf5baa451dad6cb9f69"
+    },
+    "scripts/actions/spells/white/rainstorm.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6f86f8d63572c4bb07ff0250117d07693caf4e73f6c8e06235beaf83760ee40f"
+    },
+    "scripts/actions/spells/white/raise.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "782d165091967f6b5b8dbc2e97b4294b51a307e2b693c7d23b3bb143188a1978"
+    },
+    "scripts/actions/spells/white/raise_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "1ae8ce3c7048775006e40bcad49a3944e51a50e30a71896df721187050936059"
+    },
+    "scripts/actions/spells/white/raise_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b29f5510505b9c7cd1824580df1e0cc422e90eede7bb5c5aa6fe0ee22d35395d"
+    },
+    "scripts/actions/spells/white/refresh.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2bd5ffd0a39fdc7bb1301fb102a15406058461a5f8a8e642d28eacff47a1ffaa"
+    },
+    "scripts/actions/spells/white/regen.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6c767cb0e5c8013c8725a1625d91cff3a099c9969c9c3b5832a2d4d083a2eb8c"
+    },
+    "scripts/actions/spells/white/regen_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "48c3819eeaee756a564f3f6b7c03d55de8538d2a2621468ef0365a5ccdf9e879"
+    },
+    "scripts/actions/spells/white/regen_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7843d9668f5901f9eb06e6039f34873e08656804ae53293289727c87ce054ac4"
+    },
+    "scripts/actions/spells/white/reraise.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "33d5d069b47cfe59c123ef315063e6793558435f0606b2049771e89932819be5"
+    },
+    "scripts/actions/spells/white/reraise_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7150596744ab27183345073fb8dcc80bcfa4ab109c0701ed7ed0fa3391dc842f"
+    },
+    "scripts/actions/spells/white/reraise_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "dce5523a5169026a7bb139d88b688db6b067f599ca5ffd9209c97a1603283dc0"
+    },
+    "scripts/actions/spells/white/sandstorm.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "21b49e455e367739b1f047ab2584dd07a970dc1a93e42a550a6cac9eead3bd55"
+    },
+    "scripts/actions/spells/white/shell.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "1062c9b694317826c9b182dbc754c181db560d9614c8c5a16393c0fdeec7205b"
+    },
+    "scripts/actions/spells/white/shell_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "de62d5d362eb0d62da16b53ba687bf982e5dbae58d8df2cdb91ff9a6c0de3120"
+    },
+    "scripts/actions/spells/white/shell_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "50916cfb3234be5056398040d1b66fd65d47fa505924989b21d2a2bcd80f58a1"
+    },
+    "scripts/actions/spells/white/shell_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c3a7c481c4c3fee55b1e9d28238383d663a773cbb664b47e35b7789aef13a584"
+    },
+    "scripts/actions/spells/white/shellra.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "55f14673af69e93d56cb141cccf5e737e57d68362cc0ff1f376b95a2e15f40a8"
+    },
+    "scripts/actions/spells/white/shellra_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "c73066554870a2c2bcc94afd1fe3c8910fef8a63aa2f777798adf0809ef5f2c6"
+    },
+    "scripts/actions/spells/white/shellra_iii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5e85b26f5bc714c685d2657ea246b29a7e10980a2f670e93a90ed4bf8515557c"
+    },
+    "scripts/actions/spells/white/shellra_iv.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "feaf3dfd8863eb4e4d16f3e2e2577580c555fda4a8ff4ff2c66cfc7e756d054c"
+    },
+    "scripts/actions/spells/white/shellra_v.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "3b7b4e1dd8535760e852a037924620c1d3c7eebbe50a32698cd49e5ef06678d5"
+    },
+    "scripts/actions/spells/white/silena.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2c491891ffefbb7ad61c8ad3d4e54aad3f4c30d9a7f1efb75d7de025fab869ac"
+    },
+    "scripts/actions/spells/white/silence.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d9a5bc8b3607a927e6d4917f663ca03f3aa4e86a192aeb97bfa9403644fe07b5"
+    },
+    "scripts/actions/spells/white/silencega.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6d5bd60eee34bc66f27f234ea70bb8401849b8e96f7d7d3ae05bbe13c6a9a3f3"
+    },
+    "scripts/actions/spells/white/slow.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "62d33cc5df992cbbfecbdd8bdffd4b664931a86ec19d468cd1f10b9103c4cb61"
+    },
+    "scripts/actions/spells/white/slow_ii.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fdb400bba19a580d9c5de9c6d19f4df2913d1430f460cfa37b81ccc52272fafd"
+    },
+    "scripts/actions/spells/white/slowga.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b4ae299c9cda1cd39571283f17e86fee5fd3f1fe41c6c237fd4642c06174f1a1"
+    },
+    "scripts/actions/spells/white/sneak.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "b57515c7a57de6fe9fa90619e0a52542773b108e4914a01dcd2dd52cb6e4bcd0"
+    },
+    "scripts/actions/spells/white/stona.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "bfc32d4b3405c311c61d33931b20e2a6fd3b7995202ec86c339b025526bba820"
+    },
+    "scripts/actions/spells/white/stoneskin.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "cc2d7dcde9251a93506a3a9e2dc8221cb0f481416c50064c0e8fd067cf823ebc"
+    },
+    "scripts/actions/spells/white/teleport-altep.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6eac7ec19fdf35bde2763a55edd9b648b541910bf64eae9e042f8b6546696f86"
+    },
+    "scripts/actions/spells/white/teleport-dem.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "5b59dd1a569e1b89d8e78cddc90aa680d55883e5c8938f260a3919a61bda9d7b"
+    },
+    "scripts/actions/spells/white/teleport-holla.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4fd442f7694613285ce2127dfd085f29943051d8e7704410708a15378f958b55"
+    },
+    "scripts/actions/spells/white/teleport-mea.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "649e3d4dbb67a5377547f16b35b16bdae849620f6d0f0bd5f8db2f578593a30f"
+    },
+    "scripts/actions/spells/white/teleport-vahzl.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "4b53053bc7b1a4c23832314df0da4a20b15f94d269825c7ac097a19779ae95ad"
+    },
+    "scripts/actions/spells/white/teleport-yhoat.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "31524cef63981389abc98ac1f54b20484c48666c7da6a7f031e0bde6722b8d9b"
+    },
+    "scripts/actions/spells/white/thunderstorm.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "fede3619dd129b7549855d69a1f07d22b268bb95744f20b7f96f91d53b9ddc71"
+    },
+    "scripts/actions/spells/white/viruna.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "e755b0c79efb472f87a5fd1fc53205ddfb766befbaa9ac345cc3035e01db52d4"
+    },
+    "scripts/actions/spells/white/voidstorm.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "8d4977fd7caec41375456de2f54fb1c5c09969e81b8be908e168758058d2da22"
+    },
+    "scripts/actions/spells/white/windstorm.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "707f7d52c03c717d66c8d0a2f6ba5f5fbef9f26429a6607c015ae103654d4e67"
+    },
+    "scripts/data/element_tables.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "29c3329e7828d7c4e96c74efc6a49dbea5a6b34e4c84cd4b8a5ec9a2c523a538"
+    },
     "scripts/enum/item.lua": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "b016e9fc8eb4d0c91faa533bb7fd1a9f04d145d537bf979fc3d97c36e6d49e70"
@@ -54,6 +2146,10 @@
     "scripts/enum/magic.lua": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "82f9e77064f3df564c189596e380ec2dde32b5528d4c77692a00837a51a5aca2"
+    },
+    "scripts/globals/job_utils/blue_mage.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "2c266db9780e35c7f1d3dfc9c81b2f5d9f5231f00e01f8c7a22011b5d992ce68"
     },
     "scripts/globals/job_utils/corsair.lua": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
@@ -79,9 +2175,21 @@
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "a96f66104561bd55d706392a7620750b7e589f63db9850a655a321f5a412dcba"
     },
+    "sql/blue_spell_list.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "bf5baefbc3c4b7e569ce4ad66f527fa6f17212512f65e21c6485a890b9887c14"
+    },
     "sql/item_mods.sql": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "915e04f1d4d3e141481eebd5d6a5c574d9473626115591d138814b3429b23a3a"
+    },
+    "sql/mob_skills.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "82a5ad2c8bd65f648b4a85e70aad7ee66d94fd7256f8987b7b0e9687a9d319af"
+    },
+    "sql/pet_skills.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "48435959d38678148fcc1ad96eb730b4d8c63ad28327dfc7b28b65bd8526b55d"
     },
     "sql/spell_list.sql": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
@@ -118,6 +2226,10 @@
     "src/map/status_effect_container.cpp": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "2dc8e4b5f244ea7e890f818454e7c5a173a92a4f8bcad8c258ab7a221d092824"
+    },
+    "src/map/utils/battleutils.cpp": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "d4794420e96388d0d3ffec3758254afb429be126bd5bceab6aa9c727a7141fb5"
     }
   }
 }

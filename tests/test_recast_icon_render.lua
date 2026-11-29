@@ -83,5 +83,9 @@ end;
 settings.style.recast_icon_art='XI View'; settings=defaults.tidy(settings);
 assert(settings.style.recast_icon_art=='XI View');
 require('original_skin_fixture')(settings); assert(settings.style.recast_icon_art=='Original FFXI');
-settings.style.recast_icon_art='invalid'; settings=defaults.tidy(settings);
+-- A name no set can have goes back to Original FFXI. Any other names a set of your own, kept while it's away.
+settings.style.recast_icon_art='bad##'; settings=defaults.tidy(settings);
 assert(settings.style.recast_icon_art=='Original FFXI');
+settings.style.recast_icon_art='Gone'; settings=defaults.tidy(settings);
+assert(settings.style.recast_icon_art=='Gone', 'A set name is kept.');
+settings.style.recast_icon_art='Original FFXI';

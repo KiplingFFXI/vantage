@@ -1,6 +1,6 @@
 -- Overhead icons, drawn: each unit's buffs and debuffs in its block above the head, at the spot and size
--- core/overhead.lua's plan gives, on ImGui's background draw list. There is no window or item and nothing reads
--- the mouse, so the icons are click-through. The effects are the tracker rows the panels show, filtered with the
+-- core/overhead.lua's plan gives, on ImGui's background draw list. There is no window or item, so the icons are
+-- click-through; the icon under the mouse is only noted, for its tooltip. The effects are the tracker rows the panels show, filtered with the
 -- panels' filter tools and the shared hide rules. Layouts, limits and order: docs/OVERHEAD.md. Every table here is
 -- made once and refilled, so a frame makes nothing.
 local draw = {};
@@ -143,6 +143,12 @@ local function put(slot, effect, lit, cooldown, timed, x, y, size, show_timer, u
         if size >= config.small_icon_inside_px * ui then
             text_size = below_size(size, ui);
             local width = measure(font, text, text_size, config);
+            -- A countdown wider than its icon, as 1:05 can be, gets smaller to keep off its neighbors, down to 8 px.
+            local floor_size = floor(8 * ui + 0.5);
+            while text_size > floor_size and width > size do
+                text_size = text_size - 1;
+                width = measure(font, text, text_size, config);
+            end
             text_x, text_y = x + floor((size - width) / 2 + 0.5), y + size;
         else
             -- Inside the icon at its bottom, as small as 8 px to fit; past that no text.
@@ -356,15 +362,19 @@ local function paint(list, slot, unit, config, style, now, font)
 end
 
 local last_drawn = 0;
+-- The icon under the mouse in the last draw: its effect or party cooldown, whether it is a cooldown, and its unit's
+-- name and id.
+local hover = { effect = nil, cooldown = false, name = '', id = 0 };
 
 -- Draws the plan's blocks in plan.order. subjects are the tracker's rows by unit id (state.party_subjects); compiled
 -- and recipients are this frame's shared hide rules and who they apply to. sample marks the preview's plan
 -- (ui/overhead_preview.lua): what can be removed lights whenever the light is on, /vg report still counts the
 -- real icons, and it goes on the foreground draw list, over the settings window it is turned on from. Returns how
--- many icons it drew.
-function draw.draw(plan, subjects, settings, now, compiled, recipients, sample)
+-- many icons it drew. mx and my, when given, are the mouse, and draw.hovered then gives the icon under it.
+function draw.draw(plan, subjects, settings, now, compiled, recipients, sample, mx, my)
     local count = plan.valid and plan.count or 0;
     if not sample then last_drawn = 0; end
+    hover.effect = nil;
     if count == 0 or type(subjects) ~= 'table' then return 0; end
     local imgui = require('imgui');
     local list;
@@ -396,12 +406,29 @@ function draw.draw(plan, subjects, settings, now, compiled, recipients, sample)
         local index = order[at];
         local slot = slots[index];
         if slot.count > 0 then
-            paint(list, slot, units[index], config, style, now, font);
+            local unit = units[index];
+            paint(list, slot, unit, config, style, now, font);
             drawn = drawn + slot.count;
+            -- Blocks drawn later go over earlier ones, so the last icon under the mouse is the one seen.
+            if mx then
+                for n = 1, slot.count do
+                    local x, y, size = unit.anchor_x + slot.x[n], unit.anchor_y + slot.y[n], slot.size[n];
+                    if mx >= x and mx < x + size and my >= y and my < y + size then
+                        hover.effect, hover.cooldown, hover.name, hover.id = slot.effect[n], slot.cooldown[n] == true, unit.name, unit.id;
+                    end
+                end
+            end
         end
     end
     if not sample then last_drawn = drawn; end
     return drawn;
+end
+
+-- The icon under the mouse in the last draw: its effect or party cooldown, whether it is a cooldown, and its unit's
+-- name and id. nil when there is none.
+function draw.hovered()
+    if not hover.effect then return nil; end
+    return hover.effect, hover.cooldown, hover.name, hover.id;
 end
 
 -- Icons drawn in the last frame, for /vg report.

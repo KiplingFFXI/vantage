@@ -374,6 +374,32 @@ function catalog.description(id)
     return said ~= '' and said or nil;
 end
 
+-- What a spell, job ability or item does, in the game's own words: the description on its record. An ability is its
+-- record's id, 512 and up for job abilities. Each is read once, as an effect's is, and one with none gives nil.
+local action_described = { spell = {}, ability = {}, item = {} };
+local GETTERS = { spell = 'GetSpellById', ability = 'GetAbilityById', item = 'GetItemById' };
+local function client_action_description(kind, id)
+    local resources = AshitaCore:GetResourceManager();
+    local record = resources[GETTERS[kind]](resources, id);
+    if record == nil then return nil; end
+    local text = record.Description and record.Description[1];
+    return type(text) == 'string' and text or '';
+end
+function catalog.action_description(kind, id)
+    local said_of = action_described[kind];
+    if not said_of or type(id) ~= 'number' or id ~= id or id < 0 then return nil; end
+    local said = said_of[id];
+    if said == nil then
+        if not AshitaCore then return nil; end
+        local ok, text = pcall(client_action_description, kind, id);
+        if not ok or text == nil then return nil; end
+        -- A line break reads as a space.
+        said = text:gsub('%c', ' '):gsub('[^ -~]', ''):gsub('%s%s+', ' '):match('^%s*(.-)%s*$');
+        said_of[id] = said;
+    end
+    return said ~= '' and said or nil;
+end
+
 function catalog.list()
     local list = {};
     -- Copy Image's icons for 2, 3 and 4 or more shadows (444 to 446) are Copy Image itself.

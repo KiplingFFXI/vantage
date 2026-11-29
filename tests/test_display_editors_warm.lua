@@ -3,9 +3,9 @@
 -- when that visit loads them all at once. A shut window loads none.
 local h = require('panel_fixture')();
 local FILES = { 'status_panel', 'recast_panel', 'party_settings', 'overhead_settings', 'cooldown_settings', 'roll_settings',
-    'pet_settings', 'alert_panel', 'filter_settings', 'pulse_settings' };
+    'pet_settings', 'skillchain_settings', 'alert_panel', 'filter_settings', 'pulse_settings' };
 -- The displays as the first visit to Display lists them when it loads them all in one frame.
-local ORDER = 'self_buffs self_debuffs target party watch recasts party_ui overhead cooldown_list rolls pet notices hidden pulse';
+local ORDER = 'self_buffs self_debuffs target party watch recasts party_ui overhead cooldown_list rolls pet skillchain notices hidden pulse';
 
 local function loaded()
     local list = {};

@@ -3,6 +3,7 @@ package.loaded['ui.icons'] = {
     status = function(id, artwork) requests[#requests + 1] = { id = id, artwork = artwork }; return 901; end,
     reason = function() return nil; end,
     folder_warning = function() return nil; end,
+    recast_reason = function() return nil; end,
     choices = function() return { 'Original FFXI', 'XI View' }, { ['Original FFXI'] = 'Original FFXI', ['XI View'] = 'XI View' }; end,
 };
 -- The strips ask for an icon at the size they draw it; this one has a single size.

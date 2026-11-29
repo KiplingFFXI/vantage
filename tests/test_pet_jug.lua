@@ -268,7 +268,7 @@ clock = clock + 10;
 watch = pet.new(store);
 view = watch:refresh(7, settings, snapshot(mob, 'Crab'));
 assert(view.charm and view.charm.familiar and math.abs(view.charm.deadline - (7 + 812 + 1500 - 104 - 10)) <= 1, 'The charm comes back: ' .. tostring(view.charm and view.charm.deadline));
-assert(pet.charm_details(view.charm, 7):find('Familiar added', 1, true), 'Familiar still counts, and its tooltip says so.');
+assert(pet.charm_details(view.charm, 7):find('(estimate)', 1, true), 'Familiar still counts, and its tooltip gives the time.');
 watch:observe({ kind = 'familiar', entity_id = mob, items = {} }, 8, snapshot(mob, 'Crab'));
 assert(math.abs(watch:refresh(9, settings, snapshot(mob, 'Crab')).charm.deadline - (7 + 812 + 1500 - 104 - 10)) <= 1, 'and it isn\'t counted twice.');
 -- A charm with no /check before it comes back with no estimate.

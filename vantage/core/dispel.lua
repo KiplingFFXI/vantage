@@ -23,7 +23,7 @@ local RANGED, AMMO, INVENTORY = 2, 3, 0;
 -- The blue magic set on your main job, from 0x044: Job at 0x04 (16 for BLU), IsSubJob at 0x05, then 20 set spells
 -- from 0x08, each its spell id - 0x200 (src/map/packets/s2c/0x044_extended_job_blu.h:38-41,
 -- src/map/utils/blueutils.cpp:71). Phoenix sends it at every zone-in and when the set changes.
-local set_spells, set_seen = {}, false;
+local set_spells, set_seen, set_version = {}, false, 0;
 
 local call = require('core.guard').call;
 local function number(value) return type(value) == 'number' and value == value and value or 0; end
@@ -40,7 +40,13 @@ function dispel.packet(e)
         local spell = data:byte(offset + 1);
         if spell ~= 0 then set_spells[spell] = true; end
     end
-    set_seen = true;
+    set_seen, set_version = true, set_version + 1;
+end
+
+-- The blue magic set on your main job, by spell id - 0x200, and a number that goes up each time it changes. Nil until
+-- the game has sent it. core/skillchains.lua lists only these for a chain.
+function dispel.blue_set()
+    if set_seen then return set_spells, set_version; end
 end
 
 -- One of the cards in the inventory, and a Marksmanship weapon and ammo equipped. Read at most once a second.

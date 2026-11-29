@@ -99,7 +99,7 @@ end
 -- Every display's place and size, its anchor, the party list strips' placement and the edit mode grid.
 local function layout_data(settings)
     local profiles = require('core.profiles');
-    local out = { panels = {}, notices = {}, cooldown_list = {}, pulse = {}, rolls = {}, pet = {} };
+    local out = { panels = {}, notices = {}, cooldown_list = {}, pulse = {}, rolls = {}, pet = {}, skillchain = {}, burst = {}, chain_list = {}, chain_log = {} };
     for id, panel in pairs(settings.panels) do
         out.panels[id] = {};
         for field in pairs(profiles.positions) do out.panels[id][field] = copy(panel[field]); end
@@ -108,6 +108,7 @@ local function layout_data(settings)
     for _, key in ipairs(box_keys) do
         out.cooldown_list[key] = copy(settings.party_cooldowns.list[key]);
         out.rolls[key], out.pet[key] = copy(settings.rolls[key]), copy(settings.pet[key]);
+        for _, id in ipairs({ 'skillchain', 'burst', 'chain_list', 'chain_log' }) do out[id][key] = copy(settings[id][key]); end
     end
     for _, key in ipairs({ 'x', 'y', 'spot', 'size', 'anchor' }) do out.pulse[key] = copy(settings.ready_pulse[key]); end
     out.party_ui = profiles.party_placement(settings.party_ui);
@@ -606,7 +607,7 @@ local function keep_own(candidate, settings)
     end
     if type(candidate.party_ui) == 'table' then candidate.party_ui.locked = settings.party_ui.locked; end
     candidate.preview = settings.preview;
-    for _, key in ipairs({ 'party_ui', 'overhead', 'party_cooldowns', 'rolls', 'pet' }) do
+    for _, key in ipairs({ 'party_ui', 'overhead', 'party_cooldowns', 'rolls', 'pet', 'skillchain', 'burst', 'chain_list', 'chain_log' }) do
         if type(candidate[key]) == 'table' and type(settings[key]) == 'table' then candidate[key].preview = settings[key].preview; end
     end
     for id, panel in pairs(candidate.panels or {}) do
@@ -665,6 +666,7 @@ local function layout_apply(candidate, data, mode, fresh, first)
     place(candidate.party_cooldowns.list, data.cooldown_list, fresh.party_cooldowns.list);
     place(candidate.rolls, data.rolls, fresh.rolls, first.rolls);
     place(candidate.pet, data.pet, fresh.pet, first.pet);
+    for _, id in ipairs({ 'skillchain', 'burst', 'chain_list', 'chain_log' }) do place(candidate[id], data[id], fresh[id]); end
     place(candidate.ready_pulse, data.pulse, fresh.ready_pulse);
     if type(data.party_ui) == 'table' then
         if add then fill_unchanged(candidate.party_ui, data.party_ui, fresh.party_ui, nil, 'party_ui');
@@ -827,7 +829,8 @@ function share.changes(settings, candidate)
     rules('Hide list', settings.effect_filters.rules, candidate.effect_filters.rules);
     if settings.effect_filters.enabled ~= candidate.effect_filters.enabled then lines[#lines + 1] = 'Hide list: turned ' .. (candidate.effect_filters.enabled and 'on.' or 'off.'); end
     local names = { style = 'Timer look', window_style = 'Settings window look', party_ui = 'Party list', overhead = 'Overhead icons',
-        party_cooldowns = 'Party cooldowns', ready_pulse = 'Ready pulse', rolls = 'Phantom Roll', pet = 'Pet', durations = 'Timer durations',
+        party_cooldowns = 'Party cooldowns', ready_pulse = 'Ready pulse', rolls = 'Phantom Roll', pet = 'Pet', skillchain = 'Skillchain', burst = 'Magic burst',
+        chain_list = 'Chain list', chain_log = 'Chain log', durations = 'Timer durations',
         recast_tints = 'Recast tints', visibility = 'When Vantage hides', chat_colors = 'Chat colors',
         edit_mode = 'Snapping', tracking = 'Tracking', diagnostics = 'Diagnostics', placement_screen = 'Screen size placed for',
         recast_display = 'Recasts shown as', enabled = 'Timer panels on or off' };

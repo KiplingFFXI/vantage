@@ -200,6 +200,7 @@ end;
 settings().window.tab, settings().window.open = 'Home', true;
 settings().enabled, settings().overhead.enabled, settings().party_ui.enabled = false, false, false;
 settings().rolls.enabled, settings().pet.enabled, settings().party_cooldowns.enabled = false, false, false;
+settings().skillchain.enabled, settings().burst.enabled = false, false;
 frame();
 local steps = #app.state.history;
 frame('Show samples##main');

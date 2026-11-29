@@ -130,7 +130,7 @@ subjects[1001].complete = false;
 imgui.BeginTooltip = function() MOCK.imgui_calls[#MOCK.imgui_calls + 1] = { 'BeginTooltip' }; return true; end;
 begin();
 party_hud.effect_tooltip(imgui, ended, roster.members[1], subjects[1001]);
-assert(#calls('TextUnformatted') >= 2, 'Fixture: the strip tooltip has lines.');
+assert(#calls('TextUnformatted') >= 1, 'Fixture: the strip tooltip has lines.');
 assert_honest('The strip');
 subjects[1001].complete = true;
 

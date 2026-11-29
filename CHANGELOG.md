@@ -1,5 +1,44 @@
 # Changelog
 
+## 1.5.0
+
+This update adds displays that follow skillchains and magic bursts, lets Vantage hide while the chat log or a game menu is open, gives countdowns a minutes and seconds look, and makes every tooltip say what the thing is.
+
+### Skillchains
+
+- Four new displays follow skillchains and magic bursts, by Phoenix's own era rules. **Skillchain** and **Magic burst** start on. **Chain list** and **Chain log** start off. Their ticks are on the new **Skillchains** row under **Party** on the main page.
+- **Skillchain** shows the chain on your target, **Wait** until the next step counts, then **Go** with the time left, a bar of the window, the skills it came from and why a chain started over.
+- It lists what your weapon skills would make, and what your party's would, from the ones Vantage saw each member use. As SMN, your avatar's blood pacts that continue the chain show too, and as BLU only the blue magic you have set. It also warns you when a skill being readied on the mob would start the chain over.
+- **Magic burst** shows the chain's elements, the time left, the burst bonus and the spells you have that burst.
+- Magic burst shows inside Skillchain by default, so it's one display. The burst takes one line there: the bonus, how many burst and your spells as icons. Its time left sits beside the step dots, and the big burst badge, when on, goes at the top. **Show magic burst here** on the **Skillchains** page gives Magic burst its own display back, and Magic burst's own ticks still pick what the line shows.
+- With **Chain list** on, its other mobs show at the foot of Skillchain too, one line each, and the Chain list display stays hidden. The mob Skillchain follows isn't listed twice. **Show other mobs here** on the **Skillchains** page gives Chain list its own display back.
+- With **Chain log** on, its lines show at the foot of Skillchain too, and the Chain log display stays hidden. **Show the chain log here** gives it its own display back.
+- Thin lines split Skillchain into the chain, the closers, the burst, the other mobs and the chains on players. **Show lines between parts** turns them off.
+- **Only show mine**, on the **Skillchains** page, leaves out the party's closers, the skills others ready, the other mobs and the chains on players, so only what you can add to the chain is left. It starts off.
+- Skillchain and Magic burst show the game's own icon in front of each weapon skill, blood pact and spell, and a small shape for each element, such as a flame for fire. Skillchain also has five dots for the chain's step and a border in the chain's color, gold for Light and purple for Darkness, that flashes when a step forms.
+- Skillchain shows the level as a small tag like **Lv 2**, flashes as the wait ends, marks your best closer that's ready and floats the chain's damage up as it forms. The badge over the mob shows the element shapes and step dots too.
+- The big burst badge has a ring that runs down with the window. Chain list has a dot in each chain's color with its shapes, and Chain log has each line's icon and shapes.
+- The icons, shapes, dots, border, tag, flashes, best closer mark, rising damage and ring all start on, and each has a tick on the **Skillchains** page to turn it off.
+- **Chain list** shows every mob with a chain, and **Chain log** shows chains, bursts and resets with this session's counts.
+- Optional extras start off: the chain damage multiplier, a line telling you to hold your closer for a mage's burst, chains on you and your party, a badge over the mob, elements as letters, spells too slow to land dimmed, a big burst badge in the chain's colors that pulses as the window runs out, and five alerts.
+- **Plan a chain**, a fold on the **Skillchains** page's **Show** tab, works a chain out step by step from the weapon skills you pick.
+- The four share one settings page, **Skillchains**, with a fold each for Magic burst, Chain list and Chain log. **Editing** at the top picks which display the header and the **Size and place** and **When to show** tabs change, while more than one has a display of its own.
+- An opened chain shows the element shapes of its properties too, in Skillchain, Chain list and the badge over the mob.
+
+### While playing
+
+- **Hide Vantage while the chat log is expanded** hides every display while the game's chat log fills the screen, so Vantage no longer covers it. It starts on. **Hide Vantage while a game menu is open** does the same for menus like Equipment and Items, but not the chat line, the command menu or the macro palettes. It starts off. Both are under **While playing** on the main page.
+
+### Icon sets
+
+- Your own icon sets can have pictures for **Recast icons** too. Put them in a `recasts` folder in the set, named `s` and the spell's number, `a` and the job ability's or `w` and the weapon skill's, like `s144.png` for Fire. Each set with some is a choice in **Recast icons**, and anything it has no picture for shows the Original FFXI art.
+
+### Countdowns and tooltips
+
+- **Times read as**, under **Text effects** on the main page, picks how every countdown reads. **Like the game (1m)** is the default and reads as before. **Minutes and seconds (1:05)** shows the seconds all the way down, like 1:05 and 0:45, and 1:02:05 from an hour. Over heads, a countdown wider than its icon gets smaller to fit.
+- Pointing at an icon over someone's head shows its tooltip, as on the party list: what the effect is, whose it is, what it does and its time. A party cooldown over a head shows its own. The icons stay click-through.
+- Tooltips are shorter and say what the thing is. Each leads with its name and what it does in the game's own words, now for recasts and party cooldowns too, then who it's on and who cast it, its time left (marked as an estimate where it is one) and its full length. The lines on how each time was worked out are gone from the tooltips, and **Copy timer details** still gives them.
+
 ## 1.4.0
 
 This update adds a lot to the Pet display and Party list, reworks the settings window, shows debuffs the game doesn't announce, and makes each frame much lighter. Some things have new names: Hidden everywhere is the **Hide list**, the buffs beside the game's party list are **Party list**, edit mode is **Arrange on screen**, **Grid mode** is **Snap while moving**, Starter profiles are **Quick setup for a role**, **Reset this display** is **Reset all of this display**, **Mark recasts I can't use right now** is **Tint recasts I can't use right now**, an alert's **Repeat reminder** is **Repeat every**, and **Tallest** on Phantom Roll, Pet, the party cooldown list and Alerts is **Height**.

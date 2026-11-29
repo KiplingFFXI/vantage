@@ -148,7 +148,7 @@ watch:observe({ kind = 'check', entity_id = crab, level = 70 }, 71, snapshot);
 watch:observe({ kind = 'charm', entity_id = crab, items = { [2] = 15080 } }, 72, snapshot);
 local geared = watch.charms[crab];
 assert(geared.charm_time == 5 and geared.seconds == 889 and geared.deadline == 961
-    and pet.charm_details(geared, 72):find('charm time gear +5', 1, true), 'CHARM_TIME 5 adds a quarter: ' .. tostring(geared.seconds));
+    and pet.charm_details(geared, 72):find('(estimate)', 1, true), 'CHARM_TIME 5 adds a quarter: ' .. tostring(geared.seconds) .. ' ' .. pet.charm_details(geared, 72));
 
 -- Tidy.
 local tidied = pet.tidy({ enabled = true, max_effects = 99, kinds = 'odd', include = { 33, 33, '4', 2000 }, exclude = { [41] = true },
@@ -236,7 +236,7 @@ end
 -- What is under the mouse: the charm, an effect or a recast, only with Hover details.
 moving.hover, moving.mx, moving.my = true, 1560, 530;
 local _, hovered = drawn(101.5);
-assert(hovered and hovered.kind == 'charm' and display.details(hovered, 101.5):find('estimated', 1, true), 'The charm under the mouse.');
+assert(hovered and hovered.kind == 'charm' and display.details(hovered, 101.5):find('estimate', 1, true), 'The charm under the mouse.');
 moving.hover = false;
 -- No pet: nothing drawn while locked; the samples show one.
 view.pet = nil;

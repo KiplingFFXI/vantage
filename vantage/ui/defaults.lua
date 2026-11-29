@@ -90,15 +90,19 @@ function defaults.make()
         party_cooldowns = require('core.party_cooldowns').make(),
         rolls = require('core.rolls').make(),
         pet = require('core.pet').make(),
+        skillchain = require('core.skillchains').make('skillchain'),
+        burst = require('core.skillchains').make('burst'),
+        chain_list = require('core.skillchains').make('chain_list'),
+        chain_log = require('core.skillchains').make('chain_log'),
         edit_mode = require('core.anchors').make_edit(),
         enabled = true, recast_display = 'separate', window = { open = false, x = 100, y = 80, width = 960, height = 680, tab = 'Home',
             sections = {}, peek = true },
         preview = false, replace_game_buffs = false, replace_game_pet_bar = false,
         shared_layout = false, shared_scope = 'placement', job_profiles = {}, active_profile = '',
-        visibility = { hide_events = true, hide_map = true, hide_ui = true, hide_typing = false },
+        visibility = { hide_events = true, hide_map = true, hide_ui = true, hide_typing = false, hide_log = true, hide_menus = false },
         style = { theme = 'Phoenix', window_type = 1, gauge_art = 'Original FFXI', icon_art = 'Original FFXI', recast_icon_art = 'Original FFXI', recast_icon_source = 'effect', font = 'Agave', font_size = 16, scale = 1, opacity = 0.92, background = true, minimal = false,
             rounding = 5, border = true, bar_height = 25, gap = 4, icon_size = 28, title_size = 15,
-            text_shadow = true, hover = true,
+            text_shadow = true, hover = true, time_format = 'game',
             status_time_color = true, text_outline = false,
             outline_color = { 0, 0, 0, 0.8 } },
         panels = { self_buffs = panel('self_buffs', 40, 120, true), self_debuffs = panel('self_debuffs', 355, 120, true),
@@ -169,7 +173,8 @@ function defaults.samples_on_displays(settings)
         end
     end
     local others = { { settings.party_ui, 'Party list' }, { settings.overhead, 'Overhead icons' },
-        { settings.party_cooldowns, 'Party cooldowns' }, { settings.rolls, 'Phantom Roll' }, { settings.pet, 'Pet' } }
+        { settings.party_cooldowns, 'Party cooldowns' }, { settings.rolls, 'Phantom Roll' }, { settings.pet, 'Pet' },
+        { settings.skillchain, 'Skillchain' }, { settings.burst, 'Magic burst' }, { settings.chain_list, 'Chain list' }, { settings.chain_log, 'Chain log' } }
     for _, entry in ipairs(others) do if entry[1].preview then names[#names + 1] = entry[2] end end
     return names
 end
@@ -181,7 +186,8 @@ end
 -- Whether samples show on every display that is on, so samples_on would add none.
 function defaults.samples_everywhere(settings)
     if not defaults.samples_showing(settings) or defaults.any_timer_on(settings) and not settings.preview then return false end
-    for _, config in ipairs({ settings.party_ui, settings.overhead, settings.rolls, settings.pet }) do
+    for _, config in ipairs({ settings.party_ui, settings.overhead, settings.rolls, settings.pet, settings.skillchain, settings.burst,
+        settings.chain_list, settings.chain_log }) do
         if config.enabled and not config.preview then return false end
     end
     local watch = settings.party_cooldowns
@@ -189,11 +195,12 @@ function defaults.samples_everywhere(settings)
 end
 
 -- Samples only on what is on: a display that is off stays off. Says whether any display took them.
-defaults.no_samples = 'Samples show on the timer panels, Party list, Overhead icons, the Party cooldowns list, Phantom Roll and Pet. Turn one on first.'
+defaults.no_samples = 'Samples show on the timer panels, Party list, Overhead icons, the Party cooldowns list, Phantom Roll, Pet and the skillchain displays. Turn one on first.'
 function defaults.samples_on(settings)
     local any = false
     if defaults.any_timer_on(settings) then settings.preview, any = true, true end
-    for _, config in ipairs({ settings.party_ui, settings.overhead, settings.rolls, settings.pet }) do
+    for _, config in ipairs({ settings.party_ui, settings.overhead, settings.rolls, settings.pet, settings.skillchain, settings.burst,
+        settings.chain_list, settings.chain_log }) do
         if config.enabled then config.preview, any = true, true end
     end
     -- Party cooldown samples show on their list.
@@ -205,7 +212,8 @@ end
 function defaults.samples_off(settings)
     settings.preview = false
     for _, id in ipairs(defaults.panel_order) do settings.panels[id].preview = false end
-    for _, config in ipairs({ settings.party_ui, settings.overhead, settings.party_cooldowns, settings.rolls, settings.pet }) do config.preview = false end
+    for _, config in ipairs({ settings.party_ui, settings.overhead, settings.party_cooldowns, settings.rolls, settings.pet, settings.skillchain,
+        settings.burst, settings.chain_list, settings.chain_log }) do config.preview = false end
 end
 
 -- Whether Ready pulse plays on recast rows while no recast panel is on to draw any.
@@ -408,6 +416,7 @@ function defaults.tidy(settings)
     settings.party_cooldowns = require('core.party_cooldowns').tidy(settings.party_cooldowns)
     settings.rolls = require('core.rolls').tidy(settings.rolls)
     settings.pet = require('core.pet').tidy(settings.pet)
+    for _, id in ipairs(require('core.skillchains').IDS) do settings[id] = require('core.skillchains').tidy(id, settings[id]) end
     settings.edit_mode = require('core.anchors').tidy_edit(settings.edit_mode, require('ui.elements').movable)
     local s, w = settings.style, settings.window
     s.font = text(s.font, 'Agave', 2048)
@@ -417,7 +426,9 @@ function defaults.tidy(settings)
     -- An icon set of your own keeps its name while its folder is away, and shows the game's icons until it's back.
     s.icon_art = require('ui.icon_packs').valid_name(s.icon_art) and s.icon_art
         or choice(s.icon_art, { 'Original FFXI', 'XI View' }, 'Original FFXI')
-    s.recast_icon_art = choice(s.recast_icon_art, { 'Original FFXI', 'XI View' }, 'Original FFXI')
+    s.time_format = choice(s.time_format, { 'game', 'clock' }, 'game')
+    s.recast_icon_art = require('ui.icon_packs').valid_name(s.recast_icon_art) and s.recast_icon_art
+        or choice(s.recast_icon_art, { 'Original FFXI', 'XI View' }, 'Original FFXI')
     s.recast_icon_source = choice(s.recast_icon_source, { 'effect', 'action' }, 'effect')
     for key, range in pairs({ font_size = { 8, 48, 16 }, title_size = { 0, 48, 15 },
         scale = { 0.5, 2.5, 1 }, opacity = { 0.05, 1, 0.92 }, rounding = { 0, 24, 5 }, bar_height = { 18, 64, 25 },

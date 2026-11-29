@@ -11,23 +11,25 @@ for _, id in ipairs(defaults.panel_order) do
     ids[#ids + 1] = id;
     if not defaults.recast_panels[id] then blink_ids[#blink_ids + 1] = id; end;
 end;
-for _, id in ipairs({ 'party_ui', 'overhead', 'rolls', 'pet' }) do ids[#ids + 1] = id; end;
+for _, id in ipairs({ 'party_ui', 'overhead', 'rolls', 'pet', 'skillchain', 'burst', 'chain_list', 'chain_log' }) do ids[#ids + 1] = id; end;
 blink_ids[#blink_ids + 1], blink_ids[#blink_ids + 2], blink_ids[#blink_ids + 3] = 'party_ui', 'overhead', 'pet';
 
 look.names = { self_buffs = 'Self buffs', self_debuffs = 'Self debuffs', target = 'Target timers', party = 'Party members\' timers',
     watch = 'Watched enemy timers', spell_recasts = 'Spell recasts', ability_recasts = 'Ability recasts', item_recasts = 'Item recasts',
-    recasts = 'Recasts (one panel)', party_ui = 'Party list', overhead = 'Overhead icons', rolls = 'Phantom Roll', pet = 'Pet' };
+    recasts = 'Recasts (one panel)', party_ui = 'Party list', overhead = 'Overhead icons', rolls = 'Phantom Roll', pet = 'Pet',
+    skillchain = 'Skillchain', burst = 'Magic burst', chain_list = 'Chain list', chain_log = 'Chain log' };
 local recast_ids = { 'spell_recasts', 'ability_recasts', 'item_recasts', 'recasts' };
 
 -- Outlines are on where text sits on busy art: the status timers and the party list.
-local function usual_outline(id) return id == 'party_ui' or (id ~= 'overhead' and id ~= 'rolls' and id ~= 'pet' and not defaults.recast_panels[id]); end;
+local boxes = { overhead = true, rolls = true, pet = true, skillchain = true, burst = true, chain_list = true, chain_log = true };
+local function usual_outline(id) return id == 'party_ui' or (not boxes[id] and not defaults.recast_panels[id]); end;
 
 look.outlines = { 'usual', 'every', 'none' };
 look.outline_labels = { usual = 'Usual for each display', every = 'Every display', none = 'None', mixed = 'Mixed' };
 
 local function holder(settings, id)
     if id == 'party_ui' then return settings.party_ui.effects; end;
-    if id == 'overhead' or id == 'rolls' or id == 'pet' then return settings[id]; end;
+    if boxes[id] then return settings[id]; end;
     return settings.panels[id];
 end;
 

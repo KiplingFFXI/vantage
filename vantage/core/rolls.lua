@@ -409,7 +409,7 @@ function rolls.details(entry, now)
     if #got > 0 then lines[#lines + 1] = 'Got it: ' .. table.concat(got, ', ') .. '.'; end
     if #none > 0 then lines[#lines + 1] = 'No effect, another Corsair\'s roll is on them: ' .. table.concat(none, ', ') .. '.'; end
     if #missed > 0 then lines[#lines + 1] = (entry.bust and 'Lost it or not reached: ' or 'Not reached: ') .. table.concat(missed, ', ') .. '.'; end
-    lines[#lines + 1] = 'A roll reaches party members within 8 yalms of the Corsair, 16 with Luzaf\'s Ring. A roll more than 30 yalms from you is not seen.';
+    lines[#lines + 1] = 'A roll reaches party members within 8 yalms of the Corsair, 16 with Luzaf\'s Ring.';
     return table.concat(lines, '\n');
 end
 

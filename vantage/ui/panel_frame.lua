@@ -33,7 +33,7 @@ frame.page_names = {};
 if VANTAGE_TEST_MODE then frame._displays, frame._trail = displays, trail; end;
 
 -- The displays come in on first use, as this file is what they build on.
-local DISPLAY_FILES = { 'status_panel', 'recast_panel', 'party_settings', 'overhead_settings', 'cooldown_settings', 'roll_settings', 'pet_settings', 'alert_panel', 'filter_settings', 'pulse_settings' };
+local DISPLAY_FILES = { 'status_panel', 'recast_panel', 'party_settings', 'overhead_settings', 'cooldown_settings', 'roll_settings', 'pet_settings', 'skillchain_settings', 'alert_panel', 'filter_settings', 'pulse_settings' };
 local function load_displays()
     if loaded then return; end;
     loaded = true;

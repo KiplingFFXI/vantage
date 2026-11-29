@@ -123,6 +123,7 @@ local homes = {
     ['durations.learn_samples'] = 'Durations/Casts before a learned time is used', ['durations.learned'] = 'Durations/Clear learned durations',
     ['visibility.hide_events'] = HIDE_WITH_GAME, ['visibility.hide_map'] = HIDE_WITH_GAME, ['visibility.hide_ui'] = HIDE_WITH_GAME,
     ['visibility.hide_typing'] = 'Home/Hide timer panels while I type',
+    ['visibility.hide_log'] = 'Home/Hide Vantage while the chat log is expanded', ['visibility.hide_menus'] = 'Home/Hide Vantage while a game menu is open',
     ['window.peek'] = 'Home/Hold Shift to see through this window', ['window_style.font_size'] = 'Home/Settings text size',
     ['edit_mode.grid_mode'] = 'Home/Snap while moving',
     ['style.theme'] = 'Home/Skin', ['style.font'] = 'Home/Font', ['style.font_size'] = 'Home/Text size', ['style.scale'] = 'Home/Size',
@@ -131,7 +132,7 @@ local homes = {
     ['style.icon_size'] = 'Home/Icon size', ['style.bar_height'] = 'Home/Row height', ['style.gap'] = 'Home/Space between rows', ['style.title_size'] = 'Home/Heading size',
     ['style.opacity'] = 'Home/Opacity', ['style.rounding'] = 'Home/Corner rounding', ['style.background'] = 'Home/Background', ['style.border'] = 'Home/Border',
     ['style.minimal'] = 'Home/No boxes or headings', ['style.hover'] = 'Home/Show details when I point at a timer',
-    ['style.text_shadow'] = 'Home/Other text shadow', ['style.text_outline'] = 'Home/Other text outline', ['style.outline_color'] = 'Home/Other text outline color',
+    ['style.time_format'] = 'Home/Times read as', ['style.text_shadow'] = 'Home/Other text shadow', ['style.text_outline'] = 'Home/Other text outline', ['style.outline_color'] = 'Home/Other text outline color',
     ['style.status_time_color'] = 'Home/Color each countdown by how sure Vantage is of its time',
 };
 -- Each shared color is a row under Colors, by the name the theme gives it.
@@ -151,7 +152,7 @@ local kept_keys = {
 for _, key in ipairs({ 'grid_displays', 'grid', 'show_grid', 'snap_grid', 'snap_screen', 'snap_elements', 'snap_party', 'snap_chat', 'snap_distance' }) do
     kept_keys['edit_mode.' .. key] = 'Snapping, in Arrange on screen\'s bar.';
 end;
-local on_the_displays = { panels = true, ready_pulse = true, recast_tints = true, party_ui = true, overhead = true, party_cooldowns = true, rolls = true, pet = true,
+local on_the_displays = { panels = true, ready_pulse = true, recast_tints = true, party_ui = true, overhead = true, party_cooldowns = true, rolls = true, pet = true, skillchain = true, burst = true, chain_list = true, chain_log = true,
     alerts = true, effect_filters = true };
 local index = require('ui.search_index');
 for path, spot in pairs(homes) do

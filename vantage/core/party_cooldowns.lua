@@ -260,23 +260,24 @@ function methods:of(id) return self.estimates[id]; end
 
 -- Dismiss with the wyvern at full HP makes Call Wyvern ready again, and Deactivate with the automaton at full HP makes
 -- Activate ready again (data/pets.lua full_hp_resets). Their tooltips say so.
-local SENT_AWAY = { [61] = 'A Dismiss with the wyvern at full HP makes it ready again, and Vantage ends the estimate when it sees one.',
-    [136] = 'A Deactivate with the automaton at full HP makes it ready again, and Vantage ends the estimate when it sees one.' };
+local SENT_AWAY = { [61] = 'A Dismiss with the wyvern at full HP makes it ready again.',
+    [136] = 'A Deactivate with the automaton at full HP makes it ready again.' };
 
--- The tooltip of one estimate. A spell's time is the game's own, so it isn't called an estimate.
+-- The tooltip of one estimate: what it is, in the game's words, and when it's ready. A spell's time is the game's own,
+-- so it isn't called an estimate. An ability's record is its id plus 512.
 function cooldowns.details(entry, now)
+    local time = require('ui.countdown_text').time;
     local left = math.max(0, entry.deadline - now);
     local info = WATCHED[entry.ability];
-    if info and info.spell then
-        local time = require('ui.countdown_text').time;
-        return entry.name .. ' - ' .. (entry.member_name or '') .. '\nReady in ' .. time(left) .. '\nThe game sent its recast of '
-            .. time(entry.recast) .. ' with the cast. A cast more than 30 yalms from you is not seen.';
-    end
-    return table.concat({ entry.name .. ' - ' .. (entry.member_name or ''),
-        'Estimated ready in ' .. require('ui.countdown_text').time(left),
-        'Estimated from the base recast of ' .. require('ui.countdown_text').time(entry.recast)
-            .. (info and info.merits and '. Merits can make it shorter, and a use' or '. A use')
-            .. ' more than 30 yalms from you is not seen.', SENT_AWAY[entry.ability] }, '\n');
+    local catalog = require('core.catalog');
+    local about = info and (info.spell and catalog.action_description('spell', info.spell)
+        or not info.spell and catalog.action_description('ability', info.id + 512));
+    local lines = { entry.name .. ' - ' .. (entry.member_name or '') };
+    if about then lines[#lines + 1] = about; end
+    lines[#lines + 1] = 'Ready in ' .. time(left) .. ((info and info.spell) and '' or ' (estimate)');
+    lines[#lines + 1] = 'Full recast: ' .. time(entry.recast) .. (info and info.merits and ', less with merits' or '');
+    lines[#lines + 1] = SENT_AWAY[entry.ability];
+    return table.concat(lines, '\n');
 end
 
 -- What Sample displays show: a few estimates on made-up members, named as the first sample members of the party list

@@ -170,14 +170,20 @@ assert(shown[1].member_name == 'Ally' and shown[2].member_name == 'Friend', 'Sor
 s.party_cooldowns.enabled = false;
 assert(#watch:refresh(205, s, snapshot.party) == 0 and next(watch.members) == nil, 'Turned off, nothing is kept.');
 s.party_cooldowns.enabled = true;
--- The tooltip says estimated, with the base recast, and never what to do. Its times read like every countdown.
+-- The tooltip says when it's ready, marked as an estimate, and its full recast. Its times read like every countdown.
 local tip = cooldowns.details({ ability = 18, name = 'Benediction', member_name = 'Ally', recast = 7200, deadline = 1300 }, 100);
-assert(tip:find('Estimated ready in 20m', 1, true) and tip:find('base recast of 2h', 1, true) and tip:find('30 yalms', 1, true),
-    'The tooltip says it is an estimate: ' .. tip);
+assert(tip == 'Benediction - Ally\nReady in 20m (estimate)\nFull recast: 2h', 'The tooltip says it is an estimate: ' .. tip);
 assert(not tip:lower():find('unknown', 1, true) and not tip:find('?', 1, true), 'No unknown and no question mark.');
+-- With the game's words for the ability, its record is the ability's id plus 512, right under the name.
+local resources = AshitaCore.GetResourceManager;
+AshitaCore.GetResourceManager = function() return { GetAbilityById = function(_, id)
+    return id == 18 + 512 and { Description = { 'Restores the HP of\nall party members.' } } or nil; end }; end;
+assert(cooldowns.details({ ability = 18, name = 'Benediction', member_name = 'Ally', recast = 7200, deadline = 1300 }, 100)
+    == 'Benediction - Ally\nRestores the HP of all party members.\nReady in 20m (estimate)\nFull recast: 2h', 'The game\'s words come second.');
+AshitaCore.GetResourceManager = resources;
 -- Only the abilities merits shorten on Phoenix say so, and gear shortens none of them.
 local berserk = cooldowns.details({ ability = 31, name = 'Berserk', member_name = 'Ally', recast = 300, deadline = 400 }, 100);
-assert(berserk:find('Merits can make it shorter', 1, true) and not tip:find('Merits', 1, true)
+assert(berserk:find('less with merits', 1, true) and not tip:find('merits', 1, true)
     and not (tip .. berserk):lower():find('gear', 1, true), 'Merits only where they count: ' .. tip .. ' / ' .. berserk);
 local merited = {};
 for _, info in ipairs(cooldowns.list) do if info.merits then merited[#merited + 1] = info.id; end end
@@ -215,8 +221,8 @@ do
     w:observe({ kind = 'cooldown', entity_id = friend, ability = ICHI, recast = 0, entity_name = 'Friend' }, 107);
     assert(w.members[friend] == nil, 'A member with nothing counting gets no entry for one.');
     local spell_tip = cooldowns.details({ ability = NI, name = 'Utsusemi: Ni', member_name = 'Ally', recast = 27, deadline = 127 }, 100);
-    assert(spell_tip:find('Ready in 27s', 1, true) and spell_tip:find('recast of 27s', 1, true) and spell_tip:find('30 yalms', 1, true)
-        and not spell_tip:find('stimated', 1, true) and not spell_tip:find('Merits', 1, true),
+    assert(spell_tip:find('Ready in 27s', 1, true) and spell_tip:find('Full recast: 27s', 1, true)
+        and not spell_tip:find('stimate', 1, true) and not spell_tip:find('merits', 1, true),
         'A spell\'s tooltip gives the game\'s recast and calls it no estimate: ' .. spell_tip);
     local list_ui = require('ui.cooldown_list');
     local icon = list_ui.icon(NI);

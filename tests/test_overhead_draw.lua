@@ -558,3 +558,14 @@ for _, call in ipairs(MOCK.imgui_calls) do
 end
 assert(#named('AddImage') == 2 and #named('AddRect') == 1, 'Drawn on the list it got');
 rdm(false);
+
+-- The icon under the mouse is noted for its tooltip: the last drawn wins, and with no mouse there is none.
+local slot, unit = slot_of(0x1000100);
+local x, y = unit.anchor_x + slot.x[2] + 1, unit.anchor_y + slot.y[2] + 1;
+draw.draw(plan, subjects, settings, W.now, nil, nil, nil, x, y);
+local hovered, cooldown, name, id = draw.hovered();
+assert(hovered == slot.effect[2] and cooldown == false and name == 'Target' and id == 0x1000100, 'The icon under the mouse is found.');
+draw.draw(plan, subjects, settings, W.now, nil, nil, nil, x - 1000, y);
+assert(draw.hovered() == nil, 'Away from every icon, none.');
+draw.draw(plan, subjects, settings, W.now);
+assert(draw.hovered() == nil, 'With no mouse, none.');

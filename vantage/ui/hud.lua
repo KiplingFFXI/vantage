@@ -310,6 +310,60 @@ function hud.details(row, now, panel)
     return table.concat(out, '\n')
 end
 
+-- What a recast row is for, in the game's words: its spell, its job ability, or the item it times. A shared timer
+-- names the actions on it instead.
+local function recast_about(row)
+    if row.kind == 'spell' then return catalog.action_description('spell', row.spell_id or row.recast_id); end
+    if row.kind == 'item' then return row.item_id and catalog.action_description('item', row.item_id); end
+    if row.ability_id then return catalog.action_description('ability', row.ability_id); end
+    if row.action_icons and #row.action_icons > 1 then
+        local names = {};
+        for _, icon in ipairs(row.action_icons) do if icon.name then names[#names + 1] = icon.name; end end
+        if #names > 1 then return 'Shared by ' .. table.concat(names, ', ') .. '.'; end
+    end
+end
+
+-- The tooltip of a row: what it is, in the game's words, who it's on and who it came from, and its time. How the
+-- time was worked out is left to Copy timer details (hud.details).
+function hud.tooltip(row, now, panel)
+    local labels = panel and panel.labels
+    local name = labels and (labels[row.effect] or labels[tostring(row.effect)]) or row.name
+    local out = { name or (row.domain == 'recast' and 'Recast' or 'Effect') }
+    if row.domain == 'recast' then
+        local about = recast_about(row)
+        if about then out[#out + 1] = about end
+        local left = hud.timer_text(row, now)
+        if left ~= '' then out[#out + 1] = 'Ready in ' .. left end
+        if row.total then out[#out + 1] = 'Full recast: ' .. hud.time(row.total) end
+        -- What its tint stands for (core/recast_tints.lua).
+        if row.locked then
+            local lock = row.lock_deadline and row.lock_deadline - now
+            out[#out + 1] = (row.kind == 'spell' and 'Spells are locked' or 'Abilities are locked')
+                .. (lock and lock > 0 and ' for ' .. hud.time(lock) or '') .. '.'
+        elseif row.tint_mp then out[#out + 1] = 'Your MP is below its cost.' end
+        return table.concat(out, '\n')
+    end
+    -- What it does (core/catalog.lua).
+    local about = catalog.description(tonumber(row.effect))
+    if about then out[#out + 1] = about end
+    if row.entity_name then out[#out + 1] = 'On ' .. row.entity_name end
+    if row.folded then cast_folds.lines(row, out, hud.timer_text, now) end
+    if row.source_name then out[#out + 1] = 'From ' .. row.source_name .. (row.by_pet and ' (your pet)' or '') end
+    if countdown.indefinite(row) then
+        out[#out + 1] = 'Level Sync is active without a fixed countdown.'
+    elseif hud.counts_up(row) then
+        out[#out + 1] = 'Since it landed: ' .. hud.timer_text(row, now)
+    elseif row.deadline and hud.timer_text(row, now) ~= '' then
+        out[#out + 1] = 'Time left: ' .. hud.timer_text(row, now) .. (row.status == 'estimated' and not row.exact and ' (estimate)' or '')
+    end
+    if row.duration_min and row.total and row.duration_min < row.total then
+        out[#out + 1] = 'Lasts ' .. hud.time(row.duration_min) .. ' to ' .. hud.time(row.total)
+    elseif row.total and not hud.counts_up(row) then
+        out[#out + 1] = 'Lasts ' .. hud.time(row.total)
+    end
+    return table.concat(out, '\n')
+end
+
 -- into, when given, is a table to fill in place of a new one: everything it held is cleared first.
 function hud.bounds(panel, style, count, width, height, measured_height, measured_width, into)
     local scale = style.scale
@@ -2069,6 +2123,7 @@ function hud.cancel_gesture()
     require('ui.cooldown_list').cancel_gesture()
     require('ui.roll_display').cancel_gesture()
     require('ui.pet_display').cancel_gesture()
+    require('ui.skillchain_display').cancel_gesture()
     require('ui.ready_pulse').cancel_gesture()
 end
 
@@ -2085,9 +2140,10 @@ local function draw_overlays(view, settings, now, callbacks, can_gesture, over_s
     -- window. Nothing else here is clipped on that list by now, so the rest of the frame gets the whole screen back
     -- before the error goes on, as after a panel's paint. why is what the last one drawn gave back.
     local drawn, list_row = pcall(require('ui.cooldown_list').draw, view, settings, now, callbacks, moving)
-    local why, roll, pet_part = list_row
+    local why, roll, pet_part, chain = list_row
     if drawn then drawn, roll = pcall(require('ui.roll_display').draw, view, settings, now, callbacks, moving); why = roll end
     if drawn then drawn, pet_part = pcall(require('ui.pet_display').draw, view, settings, now, callbacks, moving); why = pet_part end
+    if drawn then drawn, chain = pcall(require('ui.skillchain_display').draw, view, settings, now, callbacks, moving); why = chain end
     if not drawn then
         local top = require('imgui').GetForegroundDrawList()
         corner[1], corner[2], far[1], far[2] = 0, 0, screen.x, screen.y
@@ -2095,12 +2151,13 @@ local function draw_overlays(view, settings, now, callbacks, can_gesture, over_s
         error(why, 0)
     end
     require('ui.ready_pulse').draw(view.pulses, settings, now, callbacks, moving, row_spots, spot_frame)
-    if (list_row or roll or pet_part) and not panel_hovered then
+    if (list_row or roll or pet_part or chain) and not panel_hovered then
         local imgui = require('imgui')
         imgui.BeginTooltip()
         imgui.PushTextWrapPos(360)
         imgui.TextUnformatted(list_row and require('core.party_cooldowns').details(list_row, now)
-            or roll and require('core.rolls').details(roll, now) or require('ui.pet_display').details(pet_part, now))
+            or roll and require('core.rolls').details(roll, now) or pet_part and require('ui.pet_display').details(pet_part, now)
+            or require('core.skillchains').details(chain, now))
         imgui.PopTextWrapPos()
         imgui.EndTooltip()
     end
@@ -2419,7 +2476,7 @@ function hud.draw(view, settings, now, callbacks)
         if interaction_now - (hover_at or interaction_now) >= 0.35 then
             imgui.BeginTooltip()
             imgui.PushTextWrapPos(360)
-            imgui.TextUnformatted(hud.details(hovered, now, hovered_panel))
+            imgui.TextUnformatted(hud.tooltip(hovered, now, hovered_panel))
             imgui.PopTextWrapPos()
             imgui.EndTooltip()
         end

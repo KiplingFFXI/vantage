@@ -14,8 +14,10 @@ local function holders(s)
     for _, id in ipairs(status) do out[id] = s.panels[id]; end;
     for _, id in ipairs(recasts) do out[id] = s.panels[id]; end;
     out.party_ui, out.overhead, out.rolls, out.pet = s.party_ui.effects, s.overhead, s.rolls, s.pet;
+    for _, id in ipairs({ 'skillchain', 'burst', 'chain_list', 'chain_log' }) do out[id] = s[id]; end;
     return out;
 end;
+local s_chain = { skillchain = true, burst = true, chain_list = true, chain_log = true };
 local function count(list) local total = 0; for _ in pairs(list) do total = total + 1; end; return total; end;
 -- Every leaf that differs, as a sorted list of paths.
 local function walk(a, b, path, out)
@@ -34,7 +36,7 @@ local function differences(a, b) local out = walk(a, b, '', {}); table.sort(out)
 local function paths(key, ids)
     local out = {};
     for _, id in ipairs(ids) do
-        local base = id == 'party_ui' and '.party_ui.effects' or (id == 'overhead' or id == 'rolls' or id == 'pet') and '.' .. id or '.panels.' .. id;
+        local base = id == 'party_ui' and '.party_ui.effects' or (id == 'overhead' or id == 'rolls' or id == 'pet' or s_chain[id]) and '.' .. id or '.panels.' .. id;
         out[#out + 1] = base .. '.' .. key;
     end;
     table.sort(out);
@@ -46,9 +48,10 @@ local function joined(...)
     return out;
 end;
 local function same(a, b) return table.concat(a, ' ') == table.concat(b, ' '); end;
-local every = joined(status, recasts, { 'party_ui', 'overhead', 'rolls', 'pet' });
+local chain_ids = { 'skillchain', 'burst', 'chain_list', 'chain_log' };
+local every = joined(status, recasts, { 'party_ui', 'overhead', 'rolls', 'pet' }, chain_ids);
 local blinking = joined(status, { 'party_ui', 'overhead', 'pet' });
-assert(count(holders(fresh())) == 13 and #every == 13, 'Fixture: thirteen displays hold countdowns.');
+assert(count(holders(fresh())) == 17 and #every == 17, 'Fixture: seventeen displays hold countdowns.');
 
 -- A fresh install reads Usual, with one value for Bold, Shadow, Outline color and blink.
 local s = fresh();
@@ -66,7 +69,7 @@ look.set_outline(s, 'usual');
 assert(custom.equal(s, fresh()) and look.outline(s) == 'usual', 'Usual puts each display back as a fresh install has it.');
 -- Usual is the status timers and the party list outlined, and the rest not.
 for _, id in ipairs(joined(status, { 'party_ui' })) do assert(holders(s)[id].countdown_outline == true, 'Usual outlines ' .. id); end;
-for _, id in ipairs(joined(recasts, { 'overhead', 'rolls', 'pet' })) do assert(holders(s)[id].countdown_outline == false, 'Usual leaves ' .. id); end;
+for _, id in ipairs(joined(recasts, { 'overhead', 'rolls', 'pet' }, chain_ids)) do assert(holders(s)[id].countdown_outline == false, 'Usual leaves ' .. id); end;
 
 -- One display off the pattern is Mixed, and so is any key that differs, with nothing written for reading it.
 for id, holder in pairs(holders(s)) do
@@ -99,7 +102,7 @@ assert(look.blink_seconds(s) == nil and look.blink(s) == nil and look.first_blin
 for _, case in ipairs({
     { 'bold', function(t) look.set_bold(t, true); end, paths('countdown_bold', every) },
     { 'shadow', function(t) look.set_shadow(t, false); end, paths('countdown_shadow', every) },
-    { 'outline, every display', function(t) look.set_outline(t, 'every'); end, paths('countdown_outline', joined(recasts, { 'overhead', 'rolls', 'pet' })) },
+    { 'outline, every display', function(t) look.set_outline(t, 'every'); end, paths('countdown_outline', joined(recasts, { 'overhead', 'rolls', 'pet' }, chain_ids)) },
     { 'outline, none', function(t) look.set_outline(t, 'none'); end, paths('countdown_outline', joined(status, { 'party_ui' })) },
     { 'blink', function(t) look.set_blink(t, false); end, paths('blink_icons', blinking) },
     { 'blink seconds', function(t) look.set_blink_seconds(t, 40); end, paths('blink_seconds', blinking) },
@@ -120,11 +123,13 @@ assert(after.panels.self_buffs.countdown_outline_color ~= after.pet.countdown_ou
 -- The question names what changes, with the four recast panels said once.
 s = fresh();
 s.rolls.countdown_outline, s.pet.countdown_outline = true, true;
+-- The skillchain displays already outlined too, so the names below stay the older displays'.
+for _, id in ipairs(chain_ids) do s[id].countdown_outline = true; end;
 assert(look.outline(s) == 'mixed', 'Fixture: Mixed.');
 assert(look.changes_outline(s, 'every') == 'Recasts, Overhead icons', 'Named: ' .. look.changes_outline(s, 'every'));
 s.panels.item_recasts.countdown_outline = true;
 assert(look.changes_outline(s, 'every') == 'Spell recasts, Ability recasts, Recasts (one panel), Overhead icons', 'Not every recast panel: each by name.');
-assert(look.changes_outline(s, 'none') == 'Self buffs, Self debuffs, Target timers, Party members\' timers, Watched enemy timers, Item recasts, Party list, Phantom Roll, Pet',
+assert(look.changes_outline(s, 'none') == 'Self buffs, Self debuffs, Target timers, Party members\' timers, Watched enemy timers, Item recasts, Party list, Phantom Roll, Pet, Skillchain, Magic burst, Chain list, Chain log',
     'None names what has one: ' .. look.changes_outline(s, 'none'));
 s = fresh();
 s.overhead.countdown_bold = true;
@@ -226,6 +231,8 @@ assert(steps == 1 and label == 'Countdown outline color', 'The color is one step
 -- Mixed changes nothing until a pick, the pick asks, and Cancel leaves it all alone.
 s = fresh();
 s.rolls.countdown_outline, s.pet.countdown_outline = true, true;
+-- The skillchain displays already outlined too, so the names below stay the older displays'.
+for _, id in ipairs(chain_ids) do s[id].countdown_outline = true; end;
 open(s);
 local before_pick = value();
 assert(called('BeginCombo', COMBO)[3] == 'Mixed', 'A save that matches nothing reads Mixed.');

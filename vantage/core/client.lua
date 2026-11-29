@@ -29,7 +29,7 @@ local icons_low, icons_high, icons_changed = nil, nil, false;
 local unresolved, unresolved_count = {}, 0;
 -- Inside a Present the UI flags are read once and held, for the refresh, the check between refreshes and the overhead
 -- icons alike. Outside one, every read is fresh.
-local in_frame, flags_held, held_hidden, held_event, held_map = false, false, nil, nil, nil;
+local in_frame, flags_held, held_hidden, held_event, held_map, held_log, held_menu = false, false, nil, nil, nil, nil, nil;
 
 local index_of, call = require('core.guard').index_of, require('core.guard').call;
 
@@ -453,26 +453,57 @@ function client.roster_members(snapshot, now)
     end
 end
 
--- The client's hide-UI flag, event flag and whether the map is the focused menu, as read. Each is nil when it
--- can't be read (hidden and event also when their address wasn't found); map is false while no menu has focus.
+-- The focused menu's short name, the 8 letters after 'menu    ', sorted once for each name: the full-screen chat log
+-- is fulllog, and a game menu is any other but the chat line, the command menu and the macro palettes, which stay
+-- up as you play.
+local PLAYING_MENUS = { inline = true, chatctrl = true, playermo = true, mcr1pall = true, mcr2pall = true, mcr1long = true, mcr2long = true };
+local MENU_WORD, SPACES = 0x756E656D, 0x20202020;
+local named_low, named_high, named_log, named_menu;
+local function menu_kind(low, high)
+    if low == named_low and high == named_high then return named_log, named_menu; end
+    named_low, named_high, named_log, named_menu = low, high, false, false;
+    local letters = {};
+    for index = 0, 7 do
+        local byte = bit.band(bit.rshift(index < 4 and low or high, (index % 4) * 8), 0xFF);
+        if byte == 0 then break; end
+        if byte < 32 or byte > 126 then return false, false; end
+        letters[#letters + 1] = string.char(byte);
+    end
+    local name = table.concat(letters):gsub(' +$', '');
+    named_log = name == 'fulllog';
+    named_menu = name ~= '' and not named_log and not PLAYING_MENUS[name];
+    return named_log, named_menu;
+end
+
+-- The client's hide-UI flag and event flag, whether the map is the focused menu, whether the full-screen chat log is
+-- and whether another game menu is, as read. Each is nil when it can't be read (hidden and event also when their
+-- address wasn't found); the last three are false while no menu has focus.
 local function window_flags()
     local hidden = interface ~= 0 and image_read('read_uint8', interface + 0xB4) or nil;
     local event = event_flag ~= 0 and image_read('read_uint8', event_flag) or nil;
     local menu = image_read('read_uint32', focus_slot);
-    if menu == 0 then return hidden, event, false; end
+    if menu == 0 then return hidden, event, false, false, false; end
     local header = menu and native_read('read_uint32', menu + 4);
     local title = header and header ~= 0 and native_read('read_uint32', header + 0x4E);
-    if not title then return hidden, event, nil; end
+    if not title then return hidden, event, nil, nil, nil; end
     -- A menu's name is at +0x46, as 'menu    map...': +0x4E skips the 'menu    ', and 0x70616D is 'map', low byte first.
-    return hidden, event, bit.band(title, 0xFFFFFF) == 0x70616D;
+    if bit.band(title, 0xFFFFFF) == 0x70616D then return hidden, event, true, false, false; end
+    -- Any other name is read only when it starts 'menu    ', so a menu laid out some other way hides nothing.
+    if native_read('read_uint32', header + 0x46) ~= MENU_WORD or native_read('read_uint32', header + 0x4A) ~= SPACES then
+        return hidden, event, false, false, false;
+    end
+    local rest = native_read('read_uint32', header + 0x52);
+    if not rest then return hidden, event, false, false, false; end
+    local log, other = menu_kind(title, rest);
+    return hidden, event, false, log, other;
 end
 
 -- The flags as this Present first read them, or a fresh read outside a Present.
 local function frame_flags()
-    if in_frame and flags_held then return held_hidden, held_event, held_map; end
-    local hidden, event, map = window_flags();
-    if in_frame then flags_held, held_hidden, held_event, held_map = true, hidden, event, map; end
-    return hidden, event, map;
+    if in_frame and flags_held then return held_hidden, held_event, held_map, held_log, held_menu; end
+    local hidden, event, map, log, other = window_flags();
+    if in_frame then flags_held, held_hidden, held_event, held_map, held_log, held_menu = true, hidden, event, map, log, other; end
+    return hidden, event, map, log, other;
 end
 
 -- The Present handler brackets each frame with these.
@@ -494,20 +525,22 @@ function client.visibility(snapshot)
     if id ~= snapshot.id or here ~= snapshot.zone or not positive(id) or not positive(here)
         or zoning == nil or truth(zoning) or expected_id and expected_id ~= id
         or expected_zone and expected_zone ~= here then return nil; end
-    local hidden, event, map = frame_flags();
+    local hidden, event, map, log, other = frame_flags();
     if hidden == nil or event == nil or map == nil then return nil; end
     local chat = call(call(AshitaCore, 'GetChatManager'), 'IsInputOpen');
     visible.id, visible.zone, visible.hidden, visible.in_event, visible.map = id, here, hidden == 1, event == 1, map;
+    visible.full_log, visible.menu_open = log == true, other == true;
     visible.chat_open = chat == true or finite(chat) and bit.band(chat, 1) ~= 0;
     return visible;
 end
 
 -- For the overhead icons, read every frame with no table made: whether a zone change is still loading, then the
--- hide-UI, event and map flags as frame_flags reads them. A flag whose pattern wasn't found reads nothing and is nil.
+-- hide-UI, event, map, full-screen chat log and game menu flags as frame_flags reads them. A flag whose pattern wasn't
+-- found reads nothing and is nil.
 function client.world_flags()
     pointers();
-    local hidden, event, map = frame_flags();
-    return waiting, hidden, event, map;
+    local hidden, event, map, log, other = frame_flags();
+    return waiting, hidden, event, map, log, other;
 end
 
 -- The logged-in character's server id and name, or nothing before one is in the game. Reads nothing else.
@@ -582,10 +615,11 @@ function client.read(now, settings)
     local mp = call(party, 'GetMemberMP', 0);
     out.mp = finite(mp) and mp >= 0 and mp or nil;
     out.dead, out.combat = status == 2 or status == 3, status == 1;
-    local hidden, event, map = frame_flags();
+    local hidden, event, map, log, other = frame_flags();
     out.in_event = event == 1 or event_flag == 0 and status == 4;
     out.hidden = hidden == 1;
     out.map = map == true;
+    out.full_log, out.menu_open = log == true, other == true;
     local chat = call(call(AshitaCore, 'GetChatManager'), 'IsInputOpen');
     out.chat_open = chat == true or finite(chat) and bit.band(chat, 1) ~= 0;
     -- Effects come from the array the client builds its own buff list from; the 0x063 array

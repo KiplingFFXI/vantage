@@ -87,7 +87,12 @@ assert(count() == 0, 'Nor after the pet uses a move.');
 local MOVE, MOVE_STOPPED, WHITE = 0x65746163, 0x65747073, 0x68776163;
 local observer = require('core.observer');
 local read, seen = observer.read, nil;
-observer.read = function(...) seen = read(...); return seen; end;
+-- What the skillchain displays read of the same packets (core/chain_reader.lua) is left out here.
+observer.read = function(...)
+    seen = {};
+    for _, row in ipairs(read(...) or {}) do if not row.kind:find('^chain_') then seen[#seen + 1] = row; end end
+    return seen;
+end;
 fx.action(CRAB, 7, MOVE, { { PET, 1, 50 } });
 assert(#seen == 0, 'A mob\'s readied move isn\'t read: ' .. #seen);
 fx.action(PET, 7, MOVE, { { CRAB, 43, 300 } });
@@ -163,7 +168,12 @@ for _, message in ipairs({ 84, 106 }) do
     assert(not line('Casting') and last() == 'Lamb Chop 212', 'A spell stopped with message ' .. message .. ' didn\'t go off: ' .. tostring(last()));
 end
 -- The observer gives a failure as a stop, never as a finish.
-observer.read = function(...) seen = read(...); return seen; end;
+-- What the skillchain displays read of the same packets (core/chain_reader.lua) is left out here.
+observer.read = function(...)
+    seen = {};
+    for _, row in ipairs(read(...) or {}) do if not row.kind:find('^chain_') then seen[#seen + 1] = row; end end
+    return seen;
+end;
 fx.action(PET, 4, 0, { { CRAB, 84 } });
 assert(#seen == 1 and seen[1].kind == 'pet_start' and seen[1].stopped == true and seen[1].category == 4,
     'A failure reads as a stop: ' .. tostring(seen[1] and seen[1].kind));

@@ -220,6 +220,10 @@ local function slots(settings,screen,flowing,context)
     if not flowing.rolls then stays(settings.rolls,ROLL_LINES);end;
     if flowing.pet then flows('pet',require('core.pet').make()); else stays(settings.pet);end;
     if flowing.rolls then flows('rolls',require('core.rolls').make(),ROLL_LINES);end;
+    -- The skillchain displays keep their own spots, and the rest keep clear of those that are on.
+    for _,id in ipairs(require('core.skillchains').IDS)do
+        if type(settings[id])=='table' and settings[id].enabled then stays(settings[id]);end;
+    end;
     return result;
 end;
 

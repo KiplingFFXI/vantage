@@ -82,6 +82,21 @@ for _,at in ipairs({interface+0xB4,event_flag,interface+0x54,menu+4,header+0x4E}
     failed_read=at; assert(client.visibility(snapshot)==nil,'Failed native reads leave the client visible.'); failed_read=nil;
 end;
 memory[menu+4]=0; assert(client.visibility(snapshot)==nil,'An unresolved focused menu cannot be assumed safe.'); memory[menu+4]=header;
+-- The full-screen chat log is the menu fulllog, and any other menu but the chat line, the command menu and the macro
+-- palettes is a game menu. A name not laid out as 'menu    ' plus 8 letters is neither.
+current=assert(client.visibility(snapshot)); assert(not current.full_log and not current.menu_open,'A menu with no menu prefix hides nothing.');
+memory[header+0x46],memory[header+0x4A]=0x756E656D,0x20202020;
+memory[header+0x4E],memory[header+0x52]=0x6C6C7566,0x20676F6C;
+current=assert(client.visibility(snapshot)); assert(current.full_log and not current.menu_open and not current.map,'fulllog is the expanded chat log.');
+memory[header+0x4E],memory[header+0x52]=0x746F6F6C,0x20202020;
+current=assert(client.visibility(snapshot)); assert(current.menu_open and not current.full_log,'Another menu is a game menu.');
+memory[header+0x4E],memory[header+0x52]=0x696C6E69,0x2020656E;
+current=assert(client.visibility(snapshot)); assert(not current.menu_open and not current.full_log,'The chat line is neither.');
+memory[header+0x4E],memory[header+0x52]=0x6C727463,0x0A0A0A0A;
+current=assert(client.visibility(snapshot)); assert(not current.menu_open and not current.full_log,'A name that is not letters is neither.');
+memory[header+0x4E]=0x2070616D;
+current=assert(client.visibility(snapshot)); assert(current.map and not current.menu_open and not current.full_log,'A map is only a map.');
+memory[header+0x46],memory[header+0x4A],memory[header+0x52]=nil,nil,nil;
 memory[interface+0x54]=0;
 for _,value in ipairs({true,1,3}) do chat=value; assert(client.visibility(snapshot).chat_open); end;
 for _,value in ipairs({false,0,2}) do chat=value; assert(not client.visibility(snapshot).chat_open); end;

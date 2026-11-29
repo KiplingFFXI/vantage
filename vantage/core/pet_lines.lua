@@ -83,13 +83,11 @@ end
 for kind, list in pairs(AUTO.spells) do
     for _, spell in ipairs(list) do SPELL_KIND[spell] = kind; end
 end
--- Each attachment skill's tooltip, the one it has before its recast is known, and what it says with no maneuver up,
--- made once.
-local DETAILS, UNKNOWN, NEEDS = {}, {}, {};
+-- Each attachment skill's tooltip and what it says with no maneuver up, made once.
+local DETAILS, NEEDS = {}, {};
 for _, info in pairs(DATA.attachment_skills) do
     local element = DATA.elements[info.element];
     DETAILS[info] = info.waits .. ' It fires while the automaton fights, with a ' .. element .. ' maneuver up, every ' .. info.recast .. ' seconds at most.';
-    UNKNOWN[info] = DETAILS[info] .. ' Vantage loaded with the automaton out, so it knows this one once it fires or ' .. info.recast .. ' seconds have passed.';
     NEEDS[info] = 'Needs ' .. element;
 end
 
@@ -263,7 +261,7 @@ local function attachments(self, now, build, snapshot)
             if deadline and deadline > now then
                 add(self, info.name, nil, deadline, deadline == self.ready[info.skill] and info.recast or SPAWN[info.skill], false, details);
             elseif unknown then
-                add(self, info.name, 'Not known yet', nil, nil, false, UNKNOWN[info]);
+                add(self, info.name, 'Not known yet', nil, nil, false, DETAILS[info]);
             elseif maneuvers(snapshot, info.element, true) > 0 then
                 add(self, info.name, 'Ready', nil, nil, false, details);
             else
@@ -400,7 +398,7 @@ local function upkeep(self, now, snapshot)
             if counts[sample.step] > most then best, most = sample.step, counts[sample.step]; end
         end
     end
-    local details = 'What your MP goes down by each 3 seconds with your avatar out, measured from your own MP, so your Refresh is already taken off. Spells and pacts aren\'t counted.';
+    local details = 'What your avatar costs you in MP each 3 seconds, after your Refresh, and how long your MP lasts at that.';
     -- Four ticks with no step down: it costs nothing now, whatever it cost before.
     if now - samples.stepped_at >= QUIET then
         add(self, 'MP cost', 'None', nil, nil, false, details);

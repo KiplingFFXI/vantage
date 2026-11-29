@@ -410,6 +410,7 @@ draw();
 assert(texts['Unlocked: Self buffs, Self debuffs, Target timers, Alerts, Pet. Hold Shift and drag one to move it.'],
     'Every one is named, however many: ' .. tostring(line_for('nlocked')));
 s.panels.self_buffs.enabled, s.panels.self_debuffs.enabled, s.panels.target.enabled, s.alerts.enabled, s.pet.enabled = false, false, false, false, false;
+s.skillchain.enabled, s.burst.enabled = false, false;
 draw();
 assert(not line_for('nlocked') and not texts['Every display is locked.'], 'With no display on there is nothing to say.');
 s.panels.self_buffs.enabled, s.panels.self_buffs.locked = true, true;
@@ -461,9 +462,10 @@ draw();
 assert(called('Button', 'Show samples##main') and not called('Button', 'End samples##main'), 'And it flips back.');
 fresh();
 s.enabled, s.overhead.enabled, s.party_ui.enabled, s.rolls.enabled, s.pet.enabled, s.party_cooldowns.enabled = false, false, false, false, false, false;
+s.skillchain.enabled, s.burst.enabled = false, false;
 notes = {};
 draw({ ['Show samples##main'] = true });
-assert(not s.preview and notes[1] == 'Samples show on the timer panels, Party list, Overhead icons, the Party cooldowns list, Phantom Roll and Pet. Turn one on first.', 'With nothing on it says so.');
+assert(not s.preview and notes[1] == 'Samples show on the timer panels, Party list, Overhead icons, the Party cooldowns list, Phantom Roll, Pet and the skillchain displays. Turn one on first.', 'With nothing on it says so.');
 
 -- The attention lines show only while something needs a hand, one fix per line.
 fresh();
