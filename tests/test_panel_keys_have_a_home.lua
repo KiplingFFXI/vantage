@@ -149,7 +149,7 @@ local kept_keys = {
     ['diagnostics.max_entries'] = 'How much the record keeps.',
 };
 -- What snapping does is set under Snapping, in Arrange on screen's bar, which Snap while moving on the main page leads to.
-for _, key in ipairs({ 'grid_displays', 'grid', 'show_grid', 'snap_grid', 'snap_screen', 'snap_elements', 'snap_party', 'snap_chat', 'snap_distance' }) do
+for _, key in ipairs({ 'grid_skip', 'grid', 'show_grid', 'snap_grid', 'snap_screen', 'snap_elements', 'snap_party', 'snap_chat', 'snap_distance' }) do
     kept_keys['edit_mode.' .. key] = 'Snapping, in Arrange on screen\'s bar.';
 end;
 local on_the_displays = { panels = true, ready_pulse = true, recast_tints = true, party_ui = true, overhead = true, party_cooldowns = true, rolls = true, pet = true, skillchain = true, burst = true, chain_list = true, chain_log = true,

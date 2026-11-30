@@ -11,6 +11,8 @@ party.timers_help = 'Shows the time left on each party buff icon. It is off unle
 -- (core/party_distance.lua, ui/native_party_hud.lua).
 party.distance_help = 'Shows how far each member is from you in yalms, counting height as Phoenix checks range. Your own row and members the game isn\'t showing have none.';
 party.warn_help = 'Past this, the number turns your Ending soon and alerts color. Spell range is Cure\'s, about 21 yalms. 10 is songs, 8 Phantom Roll and 16 Phantom Roll with Luzaf\'s Ring.';
+-- Show each member's job, over show_job (ui/native_party_hud.lua).
+party.job_help = 'Shows each member\'s main job beside the game\'s party list, nearest the game\'s window, as the job\'s artifact head icon from your game, or its letters where the game has no picture. Pointing at it shows the support job too. A panel of its own doesn\'t show it: pick Job under Member names there.';
 party.size_help = 'How big the numbers are beside the game\'s party list. Medium, Large and Largest fill up to 70, 80 and 90% of each row, or of the icons in a stack. In a panel of its own they match the name.';
 
 -- Turns Party list on or off. Turning it off ends its samples.
@@ -61,6 +63,8 @@ function party.make()
         -- How far each member is from you, the pick its warning color starts past (core/party_distance.lua), and how big
         -- the numbers are beside the game's list (ui/native_party_hud.lua).
         distance = false, distance_warn = 'spell', distance_size = 'small',
+        -- Each member's job beside the game's list (ui/native_party_hud.lua). It starts off.
+        show_job = false,
         groups = {
             { native_x = 0, native_y = 0, native_side = 'default', native_detached = false, detached_x = 40, detached_y = 160, detached_width = 420, detached_height = 240, order = { 0, 1, 2, 3, 4, 5 } },
             { native_x = 0, native_y = 0, native_side = 'default', native_detached = false, detached_x = 286, detached_y = 160, detached_width = 420, detached_height = 240, order = { 0, 1, 2, 3, 4, 5 } },
@@ -149,7 +153,7 @@ function party.tidy(value)
     end;
     value = merge(value, fresh);
     for _, key in ipairs(party.strips) do value.strips[key] = value.strips[key] == true; end
-    for _, key in ipairs({ 'enabled', 'preview', 'include_self', 'locked', 'show_solo', 'distance' }) do value[key] = value[key] == true; end
+    for _, key in ipairs({ 'enabled', 'preview', 'include_self', 'locked', 'show_solo', 'distance', 'show_job' }) do value[key] = value[key] == true; end
     value.distance_warn = choice(value.distance_warn, { 'spell', 'ten', 'eight', 'sixteen', 'none' }, 'spell');
     value.distance_size = choice(value.distance_size, { 'small', 'medium', 'large', 'largest' }, 'small');
     value.native.side = choice(value.native.side, { 'left', 'right' }, 'left');

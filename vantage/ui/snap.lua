@@ -1,6 +1,6 @@
--- Snapping for every move: edit mode's drags, and each display's own Shift drag once it is unlocked. Only a display
--- ticked to snap snaps, and only while Snap while moving is on (settings.edit_mode.grid_mode and grid_displays); any
--- other move goes where the pointer puts it, with no search, no line and no grid. A ticked display being moved snaps
+-- Snapping for every move: edit mode's drags, and each display's own Shift drag once it is unlocked. While Snap while
+-- moving is on (settings.edit_mode.grid_mode) every display snaps but the ones unticked for it (grid_skip); any other
+-- move goes where the pointer puts it, with no search, no line and no grid. A ticked display being moved snaps
 -- its nearest edge or middle, and a resize snaps the edge being pulled, to the nearest line within the snap distance:
 -- the grid's, the screen's center and edges, the other displays', the game's party list's and the chat log's, as
 -- settings.edit_mode chooses. With every switch off nothing snaps. A display that follows the one being moved moves
@@ -19,15 +19,15 @@ local best, best_line, reach;
 local guide_x, guide_y, edge_x, edge_y;
 local from, to = { 0, 0 }, { 0, 0 };
 
--- Whether display id is ticked to snap, with Snap while moving on or off.
+-- Whether display id is ticked to snap, with Snap while moving on or off: it is unless grid_skip holds it.
 function snap.ticked(settings, id)
     local e = type(settings) == 'table' and settings.edit_mode;
-    local list = type(e) == 'table' and e.grid_displays;
-    if type(list) ~= 'table' then return false; end
+    local list = type(e) == 'table' and e.grid_skip;
+    if type(list) ~= 'table' then return true; end
     for index = 1, #list do
-        if list[index] == id then return true; end
+        if list[index] == id then return false; end
     end
-    return false;
+    return true;
 end
 
 -- Whether display id snaps: Snap while moving is on and id is ticked for it.
@@ -36,24 +36,19 @@ function snap.on(settings, id)
         and snap.ticked(settings, id);
 end
 
--- Ticks or unticks display id to snap, the list kept in the displays' own order.
+-- Ticks or unticks display id to snap, the unticked list kept in the displays' own order.
 function snap.tick(settings, id, on)
     local list = {};
     for _, element in ipairs(elements.movable) do
         local other = element.id;
-        if other == id and on or other ~= id and snap.ticked(settings, other) then list[#list + 1] = other; end
+        if other == id and not on or other ~= id and not snap.ticked(settings, other) then list[#list + 1] = other; end
     end
-    settings.edit_mode.grid_displays = list;
+    settings.edit_mode.grid_skip = list;
 end
 
--- Snap while moving on or off. With no display ticked yet, turning it on ticks them all, so it does something at once.
+-- Snap while moving on or off.
 function snap.switch(settings, on)
-    local e = settings.edit_mode;
-    e.grid_mode = on == true;
-    if not e.grid_mode or type(e.grid_displays) == 'table' and #e.grid_displays > 0 then return; end
-    local list = {};
-    for _, element in ipairs(elements.movable) do list[#list + 1] = element.id; end
-    e.grid_displays = list;
+    settings.edit_mode.grid_mode = on == true;
 end
 
 local function consider(target, point)

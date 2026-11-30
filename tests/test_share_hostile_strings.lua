@@ -59,7 +59,7 @@ local wrong = {
     { 'replace', '{"kind":"element","element":"party_ui","data":{"effects":{"include":[null,40]}}}' },
     { 'replace', '{"kind":"element","element":"target","data":{"order":{"1":40}}}' },
     { 'replace', '{"kind":"element","element":"target","data":{"field_order":{"1":"name"}}}' },
-    { 'replace', '{"kind":"profile","data":{"edit_mode":{"grid_displays":{"a":"target"}}}}' },
+    { 'replace', '{"kind":"profile","data":{"edit_mode":{"grid_skip":{"a":"target"}}}}' },
     { 'replace', '{"kind":"profile","data":{"party_ui":{"groups":[{"order":[null,1]}]}}}' },
 };
 -- Lists and maps the settings hold still read from a good string, whether a map's keys come back as text or not.

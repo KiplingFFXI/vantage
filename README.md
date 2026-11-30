@@ -24,7 +24,7 @@ Leave `config/addons/vantage/` where it is when you update. It holds each charac
 
 Type `/vg` to open the main page (`/vantage` works too). Your own buffs, your own debuffs and your target's timers start on. Tick anything else you want under **What to show**, or pick your role under **Quick setup for a role**. Pick a **Skin** and a **Size** under **How it looks**, and click **Edit** beside a display to open its full editor.
 
-- Every display starts locked. Click **Unlock all** under **Moving** or type `/vg unlock`, then hold Shift until the handles show up. Drag the middle of a display to move it, or drag an edge or corner to resize it. With **Snap while moving** on, the displays ticked for it snap to the grid, to other displays, to the party list and to chat.
+- Every display starts locked. Click **Unlock all** under **Moving** or type `/vg unlock`, then hold Shift until the handles show up. Drag the middle of a display to move it, or drag an edge or corner to resize it. With **Snap while moving** on, every display you haven't unticked snaps to the grid, to other displays, to the party list and to chat.
 - **Show samples** fills the displays with made-up effects so you can arrange them before a fight.
 - **Find a setting** at the top finds any control, even on a tab you haven't opened. **Undo** and **Redo** step through your changes, and **Profiles** saves named setups that any character can load.
 - If something looks wrong, `/vg report` writes down what Vantage found. [Check it](docs/INSTALL.md#check-it) says what the report covers.

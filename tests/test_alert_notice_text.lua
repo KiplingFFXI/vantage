@@ -142,4 +142,17 @@ assert(drawn('Haste').color == theme.u32(s.style.text_color) and drawn('Sleep').
 draw(s, { { visual = true, ends = 104, message = LONG, color = GREEN, estimated = true } });
 assert(#paints > 1 and drawn('[Estimated]'), 'Fixture: a wrapped notice with its tag.');
 for _, paint in ipairs(paints) do assert(paint.color == theme.u32(GREEN), 'Every line of a notice has its color.'); end
+
+-- No stripe down the left: nothing in a notice is drawn in the ending-soon color, with or without a skin.
+for _, art in ipairs({ 'Original FFXI', 'Phoenix', 'Classic FFXI' }) do
+    local skinned = fresh();
+    theme.apply(skinned, art);
+    skinned.style.minimal, skinned.style.background = false, true;
+    MOCK.imgui_calls = {};
+    draw(skinned, { notice('Haste wore off') });
+    local stripe = theme.u32(skinned.style.warning_color, 1);
+    for _, call in ipairs(MOCK.imgui_calls) do
+        assert(not (call[1] == 'draw:AddRectFilled' and call[4] == stripe), 'No stripe in the ending-soon color (' .. art .. ').');
+    end
+end
 return 'Notice text has a size and colors of its own';

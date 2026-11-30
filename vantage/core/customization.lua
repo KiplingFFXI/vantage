@@ -245,10 +245,10 @@ function customization.set(settings, path, text)
     local ok, tidy = pcall(defaults.tidy, candidate);
     if not ok then return nil, 'That value is not valid for this setting.'; end
     object, field = locate(tidy, path);
-    -- Tidy keeps the snapping ticks in the displays' order, each once, so a display set as one of them is taken
-    -- while the list holds it, wherever that puts it.
-    if path:match('^edit_mode%.grid_displays%.') then
-        for _, id in ipairs(tidy.edit_mode.grid_displays) do if id == value then return tidy; end end
+    -- Tidy keeps the displays unticked from snapping in the displays' order, each once, so a display set as one of
+    -- them is taken while the list holds it, wherever that puts it.
+    if path:match('^edit_mode%.grid_skip%.') then
+        for _, id in ipairs(tidy.edit_mode.grid_skip) do if id == value then return tidy; end end
         return nil, 'That value is outside the allowed choices or range. No settings changed.';
     end
     -- Normalization can repair maps, but scalar typos and out-of-range values are rejected.

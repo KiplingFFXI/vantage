@@ -262,8 +262,8 @@ local function marked()
         end
     end
     mark(value);
-    -- A display ticked to snap is a choice from a list, by its id, and so is a part's alignment.
-    value.edit_mode.grid_displays = { elements.movable[1].id };
+    -- A display unticked from snapping is a choice from a list, by its id, and so is a part's alignment.
+    value.edit_mode.grid_skip = { elements.movable[1].id };
     for _, panel in pairs(value.panels) do
         for _, field in ipairs(defaults.field_ids) do panel.field_alignments[field] = 'left'; end
     end
@@ -681,10 +681,10 @@ end
 local NOT_VALID = 'That export holds settings that are not valid.';
 
 -- Lists of values every string writes as a list with no gap, by the key that holds them: a panel's fixed order and its
--- parts' order, a party group's order and the displays ticked to snap. Written any other way, tidy reads them as
+-- parts' order, a party group's order and the displays unticked from snapping. Written any other way, tidy reads them as
 -- none, as the default or out of order. Party list's shown, hidden and pinned effects are lists too, though a
 -- panel's lists with those names are maps, so they go by the key above as well.
-local ordered_lists = { order = true, field_order = true, grid_displays = true };
+local ordered_lists = { order = true, field_order = true, grid_skip = true };
 local ordered_effects = { include = true, exclude = true, pinned = true };
 
 -- Whether a table is a list with no gap: keys 1 to its count and nothing else. JSON's null leaves a gap.

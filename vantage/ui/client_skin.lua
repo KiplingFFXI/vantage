@@ -252,7 +252,7 @@ end
 
 -- track, when given, is the track tint to use instead of the panel's.
 function skin.gauge(list, x, y, width, height, fraction, style, panel, color, track)
-    if not skin.active(style) or panel.gradient or panel.bar_style == 'full' then return false end
+    if not skin.active(style) or panel.gradient or panel.bar_style == 'full' or panel.bar_style == 'under' then return false end
     local texture = gauge_texture(style.gauge_art)
     if not texture then return false end
     local cap = math.min(4 * height / 8, width / 2)

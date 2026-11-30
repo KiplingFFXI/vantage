@@ -11,6 +11,7 @@ local effect_filters = require('core.effect_filters');
 local dispel = require('core.dispel');
 local countdown = require('ui.countdown_text');
 local party_distance = require('core.party_distance');
+local recast_icons = require('ui.recast_icons');
 local strip_keys = require('ui.party_defaults').strips;
 local gesture;
 -- Each strip's name on its size label, lock note and place, as edit mode names them.
@@ -116,6 +117,40 @@ local function distance_fit(look, options, room, pitch, pick)
     local zeros = countdown.measure(font, '00.0', size, options, true);
     local eights = countdown.measure(font, '88.8', size, options, true);
     return size, math.ceil(math.max(zeros, eights)) + 4;
+end
+
+-- Show each member's job: each job's artifact head, by job number, whose icon the game's items have (Fighter's Mask
+-- for WAR through Puppetry Taj for PUP, Phoenix sql/item_basic.sql), as a recast row an item icon draws from.
+local JOB_ITEMS = { 12511, 12512, 13855, 13856, 12513, 12514, 12515, 12516, 12517, 13857, 12518, 13868, 13869, 12519, 12520,
+    15265, 15266, 15267 };
+local job_rows = {};
+for job, item in ipairs(JOB_ITEMS) do job_rows[job] = { kind = 'item', item_id = item }; end;
+
+-- The job's column beside the game's list: a square as tall as the icons, or wider when a job's letters at 0.6 of it
+-- (the distance's Small) need more, plus 4 px before the icons.
+local function job_fit(look, options, square)
+    local size, widest = math.max(8, math.floor(square * 0.6 + 0.5)), square;
+    for job = 1, #JOB_ITEMS do
+        widest = math.max(widest, (countdown.measure(look.font, labels.job_name(job), size, options, true)));
+    end;
+    return size, math.ceil(widest) + 4;
+end
+
+-- A member's main job in its column: the artifact head's icon from the game, against the game's window, or the job's
+-- letters where the game has no picture for it. A member whose job isn't known has none. Gives the member when the
+-- mouse is on the column.
+local function paint_job(list, look, item, plain, mx, my)
+    local cell, member = item.job_cell, item.member;
+    local letters = labels.job_name(member.job);
+    if not letters then return nil; end;
+    local side = math.min(cell.square, cell.height);
+    local x = cell.align_right and cell.x + cell.width - side or cell.x;
+    if not recast_icons.draw(list, job_rows[member.job], nil, x, cell.y + math.max(0, (cell.height - side) / 2), side, look.opacity) then
+        local width, height = countdown.measure(look.font, letters, cell.size, item.options, true);
+        countdown.draw(list, look.font, letters, cell.align_right and cell.x + cell.width - width or cell.x,
+            cell.y + math.max(0, (cell.height - height) / 2), cell.size, plain, item.options, true, text_at);
+    end;
+    if mx and mx >= cell.x and mx < cell.x + cell.width and my >= cell.y and my < cell.y + cell.height then return member; end;
 end
 
 -- A member's distance in its column beside the game's list, in the countdowns' look and color, or ink past the pick.
@@ -595,10 +630,14 @@ local function plan_into(store, roster, subjects, config, geometry, width, heigh
                 distance_size, column = distance_fit(look, rows[1].options, stacked and px or icon,
                     not stacked and frame.pitch or nil, config.distance_size);
             end;
+            -- Show each member's job puts its column nearer the game's window still, its icon as big as the others.
+            local job_column, job_size, job_square = 0, 0, math.floor(px or icon);
+            if config.show_job and used > 0 then job_size, job_column = job_fit(look, rows[1].options, job_square); end;
+            local columns = column + job_column;
             -- The strip grows with its buffs, and a stack with its names too, up to Longest row, and always has room
-            -- for one whole icon, with the distance's column added.
+            -- for one whole icon, with the job's and the distance's columns added.
             local least = px or icon;
-            local strip_width = math.min(math.max(config.native.width, least), needed) + column;
+            local strip_width = math.min(math.max(config.native.width, least), needed) + columns;
             local side, gap = side_for(config,saved), config.native.gap;
             local base = side == 'left' and frame.x - gap or frame.x + frame.width + gap;
             local edge = math.max(0, math.min(width, base + (saved.native_x or 0)));
@@ -626,13 +665,13 @@ local function plan_into(store, roster, subjects, config, geometry, width, heigh
             end;
             strip_width = math.floor(math.min(strip_width, available));
             -- Icons are never made smaller than their size, so a strip narrower than one shows none.
-            if strip_width < least + column and #rows > 0 then overlay.no_room = true; end;
+            if strip_width < least + columns and #rows > 0 then overlay.no_room = true; end;
             if strip_width >= 12 and #rows > 0 then
                 -- On whole pixels, so a game menu scale other than 1 never puts icons between pixels.
                 local x = math.floor((side == 'left' and edge - strip_width or edge) + 0.5);
-                -- Without room for the distance's column and one icon, a row shows nothing, as the line on Size and
-                -- place says, rather than half a number.
-                local fits = column > 0 and strip_width >= least + column;
+                -- Without room for the job's and the distance's columns and one icon, a row shows nothing, as the
+                -- line on Size and place says, rather than half a number.
+                local fits = columns > 0 and strip_width >= least + columns;
                 for index, item in ipairs(rows) do
                     local row, area = item.row, item.area or {};
                     if stacked then
@@ -645,18 +684,27 @@ local function plan_into(store, roster, subjects, config, geometry, width, heigh
                         area.height, area.align_right = math.min(item.span, height - area.y), side == 'left';
                     end;
                     item.area = area;
+                    item.job_cell, item.distance_cell = nil, nil;
                     if fits then
-                        local cell = item.distance_box or {};
-                        cell.x = area.align_right and area.x + area.width - column or area.x;
-                        cell.y, cell.width, cell.height, cell.size, cell.align_right = area.y, column, area.height, distance_size,
-                            area.align_right;
-                        item.distance_box, item.distance_cell = cell, cell;
-                        area.width = area.width - column;
-                        if not area.align_right then area.x = area.x + column; end;
-                    else
-                        item.distance_cell = nil;
-                        if column > 0 then area.width = 0; end;
-                    end;
+                        if job_column > 0 then
+                            local cell = item.job_box or {};
+                            cell.x = area.align_right and area.x + area.width - job_column or area.x;
+                            cell.y, cell.width, cell.height, cell.size, cell.square, cell.align_right = area.y, job_column, area.height,
+                                job_size, job_square, area.align_right;
+                            item.job_box, item.job_cell = cell, cell;
+                            area.width = area.width - job_column;
+                            if not area.align_right then area.x = area.x + job_column; end;
+                        end;
+                        if column > 0 then
+                            local cell = item.distance_box or {};
+                            cell.x = area.align_right and area.x + area.width - column or area.x;
+                            cell.y, cell.width, cell.height, cell.size, cell.align_right = area.y, column, area.height, distance_size,
+                                area.align_right;
+                            item.distance_box, item.distance_cell = cell, cell;
+                            area.width = area.width - column;
+                            if not area.align_right then area.x = area.x + column; end;
+                        end;
+                    elseif columns > 0 then area.width = 0; end;
                     if stacked then
                         -- The name sits over the icons against the side nearest the game's window, cut at the strip's
                         -- width.
@@ -804,6 +852,10 @@ local function paint_strip(c)
         if item.distance_cell and not plan.detached then
             local hit = paint_distance(list, look, config, roster, item, c.plain, c.ink, hover and mx or nil, my);
             if hit then c.hovered_distance = hit; end;
+        end;
+        if item.job_cell and not plan.detached then
+            local hit = paint_job(list, look, item, c.plain, hover and mx or nil, my);
+            if hit then c.hovered_job = hit; end;
         end;
     end;
     if config.preview or movable then
@@ -953,7 +1005,7 @@ function overlay.draw(roster, subjects, config, now, callbacks)
     strip.mx, strip.my, strip.movable, strip.blocked, strip.screen = mx, my, movable, blocked, screen;
     strip.effect_cache, strip.light = effect_cache, light;
     strip.hovered, strip.hovered_member, strip.hovered_subject, strip.hovered_label, strip.hovered_cooldown = nil, nil, nil, nil, nil;
-    strip.hovered_distance = nil;
+    strip.hovered_distance, strip.hovered_job = nil, nil;
     for _, plan in ipairs(plans) do
         local look = plan.look;
         local removable = near and (plan.group == 1 and near or far);
@@ -980,11 +1032,12 @@ function overlay.draw(roster, subjects, config, now, callbacks)
         -- The clip a sample over the settings window pushes comes off after the paint, even one that failed.
         strip.visible, strip.plan, strip.look, strip.label, strip.removable = visible, plan, look, label, removable;
         -- The distance's colors for this strip: the countdowns' color and the warning color at the strips' Opacity
-        -- beside the game's list. A panel of its own takes the warning color, and its name paint adds Opacity.
+        -- beside the game's list. A panel of its own takes the warning color, and its name paint adds Opacity. A job's
+        -- letters take the countdowns' color too.
         local warning = config.distance and warning_color(callbacks.global_style) or nil;
         strip.warning, strip.plain, strip.ink = warning, 0, 0;
-        if warning and not plan.detached then
-            strip.plain, strip.ink = theme.u32(look.gauge_text_color, look.opacity), theme.u32(warning, look.opacity);
+        if (warning or config.show_job) and not plan.detached then
+            strip.plain, strip.ink = theme.u32(look.gauge_text_color, look.opacity), warning and theme.u32(warning, look.opacity) or 0;
         end;
         strip.list, strip.on_top = nil, nil;
         local ok, err = pcall(paint_strip, strip);
@@ -995,10 +1048,11 @@ function overlay.draw(roster, subjects, config, now, callbacks)
     end;
     local hovered, hovered_member, hovered_subject, hovered_label, hovered_cooldown = strip.hovered, strip.hovered_member,
         strip.hovered_subject, strip.hovered_label, strip.hovered_cooldown;
-    local hovered_distance = strip.hovered_distance;
+    local hovered_distance, hovered_job = strip.hovered_distance, strip.hovered_job;
     -- Nothing of this frame is kept past it.
     strip.subjects, strip.roster, strip.plan, strip.hovered, strip.hovered_member, strip.hovered_subject = nil, nil, nil, nil, nil, nil;
     strip.hovered_label, strip.hovered_cooldown, strip.list, strip.hovered_distance, strip.warning = nil, nil, nil, nil, nil;
+    strip.hovered_job = nil;
     if hovered_cooldown and not imgui.IsMouseDown(0) then
         imgui.BeginTooltip(); imgui.PushTextWrapPos(360);
         imgui.TextUnformatted(require('core.party_cooldowns').details(hovered_cooldown, now));
@@ -1010,6 +1064,12 @@ function overlay.draw(roster, subjects, config, now, callbacks)
         imgui.BeginTooltip(); imgui.PushTextWrapPos(360);
         imgui.TextUnformatted(party_distance.details(hovered_distance, config));
         imgui.PopTextWrapPos(); imgui.EndTooltip();
+    elseif hovered_job and not imgui.IsMouseDown(0) then
+        -- The main job and, when the game sends it, the support job.
+        local support = labels.job_name(hovered_job.subjob);
+        imgui.BeginTooltip();
+        imgui.TextUnformatted(support and labels.job_name(hovered_job.job) .. '/' .. support or labels.job_name(hovered_job.job));
+        imgui.EndTooltip();
     end;
     return false, NONE, geometry.available and geometry.groups or NONE;
 end

@@ -256,7 +256,7 @@ assert(e.grid_mode == false and checkbox('This display snaps##edit_grid_tick') =
     'Off, the bar has Snap while moving and no tick, Grid box or snapping switches.');
 e.grid_mode = true;
 boxes = {}; frame();
-assert(checkbox('This display snaps##edit_grid_tick') == false and boxes['##edit_grid'] == 16 and checkbox('Grid##edit_snap_grid') == false
+assert(checkbox('This display snaps##edit_grid_tick') == true and boxes['##edit_grid'] == 16 and checkbox('Grid##edit_snap_grid') == false
     and boxes['##edit_snap_distance'] == e.snap_distance, 'On, the bar has the picked display\'s tick, the Grid box, the snapping switches and Snap distance.');
 -- At a big Settings text size the boxes have room for 256 beside their step buttons, the list for the picked display's
 -- name, and the help line wraps before the screen's edge (1600 wide here) instead of running past it.
@@ -319,11 +319,11 @@ local saves, save = 0, app.callbacks.save;
 app.callbacks.save = function(...) saves = saves + 1; return save(...); end;
 local ticked_from = steps();
 MOCK.clicks['This display snaps##edit_grid_tick'] = true; frame();
-assert(snap.ticked(s, 'rolls') and steps() == ticked_from + 1 and app.state.history[steps()].label == 'Snap Phantom Roll'
-    and saves == 1, 'The bar ticks Phantom Roll to snap, as one Undo step and a save: ' .. (steps() - ticked_from) .. ', ' .. saves);
+assert(not snap.ticked(s, 'rolls') and steps() == ticked_from + 1 and app.state.history[steps()].label == 'Stop snapping Phantom Roll'
+    and saves == 1, 'The bar unticks Phantom Roll, as one Undo step and a save: ' .. (steps() - ticked_from) .. ', ' .. saves);
 MOCK.clicks['This display snaps##edit_grid_tick'] = true; frame();
-assert(not snap.ticked(s, 'rolls') and steps() == ticked_from + 2 and app.state.history[steps()].label == 'Stop snapping Phantom Roll'
-    and saves == 2, 'Again, it unticks it, as one Undo step and a save: ' .. (steps() - ticked_from) .. ', ' .. saves);
+assert(snap.ticked(s, 'rolls') and steps() == ticked_from + 2 and app.state.history[steps()].label == 'Snap Phantom Roll'
+    and saves == 2, 'Again, it ticks it to snap, as one Undo step and a save: ' .. (steps() - ticked_from) .. ', ' .. saves);
 -- Shift held hides the settings window.
 MOCK.key_shift = false;
 s.window.open, s.window.tab = true, 'Home';

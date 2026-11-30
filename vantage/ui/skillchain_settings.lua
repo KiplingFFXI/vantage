@@ -30,20 +30,53 @@ local function header_of(id, help, samples)
     };
 end;
 
--- Plan a chain: up to four skills in turn, each one's result under it. It is kept for this session only.
+-- Plan a chain: up to four skills in turn, each one's result under it. It is kept for this session only. Its lists
+-- hold the weapon skills, the avatars' blood pacts and the automaton's weapon skills. Weapon skills, blood pacts and
+-- monster moves have ids that never meet (1 to 255, 513 up, 1940 up), so a step keeps the id alone.
 local plan = { 0, 0, 0, 0 };
 local mine_only = { true };
-local all_skills;
+-- The automaton's weapon skills by their monster move, the ones there by 2007-11-19: all came with Puppetmaster.
+-- Bone Crusher, Armor Piercer and Magic Mortar came in the 2008-03-11 update, so they're left out.
+-- Source: http://www.playonline.com/pcd/update/ff11/20080311bgyko2/detail.html
+-- Source: https://wiki.ffo.jp/html/14821.html
+local AUTOMATON = { 1940, 1941, 1942, 1943, 2065, 2066, 2067 };
+-- Each avatar's summoning spell, for whether you have its pacts.
+local AVATAR_SPELLS = { Carbuncle = 296, Fenrir = 297, Ifrit = 288, Titan = 289, Leviathan = 290, Garuda = 291, Shiva = 292,
+    Ramuh = 293, Diabolos = 304 };
+local SMN, PUP = 15, 18;
+local all_skills, by_id;
 local function skill_list()
     if all_skills then return all_skills; end;
-    all_skills = {};
+    all_skills, by_id = {}, {};
     for id, row in pairs(DATA.weaponskills) do all_skills[#all_skills + 1] = { id = id, name = row.name, properties = row.properties }; end;
+    for id, row in pairs(DATA.pet_skills) do
+        if row.avatar and row.level then
+            all_skills[#all_skills + 1] = { id = id, name = row.name .. ' (' .. row.avatar .. ')', properties = row.properties,
+                avatar = row.avatar, level = row.level };
+        end;
+    end;
+    for _, id in ipairs(AUTOMATON) do
+        local properties = DATA.mob_skills[id];
+        if properties then
+            all_skills[#all_skills + 1] = { id = id, name = chains.skill_name('mob', id) .. ' (automaton)', properties = properties,
+                automaton = true };
+        end;
+    end;
     table.sort(all_skills, function(a, b) return a.name < b.name; end);
+    for _, skill in ipairs(all_skills) do by_id[skill.id] = skill; end;
     return all_skills;
 end;
-local function has(id)
+-- Whether you have a skill: a weapon skill you've learned, a pact of an avatar you have at your Summoner level, main or
+-- support, or any automaton weapon skill while Puppetmaster is your main or support job, as the game doesn't say which
+-- ones your automaton knows.
+local function has(skill)
     local player = AshitaCore and AshitaCore:GetMemoryManager():GetPlayer();
-    return player and player:HasWeaponSkill(id) == true;
+    if not player then return false; end;
+    if skill.automaton then return player:GetMainJob() == PUP or player:GetSubJob() == PUP; end;
+    if not skill.avatar then return player:HasWeaponSkill(skill.id) == true; end;
+    local level = player:GetMainJob() == SMN and player:GetMainJobLevel() or player:GetSubJob() == SMN and player:GetSubJobLevel() or 0;
+    local spell = AVATAR_SPELLS[skill.avatar];
+    return level >= skill.level and spell ~= nil and player:HasSpell(spell) == true;
 end;
 local function property_names(properties)
     local names = {};
@@ -52,23 +85,24 @@ local function property_names(properties)
 end;
 
 local function draw_planner(imgui, c, item)
-    if imgui.Checkbox('Only weapon skills I have##chain_plan_mine', mine_only) then plan[1], plan[2], plan[3], plan[4] = 0, 0, 0, 0; end;
+    if imgui.Checkbox('Only skills I have##chain_plan_mine', mine_only) then plan[1], plan[2], plan[3], plan[4] = 0, 0, 0, 0; end;
     frame.lit(c, item);
     c.tip(item.help);
     local state;
     for step = 1, 4 do
         if step > 1 and plan[step - 1] == 0 then break; end;
-        local picked = DATA.weaponskills[plan[step]];
+        skill_list();
+        local picked = by_id[plan[step]];
         controls.label(imgui, step == 1 and 'Opener' or 'Step ' .. step);
         imgui.SetNextItemWidth(-1);
         skin.prepare_menu(imgui, c.look);
-        if imgui.BeginCombo('##chain_plan_' .. step, picked and picked.name or 'Choose a weapon skill') then
+        if imgui.BeginCombo('##chain_plan_' .. step, picked and picked.name or 'Choose a skill') then
             skin.menu(imgui, c.look, 'popup');
             if imgui.Selectable('None##chain_plan_none_' .. step, plan[step] == 0) then
                 for later = step, 4 do plan[later] = 0; end;
             end;
             for _, skill in ipairs(skill_list()) do
-                if not mine_only[1] or has(skill.id) then
+                if not mine_only[1] or has(skill) then
                     -- After the opener, what would chain comes with its result.
                     local made = state and chains.combine(chains.held(state), skill.properties);
                     local label = made and skill.name .. '  > ' .. chains.name(made) or skill.name;
@@ -80,7 +114,7 @@ local function draw_planner(imgui, c, item)
             end;
             imgui.EndCombo();
         end;
-        picked = DATA.weaponskills[plan[step]];
+        picked = by_id[plan[step]];
         if not picked then break; end;
         if not state then
             state = { tier = 0, properties = picked.properties, step = 0 };
@@ -111,6 +145,7 @@ local skillchain_rows = {
         'Which mob the display shows. The second falls back to the newest chain on any mob when you target none.'),
     frame.tick('Show the timer', 'show_timer', 'Wait while it\'s too early, then Go with the time left to make the next step, and a bar of the window.'),
     frame.tick('Show the skills it came from', 'show_route', 'Each skill in the chain so far, in order.'),
+    frame.tick('Name the skill in place of the mob', 'name_skill', 'The first line starts with the last skill that landed in place of the mob, like Vorpal Thrust: Compression in place of Lesser Colibri: Opened: Compression, or Transfixion: Distortion once a chain forms. It starts off.'),
     frame.tick('Show why it started over', 'show_reason', 'When a skill lands too early or doesn\'t combine, it starts a new chain. This says which it was, for a few seconds.'),
     frame.tick('Show the chain\'s damage', 'show_damage', 'The damage the last chain did, or that the mob absorbed it.'),
     frame.tick('Only show mine', 'only_mine', 'Only what you can add to the chain: your closers and your spells that burst. The party\'s closers, the skills others ready and the chains on players are left out, whatever their own ticks say. It starts off.'),
@@ -126,7 +161,9 @@ local skillchain_rows = {
     frame.tick('Show the chain log here', 'show_log', 'The lines of Chain log at the foot of this display, under the other mobs, and the Chain log display stays hidden. The Chain log fold below picks how many lines and which. It needs Chain log on.'),
     frame.heading('Look', 'These start on.'),
     frame.tick('Show skill icons', 'show_icons', 'The game\'s own icon in front of each weapon skill and blood pact, as the recast panels draw them.'),
-    frame.tick('Show element shapes', 'show_symbols', 'A small shape for each of the chain\'s elements after its name: a flame for fire, a snowflake for ice, gusts for wind, a block for earth, a bolt for thunder, a drop for water, a sun for light and a ring for dark. With the badge over the mob on, they show there too.'),
+    frame.tick('Show element shapes', 'show_symbols', 'A small shape for each of the chain\'s elements after its name, and after each skill that would continue it, for the chain that skill makes: a flame for fire, a snowflake for ice, gusts for wind, a block for earth, a bolt for thunder, a drop for water, a sun for light and a ring for dark. With the badge over the mob on, they show there too.'),
+    frame.tick('Shapes in place of chain names', 'shapes_only', 'The lines of skills that would continue the chain end in the shapes of the chain each makes, without its name, like Backhand Blow > and the gusts for wind. It starts off.', {
+        only = function(c) return c.p.show_symbols; end, shown_by = 'Show element shapes' }),
     frame.tick('Show the level as a tag', 'show_pill', 'A small tag like Lv 2 in the chain\'s color after its name, in place of the words.'),
     frame.tick('Show the step dots', 'show_steps', 'Five dots under the chain\'s name, one filled for each step, in the chain\'s color. With the badge over the mob on, they show there too.'),
     frame.tick('Show a border in the chain\'s color', 'show_glow', 'A thin border for a level 2 chain and a bright one, gold or purple, for Light and Darkness. It flashes when a step forms.'),
@@ -154,7 +191,7 @@ local skillchain_rows = {
     frame.tick('Tell me when a chain is started over', 'alert_reset', 'A notice when a skill lands too early or doesn\'t combine.'),
     frame.note('Alerts are off or muted, so these notices don\'t show.', { tone = 'problem_messages', only = alerts_off }),
     frame.fold('Plan a chain', 'Pick an opener and the skills after it to see what they make, by Phoenix\'s rules.', {
-        frame.custom('Plan a chain', 'Skills you have, or every weapon skill. Each step lists what would chain first.', draw_planner, { alias = 'Skillchain planner combo route' }),
+        frame.custom('Plan a chain', 'Skills you have, or every one: weapon skills, blood pacts and the automaton\'s weapon skills. Each step lists what would chain first.', draw_planner, { alias = 'Skillchain planner combo route' }),
     }, { key = 'plan', alias = 'Skillchain planner' }),
 };
 

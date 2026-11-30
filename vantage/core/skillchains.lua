@@ -66,6 +66,7 @@ function chains.make(id)
         value.show_best, value.show_go_cue, value.show_pill, value.show_float = true, true, true, true;
         value.show_burst, value.show_burst_time, value.show_dividers, value.only_mine = true, true, true, false;
         value.show_others, value.show_log = true, true;
+        value.shapes_only, value.name_skill = false, false;
         value.max_yours, value.max_party = 4, 4;
         value.alert_window, value.alert_closing, value.alert_formed, value.alert_burst, value.alert_reset = false, false, false, false, false;
         value.wait_color, value.go_color, value.ending_color = { 1, 0.45, 0.4, 1 }, { 0.45, 0.9, 0.45, 1 }, { 1, 0.8, 0.3, 1 };

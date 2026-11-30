@@ -434,7 +434,7 @@ assert(s.window.peek == false, 'It writes its key.');
 local snap, SNAP = require('ui.snap'), 'Snap while moving##main_grid_mode';
 fresh();
 draw();
-assert(called('Checkbox', SNAP) and s.edit_mode.grid_mode == false and #s.edit_mode.grid_displays == 0, 'It starts off with nothing ticked.');
+assert(called('Checkbox', SNAP) and s.edit_mode.grid_mode == false and #s.edit_mode.grid_skip == 0, 'It starts off with nothing ticked.');
 assert(not called('SliderFloat', '##main_grid_size') and not called('Checkbox', 'Self buffs##grid_tick_self_buffs'), 'Home holds no grid controls.');
 changes = {};
 draw({ [SNAP] = true });

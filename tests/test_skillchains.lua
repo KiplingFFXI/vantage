@@ -420,6 +420,116 @@ do
     assert((with_shapes['draw:AddRectFilled'] or 0) - (without_shapes['draw:AddRectFilled'] or 0) == 1, 'Scission shows its earth block.');
     s.skillchain.show_symbols, s.skillchain.show_steps, s.skillchain.show_timer = true, true, true;
 end
+-- A plain line too long for the box wraps at spaces onto rows that each fit, and the box grows a row for each.
+do
+    local elements, metrics = require('ui.elements'), require('ui.text_metrics');
+    local long = {};
+    for key, value in pairs(chains.samples(13).chain) do long[key] = value; end
+    local long_view = { chain = long, yours = {}, party = {}, incoming = {}, spells = {}, on_players = {}, list = {}, log = {} };
+    for _, id in ipairs(chains.IDS) do s[id].preview = false; end
+    local width, height, reason = s.skillchain.width, s.skillchain.height, s.skillchain.show_reason;
+    s.skillchain.width, s.skillchain.height, s.skillchain.show_reason = 200, 0, true;
+    local function tall(why)
+        long.reason = why;
+        texts = {};
+        display.draw({ skillchains = long_view }, s, 13, callbacks, moving);
+        return assert(elements.drawn('skillchain'), 'Fixture: the display draws.').height;
+    end
+    local short = tall('no');
+    local full = 'Started over: Savage Blade has no property that combines with Fusion, so the chain is gone';
+    local grown = tall(full:sub(15));
+    local first;
+    for index, value in ipairs(texts) do if value:sub(1, 13) == 'Started over:' then first = index; break; end end
+    assert(first and not wrote(full), 'The long line is not drawn as one.');
+    local rows, joined = {}, '';
+    for index = first, #texts do
+        rows[#rows + 1] = texts[index];
+        joined = table.concat(rows, ' ');
+        if #joined >= #full then break; end
+    end
+    local size = s.style.font_size * s.style.scale;
+    for _, row in ipairs(rows) do
+        assert(metrics.width(s.style.font, row, size, size) <= 200 - 16 * s.style.scale, 'Each row fits: ' .. row);
+    end
+    assert(joined == full and #rows >= 2, 'Its rows, joined at spaces, are the whole line: ' .. joined);
+    local line = size + 4 * s.style.scale;
+    assert(math.abs(grown - short - (#rows - 1) * line) < 0.01, 'The box grows a row for each extra row: ' .. short .. ' to ' .. grown);
+    long.reason = nil;
+    s.skillchain.width, s.skillchain.height, s.skillchain.show_reason = width, height, reason;
+end
+-- The skill lines get the shapes of the chain each makes. Shapes in place of chain names leaves the chain to its
+-- shapes, and Name the skill in place of the mob starts with the last skill that landed. Both new ticks start off.
+do
+    local fresh = chains.tidy('skillchain', {});
+    assert(fresh.shapes_only == false and fresh.name_skill == false, 'Both new ticks start off.');
+    for _, id in ipairs(chains.IDS) do s[id].preview = false; end
+    local sample = chains.samples(13);
+    local plain = { chain = sample.chain, yours = {}, party = {}, incoming = {}, spells = {}, on_players = {}, list = {}, log = {} };
+    local skills = { chain = sample.chain, yours = sample.yours, party = sample.party, incoming = {}, spells = {}, on_players = {}, list = {}, log = {} };
+    local config = s.skillchain;
+    local kept = { config.show_symbols, config.show_icons, config.show_pill, config.show_burst, config.show_others, config.show_log };
+    config.show_icons, config.show_burst, config.show_others, config.show_log = false, false, false, false;
+    local function shapes(view)
+        texts, MOCK.imgui_calls = {}, {};
+        config.show_symbols = true;
+        display.draw({ skillchains = view }, s, 13, callbacks, moving);
+        local on = #MOCK.imgui_calls;
+        MOCK.imgui_calls = {};
+        config.show_symbols = false;
+        display.draw({ skillchains = view }, s, 13, callbacks, moving);
+        local off = #MOCK.imgui_calls;
+        config.show_symbols = true;
+        return on - off;
+    end
+    -- Light (fire, wind, thunder, light) for Savage Blade, yours and the party's, Gravitation (earth, dark) for Swift
+    -- Blade, against the same lines making a chain with no elements.
+    local function blank(rows)
+        local out = {};
+        for index, row in ipairs(rows) do
+            out[index] = {};
+            for key, value in pairs(row) do out[index][key] = value; end
+            out[index].result = 99;
+        end
+        return out;
+    end
+    local nameless = { chain = sample.chain, yours = blank(sample.yours), party = blank(sample.party), incoming = {}, spells = {}, on_players = {}, list = {}, log = {} };
+    local with, without = shapes(skills), shapes(nameless);
+    assert(with > without, 'The skill lines draw shapes too: ' .. with .. ' against ' .. without);
+    texts = {};
+    display.draw({ skillchains = skills }, s, 13, callbacks, moving);
+    assert(wrote('Savage Blade > Light') and wrote('Aster: Savage Blade > Light'), 'Off, the chain keeps its name.');
+    config.shapes_only = true;
+    texts = {};
+    display.draw({ skillchains = skills }, s, 13, callbacks, moving);
+    assert(wrote('Savage Blade >') and wrote('Aster: Savage Blade >') and not wrote('Savage Blade > Light'), 'On, the shapes stand for the name.');
+    config.show_symbols = false;
+    texts = {};
+    display.draw({ skillchains = skills }, s, 13, callbacks, moving);
+    assert(wrote('Savage Blade > Light'), 'With no shapes, the name stays.');
+    config.show_symbols, config.shapes_only = true, false;
+    -- The first line: the last skill that landed in place of the mob, with no Opened.
+    config.show_pill = false;
+    texts = {};
+    display.draw({ skillchains = plain }, s, 13, callbacks, moving);
+    assert(wrote('Sample Mob: Fusion, level 2'), 'Off, the chain alone.');
+    config.name_skill = true;
+    texts = {};
+    display.draw({ skillchains = plain }, s, 13, callbacks, moving);
+    assert(wrote('Shoulder Tackle: Fusion, level 2') and not wrote('Sample Mob: Fusion, level 2'), 'On, the last skill in place of the mob.');
+    local opened = {};
+    for key, value in pairs(sample.chain) do opened[key] = value; end
+    opened.tier, opened.chain, opened.properties, opened.step, opened.route = 0, nil, { 4 }, 0, { { skill = 'Fast Blade', actor = 'Aster' } };
+    plain.chain = opened;
+    texts = {};
+    display.draw({ skillchains = plain }, s, 13, callbacks, moving);
+    assert(wrote('Fast Blade: Scission') and not wrote('Sample Mob: Opened: Scission'), 'An opened chain starts with its opener, with no Opened.');
+    opened.route = {};
+    texts = {};
+    display.draw({ skillchains = plain }, s, 13, callbacks, moving);
+    assert(wrote('Sample Mob: Opened: Scission'), 'With no skill known, Opened stays.');
+    config.name_skill = false;
+    config.show_symbols, config.show_icons, config.show_pill, config.show_burst, config.show_others, config.show_log = kept[1], kept[2], kept[3], kept[4], kept[5], kept[6];
+end
 s.skillchain.show_burst, s.skillchain.preview, s.burst.preview = true, false, false;
 countdown_text.draw = real_countdown;
 imgui.GetBackgroundDrawList, overhead.plan = real_background, real_plan;

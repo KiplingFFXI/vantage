@@ -1,6 +1,6 @@
 addon.name = 'vantage';
 addon.author = 'Kipling';
-addon.version = '1.5.1';
+addon.version = '1.6.0';
 addon.desc = 'Customizable buff, debuff and recast timers, with buffs beside the game party list, for Phoenix.';
 addon.link = 'https://github.com/KiplingFFXI/vantage';
 
@@ -2407,10 +2407,10 @@ local function run_command(e)
             raw=(raw or ''):match('^(.-)%s*$');
             if type(current)=='string' and raw:sub(1,1)=='"' and raw:sub(-1)=='"' then raw=raw:sub(2,-2); end
             local candidate,why=customization.set(state.settings,path,raw);
-            -- What was stored, read back after tidying, so the line says what the setting holds now. One of the Grid
-            -- mode ticks is told with the whole list, as tidy keeps it in the displays' order, each once.
+            -- What was stored, read back after tidying, so the line says what the setting holds now. One of the
+            -- displays unticked from snapping is told with the whole list, as tidy keeps it in the displays' order, each once.
             local function confirm(saved)
-                local shown=path:match('^(edit_mode%.grid_displays)%.') or path;
+                local shown=path:match('^(edit_mode%.grid_skip)%.') or path;
                 local value=customization.get(state.settings,shown);
                 say(shown..' is now '..told(value)..'.'
                     ..(saved and '' or ' Settings could not be saved; Vantage will retry.'));

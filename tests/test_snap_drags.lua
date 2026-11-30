@@ -163,7 +163,7 @@ end;
 -- every other is. The press of a drag reads no party list then, nor with Snap while moving on and nothing ticked.
 local snap = require('ui.snap');
 local e = s.edit_mode;
-assert(e.grid_mode == false and next(e.grid_displays) == nil, 'Snap while moving starts off, with nothing ticked.');
+assert(e.grid_mode == false and next(e.grid_skip) == nil, 'Snap while moving starts off, with nothing ticked.');
 -- The id each display is ticked to snap by, and the recast panel a later pull takes.
 local ticks = { 'self_buffs', 'notices', 'cooldown_list', 'rolls', 'pet', 'pulse', 'strip_1' };
 for index, display in ipairs(displays) do display.id = ticks[index]; end;

@@ -205,11 +205,11 @@ assert(app.callbacks.reset('moves_with') and app.state.settings.panels.target.an
 -- /vg reset layout takes Snap while moving, its ticks and the grid back as well, as one Undo step.
 do
     local s = app.state.settings;
-    s.edit_mode.grid, s.edit_mode.grid_mode, s.edit_mode.grid_displays = 40, true, { 'pet' };
+    s.edit_mode.grid, s.edit_mode.grid_mode, s.edit_mode.grid_skip = 40, true, { 'pet' };
     s.panels.target.anchor.to = 'chat';
     assert(app.callbacks.reset('layout'), 'Fixture: the reset ran.');
     s = app.state.settings;
-    assert(s.edit_mode.grid == 16 and s.edit_mode.grid_mode == false and #s.edit_mode.grid_displays == 0 and s.panels.target.anchor.to == 'none',
+    assert(s.edit_mode.grid == 16 and s.edit_mode.grid_mode == false and #s.edit_mode.grid_skip == 0 and s.panels.target.anchor.to == 'none',
         '/vg reset layout resets the grid and every anchor.');
     assert(app.callbacks.history_status().undo_label == 'Reset layout', 'It is one named Undo step.');
     assert(app.callbacks.undo() and app.state.settings.edit_mode.grid == 40 and app.state.settings.panels.target.anchor.to == 'chat', 'Undo brings them back.');

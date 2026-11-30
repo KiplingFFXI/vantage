@@ -591,7 +591,8 @@ function page.look_rows(soon, runs_help)
             find = NO_BOX, shown_by = 'Layout', only = function(c) return not_icons(c) and c.s.style.minimal; end }),
         frame.note('Icons has no heading or box. They stay saved for the other layouts.', { only = icons }),
         frame.tick('Show the bar', 'show_fill', nil, { alias = 'Show bar fill', only = bars, shown_by = 'Layout' }),
-        frame.pick('Bar shape', 'bar_style', { 'full', 'rail' }, { full = 'Full bar', rail = 'Thin rail' }, nil, { only = fill_on, shown_by = 'Show the bar' }),
+        frame.pick('Bar shape', 'bar_style', { 'full', 'under', 'rail' }, { full = 'Full bar', under = 'Full bar under the icon', rail = 'Thin rail' },
+            'Full bar under the icon runs the fill under the icon too, with the icon inside the bar.', { only = fill_on, shown_by = 'Show the bar', alias = 'Icon inside the bar' }),
         frame.pick('Bar runs', 'direction', { 'drain', 'fill' }, { drain = 'Empties', fill = 'Fills' }, runs_help, { alias = 'Bar direction Drain toward zero', only = fill_on, shown_by = 'Show the bar' }),
         frame.pick('Fill from', 'fill_direction', { 'right', 'left' }, { right = 'Left edge', left = 'Right edge' }, nil, { only = fill_on, shown_by = 'Show the bar' }),
         frame.tick('Shaded bars', 'gradient', 'The fill fades along the bar, to Shaded bars end color under Colors or else to a darker shade. A shaded bar is drawn plain, without the Gauges art.', {

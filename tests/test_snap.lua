@@ -1,5 +1,5 @@
--- ui/snap.lua, the one snapping every move uses: edit mode's drags and each display's own Shift drag. Only a display
--- ticked to snap snaps, and only while Snap while moving is on; any other move runs no search and shows no line and no
+-- ui/snap.lua, the one snapping every move uses: edit mode's drags and each display's own Shift drag. Every display
+-- snaps but the ones unticked from it, and only while Snap while moving is on; any other move runs no search and shows no line and no
 -- grid. A move snaps its nearest edge or middle, and a resize only the edge it pulls, to the nearest line within the
 -- snap distance, from the lines the snapping switches choose: the grid's, the screen's, the other displays',
 -- the game's party list's and the chat log's. With every switch off nothing snaps. A display that follows the one moved
@@ -28,13 +28,13 @@ local function down(line, y) return line[1] == 0 and line[2] == y and line[3] ==
 -- No display drawn: two Presents make every record stale.
 local function clear() elements.frame(); elements.frame(); elements.party_list, elements.chat = nil, nil; end;
 
--- Fresh settings have Snap while moving off with no display ticked for it, and once it is on snap to everything, 8 px away at
--- most, on a 16 px grid that shows.
-assert(e.grid_mode == false and type(e.grid_displays) == 'table' and next(e.grid_displays) == nil,
-    'Snap while moving starts off, with no display ticked for it.');
+-- Fresh settings have Snap while moving off with no display unticked from it, and once it is on snap to everything, 8 px
+-- away at most, on a 16 px grid that shows.
+assert(e.grid_mode == false and type(e.grid_skip) == 'table' and next(e.grid_skip) == nil,
+    'Snap while moving starts off, with no display unticked from it.');
 assert(e.grid == 16 and e.snap_distance == 8 and e.show_grid, 'Fixture: the edit mode defaults.');
 for _, name in ipairs(SWITCHES) do assert(e[name] == true, name .. ' starts on.'); end;
--- So fresh settings snap nothing, and nor does Snap while moving on with nothing ticked: a display 3 px from grid lines stays.
+-- So fresh settings snap nothing, and Snap while moving on with nothing unticked snaps every display, a new one included.
 local function stays(id)
     local x, y = snap.move(s, id, 323, 165, 100, 40, SW, SH);
     return x == 0 and y == 0;
@@ -42,16 +42,17 @@ end;
 clear();
 assert(stays('rolls'), 'With Snap while moving off nothing snaps.');
 e.grid_mode = true;
-assert(stays('rolls'), 'With Snap while moving on and nothing ticked nothing snaps.');
--- A tick keeps each display once, in the displays' own order, and only a ticked display snaps.
-snap.tick(s, 'self_debuffs', true); snap.tick(s, 'rolls', true); snap.tick(s, 'self_buffs', true); snap.tick(s, 'rolls', true);
-assert(table.concat(e.grid_displays, ' ') == 'self_buffs self_debuffs rolls', 'Ticked in order: ' .. table.concat(e.grid_displays, ' '));
-assert(not stays('rolls') and stays('target'), 'A ticked display snaps; one not ticked stays put.');
-snap.tick(s, 'target', true); snap.tick(s, 'target', false);
-assert(table.concat(e.grid_displays, ' ') == 'self_buffs self_debuffs rolls' and not snap.ticked(s, 'target'), 'An untick takes it out.');
+assert(not stays('rolls') and not stays('target'), 'With Snap while moving on and nothing unticked every display snaps.');
+-- An untick keeps each display once, in the displays' own order, and only an unticked display stays put.
+snap.tick(s, 'self_debuffs', false); snap.tick(s, 'rolls', false); snap.tick(s, 'self_buffs', false); snap.tick(s, 'rolls', false);
+assert(table.concat(e.grid_skip, ' ') == 'self_buffs self_debuffs rolls', 'Unticked in order: ' .. table.concat(e.grid_skip, ' '));
+assert(stays('rolls') and not stays('target'), 'An unticked display stays put; one still ticked snaps.');
+snap.tick(s, 'target', false); snap.tick(s, 'target', true);
+assert(table.concat(e.grid_skip, ' ') == 'self_buffs self_debuffs rolls' and snap.ticked(s, 'target'), 'A tick takes it back out.');
 e.grid_mode = false;
-assert(stays('rolls') and snap.ticked(s, 'rolls'), 'Snap while moving off: a ticked display stays put and keeps its tick.');
+assert(stays('target') and snap.ticked(s, 'target'), 'Snap while moving off: a ticked display stays put and keeps its tick.');
 e.grid_mode = true;
+e.grid_skip = {};
 
 -- The grid: either edge snaps to the nearest grid line, across and down.
 clear(); only('snap_grid');
@@ -238,11 +239,12 @@ assert(#back == 157 and #front == 0, 'Without the lists nothing is drawn, and no
 
 -- The gate: while Snap while moving is off, and for a display not ticked for it, a move and a resize run no search, and a
 -- drag's frame draws no grid and no line and leaves none for the next. What they read of the edit mode settings shows
--- it: only the switch and the ticks.
+-- it: only the switch and the unticked list. Target is the one unticked here.
 local real, read = s.edit_mode, {};
+real.grid_skip = { 'target' };
 s.edit_mode = setmetatable({}, { __index = function(_, key) read[key] = true; return real[key]; end, __newindex = real });
 local function searched()
-    for key in pairs(read) do if key ~= 'grid_mode' and key ~= 'grid_displays' then return key; end end;
+    for key in pairs(read) do if key ~= 'grid_mode' and key ~= 'grid_skip' then return key; end end;
     return nil;
 end;
 elements.frame(); elements.frame();
@@ -264,7 +266,7 @@ for _, case in ipairs({ { false, 'rolls' }, { false, 'target' }, { true, 'target
     assert(not searched(), what .. ': no search runs, but it read ' .. tostring(searched()));
     assert(#back == 0 and #front == 0 and #guides(at) == 0, what .. ': no grid and no line, now or for the next frame.');
 end;
-s.edit_mode, real.grid_mode = real, true;
+s.edit_mode, real.grid_mode, real.grid_skip = real, true, {};
 elements.party_list, elements.chat = nil, nil;
 rawset(imgui, 'GetBackgroundDrawList', nil);
 rawset(imgui, 'GetForegroundDrawList', nil);

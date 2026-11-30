@@ -13,7 +13,7 @@ return {
     ['chat_colors'] = 'replies tag_brackets tag_word',
     ['diagnostics'] = 'max_entries record',
     ['durations'] = 'learn learn_samples learned overrides',
-    ['edit_mode'] = 'grid grid_displays grid_mode show_grid snap_chat snap_distance snap_elements snap_grid snap_party'
+    ['edit_mode'] = 'grid grid_mode grid_skip show_grid snap_chat snap_distance snap_elements snap_grid snap_party'
         .. ' snap_screen',
     ['effect_filters'] = 'enabled rules',
     ['overhead'] = 'blink_icons blink_seconds camera conditions countdown_bold countdown_color countdown_outline'

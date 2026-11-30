@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.6.0
+
+This update puts element shapes on the skillchain closer lines, adds a bar shape with the icon inside the bar, shows each party member's job beside the game's party list, and makes every display snap while Snap while moving is on.
+
+### Skillchains
+
+- With **Show element shapes** on, each line of a skill that would continue the chain ends in the shapes of the chain it makes, your closers, the party's and the skills being readied alike. A skill that isn't ready yet has faded shapes.
+- **Shapes in place of chain names** leaves those lines with just the skill and its shapes, like **Backhand Blow >** and the gusts for wind. It starts off.
+- **Name the skill in place of the mob** starts the first line with the last skill that landed, like **Vorpal Thrust: Compression** in place of **Lesser Colibri: Opened: Compression**, or **Shoulder Tackle: Fusion** once a chain forms. It starts off.
+- A long line in Skillchain wraps at a space and the display grows to fit it, so nothing is cut off.
+- **Plan a chain** lists your avatars' blood pacts, like **Punch (Ifrit)**, and your automaton's weapon skills, like **Slapstick (automaton)**, beside your weapon skills. As PUP main or support job it lists the seven automaton skills Phoenix has. **Only weapon skills I have** is now **Only skills I have**.
+
+### Timer panels
+
+- **Bar shape** has a new pick, **Full bar under the icon**. The fill runs under the row's icon too, so the icon sits inside the bar. The icon shrinks to fit inside the row, so these rows are slimmer than with **Full bar**, down to what their text needs. A taller **Row height** brings the icon back up to **Icon size**.
+
+### Party list
+
+- **Show each member's job** shows each member's main job in a column of its own beside the game's party list, before the distance. It's the job's artifact head icon from your game, or the job's letters where the game has no picture. Point at it to see the support job too. It starts off.
+
+### Moving displays
+
+- While **Snap while moving** is on, every display snaps unless you untick **This display snaps** for it, and that includes displays added in a later version. Before, only the displays you ticked snapped.
+
+### Alerts
+
+- Alert notices no longer have a thin colored stripe down their left side. It drew over the frame's left edge on the game-style skins.
+
+### Exports
+
+- An export made with 1.6.0 that holds one of the new settings, such as the Skillchain display, a timer panel, the party list or a whole profile, can't be read by 1.5.1 or older. It asks you to update Vantage.
+- A layout or whole profile export made with 1.5.1 or older can't be read by 1.6.0, because the snapping list changed. It says it was made with a newer Vantage. Make the export again with 1.6.0.
+
 ## 1.5.1
 
 - **Plan a chain** lists only the weapon skills that exist on Phoenix. Skills past the era skill cap, like Aeolian Edge and Requiescat, are gone from its lists, and so are the mythic and empyrean skills. Relic skills stay.

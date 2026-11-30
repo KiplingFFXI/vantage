@@ -20,10 +20,10 @@ function anchors.make()
     return { to = 'none', point = 'top_left', dx = 0, dy = 0, element = '', side = 'below', align = 'start', gap = 4, offset = 0 };
 end
 
--- Snap while moving starts off with no display ticked for it (grid_displays, a list of ids). Turning it on then ticks
--- them all (ui/snap.lua snap.switch).
+-- Snap while moving starts off. While it's on every display snaps but the ones in grid_skip, a list of ids, so a
+-- display added in a later version snaps too.
 function anchors.make_edit()
-    return { grid_mode = false, grid_displays = {}, grid = 16, show_grid = true, snap_grid = true, snap_screen = true,
+    return { grid_mode = false, grid_skip = {}, grid = 16, show_grid = true, snap_grid = true, snap_screen = true,
         snap_elements = true, snap_party = true, snap_chat = true, snap_distance = 8 };
 end
 
@@ -48,7 +48,7 @@ function anchors.tidy(value, own, ids)
     return require('core.store').keep_unknown(out, value);
 end
 
--- movable is the displays a move can tick to snap (ui/elements.lua elements.movable): the list keeps each of
+-- movable is the displays a move can untick from snapping (ui/elements.lua elements.movable): the list keeps each of
 -- theirs once, in their order, and nothing else.
 function anchors.tidy_edit(value, movable)
     local fresh = anchors.make_edit();
@@ -56,14 +56,14 @@ function anchors.tidy_edit(value, movable)
     for _, key in ipairs({ 'grid_mode', 'show_grid', 'snap_grid', 'snap_screen', 'snap_elements', 'snap_party', 'snap_chat' }) do
         if type(value[key]) ~= 'boolean' then value[key] = fresh[key]; end
     end
-    local ticked, list = {}, {};
-    for _, id in ipairs(type(value.grid_displays) == 'table' and value.grid_displays or {}) do
-        if type(id) == 'string' then ticked[id] = true; end
+    local skipped, list = {}, {};
+    for _, id in ipairs(type(value.grid_skip) == 'table' and value.grid_skip or {}) do
+        if type(id) == 'string' then skipped[id] = true; end
     end
     for _, element in ipairs(movable or {}) do
-        if ticked[element.id] then list[#list + 1] = element.id; end
+        if skipped[element.id] then list[#list + 1] = element.id; end
     end
-    value.grid_displays = list;
+    value.grid_skip = list;
     value.grid = number(value.grid, 4, 256, fresh.grid);
     value.snap_distance = number(value.snap_distance, 1, 32, fresh.snap_distance);
     return value;

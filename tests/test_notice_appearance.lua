@@ -29,11 +29,11 @@ local function draw()
     return result
 end
 local framed = draw()
-assert(framed.fills == 2 and framed.images == 0, 'A custom theme retains its notice background and warning accent')
+assert(framed.fills == 1 and framed.images == 0, 'A custom theme keeps its notice background, with no stripe')
 assert(framed.caption == 'Haste ends soon', 'Notice filtering is unchanged')
 appearance.apply(s, 'Minimal', { matching = false })
 local minimal = draw()
-assert(minimal.fills == 0 and minimal.images == 0, 'Minimal notices do not retain a background or accent')
+assert(minimal.fills == 0 and minimal.images == 0, 'Minimal notices have no background')
 assert(minimal.caption == framed.caption and minimal.x == framed.x and minimal.y == framed.y
     and minimal.width == framed.width and minimal.height == framed.height, 'Frameless styling preserves notice text and geometry')
 assert(s.alerts.notice_x == 51 and s.alerts.notice_y == 73 and s.alerts.notice_width == 420 and s.alerts.notice_height == 200)
@@ -45,14 +45,14 @@ assert(centered.x == math.floor((1600 - centered.width) / 2), 'Centered is the m
 assert(s.alerts.notice_x == -1 and defaults.tidy(defaults.copy(s)).alerts.notice_x == -1, 'Drawing and a load keep Centered.')
 s.alerts.notice_x = 51
 appearance.apply(s, 'Ember', { matching = false })
-assert(draw().fills == 2, 'A later framed preset restores both background and accent')
+assert(draw().fills == 1, 'A later framed preset brings the background back')
 s.style.background = false
-assert(draw().fills == 0, 'The independent background toggle also hides notice background and accent')
+assert(draw().fills == 0, 'The background toggle also hides the notice background')
 appearance.apply(s, 'Original FFXI', { matching = false })
-assert(draw().fills == 2, 'Missing native textures retain the framed theme fallback')
+assert(draw().fills == 1, 'Missing native textures keep the framed theme fallback')
 available = true
 local original = draw()
-assert(original.images > 0 and original.fills == 1, 'Available native textures paint the notice frame and retain the warning accent')
+assert(original.images > 0 and original.fills == 0, 'Available native textures paint the notice frame, with no stripe over it')
 s.style.background = false
 local border_only = draw()
 assert(border_only.images > 0 and border_only.fills == 0, 'Disabling the background keeps a separately enabled native border')

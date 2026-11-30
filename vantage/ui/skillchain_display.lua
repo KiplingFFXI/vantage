@@ -65,7 +65,7 @@ local function add(id, text, ink, right, right_ink, elements, dim)
     local line = pool[count];
     if not line then line = {}; pool[count] = line; end
     line.text, line.ink, line.right, line.right_ink, line.elements, line.dim = text or '', ink, right, right_ink, elements, dim;
-    line.icon, line.symbol, line.pill, line.dot, line.best, line.title = nil, nil, nil, nil, nil, nil;
+    line.icon, line.symbol, line.pill, line.dot, line.best, line.title, line.faded = nil, nil, nil, nil, nil, nil, nil;
     line.spells, line.config = nil, nil;
     return line;
 end
@@ -132,7 +132,8 @@ local function join(a, b, c, d)
 end
 local ARROW = ' > ';
 
-local function chain_title(chain, letters, tagged)
+-- named leaves Opened out, as the line starts with the skill that landed.
+local function chain_title(chain, letters, tagged, named)
     if chain.tier > 0 then
         local name = chains.name(chain.chain);
         if tagged then return join(name, letters and join(' (', chains.letters(chain.chain), ')') or nil); end
@@ -140,7 +141,7 @@ local function chain_title(chain, letters, tagged)
     end
     local names = {};
     for _, property in ipairs(chain.properties or EMPTY) do names[#names + 1] = TYPES[property].name; end
-    return join('Opened: ', table.concat(names, ', '));
+    return join(named and '' or 'Opened: ', table.concat(names, ', '));
 end
 
 -- The wait or the time left, and its color.
@@ -153,7 +154,16 @@ local function clock(chain, config, now)
     return 'Closed', theme.u32(config.dim_color);
 end
 
-local function result_text(row) return join(row.name, ARROW, chains.name(row.result)); end
+-- A skill and the chain it would make. With Shapes in place of chain names, the chain is left to its shapes.
+local function result_text(row, config)
+    if config.show_symbols and config.shapes_only then return join(row.name, ' >'); end
+    return join(row.name, ARROW, chains.name(row.result));
+end
+
+-- The shapes of the chain a skill would make, while element shapes show.
+local function result_shapes(row, config)
+    return config.show_symbols and TYPES[row.result] and TYPES[row.result].elements or nil;
+end
 
 -- A thin line between the parts of the Skillchain display, never first and never two in a row.
 local function rule(config)
@@ -229,9 +239,12 @@ local function fill_skillchain(view, config, s, now, sample, settings)
     local right, right_ink;
     if config.show_timer then right, right_ink = clock(chain, config, now); end
     local tagged = config.show_pill and chain.tier > 0;
-    local title = chain_title(chain, config.show_letters, tagged);
+    -- Name the skill in place of the mob starts the line with the last skill that landed.
+    local last = config.name_skill and chain.route and chain.route[#chain.route];
+    local skill = last and last.skill or nil;
+    local title = chain_title(chain, config.show_letters, tagged, skill ~= nil);
     local symbols = config.show_symbols and chain_elements(chain) or nil;
-    local head = add('skillchain', join(chain.name or 'Mob', ': ', title), text_ink, right, right_ink, symbols);
+    local head = add('skillchain', join(skill or chain.name or 'Mob', ': ', title), text_ink, right, right_ink, symbols);
     head.title = true;
     if tagged then head.pill = chain; end
     -- The burst's time left goes on the dots' row, or on the burst line when the dots are off.
@@ -268,7 +281,9 @@ local function fill_skillchain(view, config, s, now, sample, settings)
             local marked = not config.show_best;
             for index = 1, min(#view.yours, config.max_yours) do
                 local row = view.yours[index];
-                local line = add('skillchain', result_text(row), row.ready and text_ink or dim_ink, index == 1 and 'Yours' or nil, detail_ink);
+                local line = add('skillchain', result_text(row, config), row.ready and text_ink or dim_ink, index == 1 and 'Yours' or nil, detail_ink,
+                    result_shapes(row, config));
+                line.faded = not row.ready;
                 if config.show_icons then line.icon = skill_icon(row.source, row.id); end
                 -- The list is highest level first, so the first ready one is the best to use.
                 if not marked and row.ready then line.best, marked = true, true; end
@@ -277,14 +292,19 @@ local function fill_skillchain(view, config, s, now, sample, settings)
         if others and config.show_party then
             for index = 1, min(#view.party, config.max_party) do
                 local row = view.party[index];
-                local line = add('skillchain', join(row.who, ': ', result_text(row)), row.ready and text_ink or dim_ink);
+                local line = add('skillchain', join(row.who, ': ', result_text(row, config)), row.ready and text_ink or dim_ink, nil, nil,
+                    result_shapes(row, config));
+                line.faded = not row.ready;
                 if config.show_icons then line.icon = skill_icon('weaponskill', row.id); end
             end
         end
         if others and config.show_incoming then
             for _, row in ipairs(view.incoming) do
                 if row.breaks then add('skillchain', join(row.who, ' readies ', row.name, join(': starts it over, ', row.why or 'doesn\'t combine')), warn_ink);
-                else add('skillchain', join(row.who, ' readies ', row.name, join(ARROW, chains.name(row.result))), text_ink); end
+                else
+                    local made = config.show_symbols and config.shapes_only and ' >' or join(ARROW, chains.name(row.result));
+                    add('skillchain', join(row.who, ' readies ', row.name, made), text_ink, nil, nil, result_shapes(row, config));
+                end
             end
         end
     end
@@ -609,6 +629,47 @@ local function float_damage(list, chain, config, s, right, y, font_size, line, n
     box.text(list, look, text, right - width, top, size, theme.u32(color, alpha), width + 2);
 end
 
+-- A plain line too long for its row, cut at spaces into rows: the first beside any time at the right, the rest the
+-- whole width. A word longer than a row is cut at the edge. Worked out once for each text, font, size and room, and the
+-- kept rows are let go after 256 texts.
+local wraps, wrap_count = {}, 0;
+local function rows(text, font, size, first, rest)
+    local held = wraps[text];
+    if held and held.font == font and held.size == size and held.first == first and held.rest == rest then return held; end
+    if not held then
+        if wrap_count >= 256 then wraps, wrap_count = {}, 0; end
+        held, wrap_count = {}, wrap_count + 1;
+        wraps[text] = held;
+    end
+    held.font, held.size, held.first, held.rest = font, size, first, rest;
+    local count, start, room, length = 0, 1, first, #text;
+    while start <= length do
+        local stop, at = nil, start;
+        while true do
+            local space = text:find(' ', at, true);
+            local finish = space and space - 1 or length;
+            if stop and metrics.width(font, text:sub(start, finish), size, size) > room then break; end
+            stop = finish;
+            if not space then break; end
+            at = space + 1;
+        end
+        count = count + 1;
+        held[count] = text:sub(start, stop);
+        start, room = stop + 2, rest;
+    end
+    held.count = count;
+    return held;
+end
+
+-- A line's rows when it is plain text too long for its row, else nil. inner is the width inside the box's margins.
+local function line_rows(item, inner, font_size, config, scale)
+    if item.icon or item.symbol or item.dot or item.spells or item.elements or item.pill then return nil; end
+    local first = inner;
+    if item.right then first = first - countdown.measure(look.font, item.right, font_size, config) - 8 * scale; end
+    if metrics.width(look.font, item.text, font_size, font_size) <= first then return nil; end
+    return rows(item.text, look.font, font_size, first, inner);
+end
+
 -- Draws one display. Returns the chain under the mouse, for its tooltip.
 local function draw_one(id, view, settings, now, callbacks, moving)
     local config, frame = settings[id], frames[id];
@@ -638,12 +699,17 @@ local function draw_one(id, view, settings, now, callbacks, moving)
     local count = counts[id];
     local heading = config.show_heading and not s.minimal and ((s.title_size > 0 and s.title_size or s.font_size) + 10) * scale or 4 * scale;
     local wanted = heading + 6 * scale;
+    -- A long plain line takes a row for each part it wraps into, at the width the box has.
+    look.font = s.font;
+    local inner = min(config.width, moving.screen_width) - 16 * scale;
     for index = 1, count do
         local item = pools[id][index];
         local dim = item.dim;
         local badge = item.config and (item.config.big_size or 96) * scale or badge_height;
+        local wrapped = not (dim == 'bar' or dim == 'badge' or dim == 'steps' or dim == 'rule') and line_rows(item, inner, font_size, config, scale);
         wanted = wanted + (dim == 'bar' and bar_height + 4 * scale or dim == 'badge' and badge + 6 * scale
-            or dim == 'steps' and (item.right and line or steps_height + 4 * scale) or dim == 'rule' and rule_height or line);
+            or dim == 'steps' and (item.right and line or steps_height + 4 * scale) or dim == 'rule' and rule_height
+            or line * (wrapped and wrapped.count or 1));
     end
     if count == 0 then wanted = wanted + line; end
     local rect, movable = frame:place(config, settings, callbacks, moving, wanted, shown, chains.MIN_WIDTH);
@@ -703,13 +769,15 @@ local function draw_one(id, view, settings, now, callbacks, moving)
                 top = top + height + 6 * scale;
             else
                 if top + line > bottom then break; end
+                local wrapped = line_rows(item, right - left, font_size, config, scale);
+                local tall = line * (wrapped and wrapped.count or 1);
                 if item.best then
-                    corner[1], corner[2], far[1], far[2] = left - 4 * scale, top, right + 4 * scale, top + line;
+                    corner[1], corner[2], far[1], far[2] = left - 4 * scale, top, right + 4 * scale, top + tall;
                     list:AddRectFilled(corner, far, theme.u32(BEST, 0.16), 3 * scale);
                     list:AddRect(corner, far, theme.u32(BEST, 0.55), 3 * scale, 0, 1);
                 end
                 if item.title and cue > 0 then
-                    corner[1], corner[2], far[1], far[2] = left - 4 * scale, top, right + 4 * scale, top + line;
+                    corner[1], corner[2], far[1], far[2] = left - 4 * scale, top, right + 4 * scale, top + tall;
                     list:AddRectFilled(corner, far, theme.u32(config.go_color, 0.35 * cue), 3 * scale);
                 end
                 local right_width = 0;
@@ -772,7 +840,7 @@ local function draw_one(id, view, settings, now, callbacks, moving)
                         -- As shapes, each in its own color.
                         for _, element in ipairs(item.elements or EMPTY) do
                             if text_x + mark > limit then break; end
-                            symbol(list, element, text_x, top + scale, mark, 1);
+                            symbol(list, element, text_x, top + scale, mark, item.faded and 0.45 or 1);
                             text_x = text_x + mark + 4 * scale;
                         end
                     end
@@ -782,6 +850,14 @@ local function draw_one(id, view, settings, now, callbacks, moving)
                         if text_x + word_width > limit then break; end
                         box.text(list, look, word, text_x, top + 2 * scale, font_size, theme.u32(chains.ELEMENT_COLORS[element]), word_width + 1);
                         text_x = text_x + word_width + 8 * scale;
+                    end
+                elseif wrapped then
+                    for row = 1, wrapped.count do
+                        if row > 1 then
+                            if top + 2 * line > bottom then break; end
+                            top = top + line;
+                        end
+                        box.text(list, look, wrapped[row], text_x, top + 2 * scale, font_size, item.ink, row == 1 and room or right - left);
                     end
                 else
                     box.text(list, look, item.text, text_x, top + 2 * scale, font_size, item.ink, room);

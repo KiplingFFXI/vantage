@@ -123,6 +123,9 @@ local show_rows = {
         only = function(c) return c.p.distance == true and any_beside(c); end, shown_by = DISTANCE, alias = 'Distance text size number size bigger smaller' }),
     frame.pick('Warning color past', 'distance_warn', { 'spell', 'ten', 'eight', 'sixteen', 'none' }, warn_names, party_defaults.warn_help, {
         only = function(c) return c.p.distance == true; end, shown_by = DISTANCE, alias = 'Distance warning color out of range too far' }),
+    -- Only a group beside the game's list shows it.
+    frame.tick('Show each member\'s job', 'show_job', party_defaults.job_help, {
+        only = any_beside, shown_by = panel_switches, alias = 'Job icon job letters main job support job party jobs artifact head' }),
     frame.pick('Include me', nil, own_list, own_names, 'Your own row. Only in a party hides Party list while you are solo.', {
         alias = 'Your own row Show my own row Show when solo', resets = { 'include_self', 'show_solo' },
         read = function(c)

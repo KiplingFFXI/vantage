@@ -375,10 +375,12 @@ function hud.bounds(panel, style, count, width, height, measured_height, measure
             panel.show_text ~= false and style.font_size + 8 or 1) * scale * (panel.mode == 'expanded' and 1.65 or 1)
     if not icon_only then
         row_height = math.max(row_height, (panel.row_height or 0) * scale)
-        if panel.show_icon then row_height = math.max(row_height, (style.icon_size + 4) * scale) end
+        if panel.show_icon and panel.bar_style ~= 'under' then row_height = math.max(row_height, (style.icon_size + 4) * scale) end
     end
-    local icon_width = (icon_only or panel.show_icon) and style.icon_size * scale or 0
     row_height = math.max(row_height, measured_height or 0)
+    local icon_width = (icon_only or panel.show_icon) and style.icon_size * scale or 0
+    -- Full bar under the icon shrinks the icon to fit inside the row, so Row height can make the rows slimmer than the icon.
+    if not icon_only and panel.bar_style == 'under' then icon_width = math.min(icon_width, math.max(0, row_height - 4 * scale)) end
     local title_size = style.title_size > 0 and style.title_size or style.font_size
     local padding, bottom, gap = (icon_only and 4 or 8) * scale, (icon_only and 4 or 5) * scale, style.gap * scale
     local heading = icon_only and padding or not style.minimal and panel.show_heading and (title_size + 14) * scale or 6 * scale
@@ -1310,7 +1312,7 @@ local function effective_panel(key, panel, style, rows, now, context, screen_hei
             local row_height=math.max(p.row_height and p.row_height>0 and p.row_height or p.mode~='text' and style.bar_height or 0,
                 p.show_text~=false and style.font_size+8 or 1)*scale*(p.mode=='expanded' and 1.65 or 1)
             row_height=math.max(row_height,(p.row_height or 0)*scale)
-            if p.show_icon then row_height=math.max(row_height,(style.icon_size+4)*scale) end
+            if p.show_icon and p.bar_style~='under' then row_height=math.max(row_height,(style.icon_size+4)*scale) end
             local title_size=style.title_size>0 and style.title_size or style.font_size
             local heading,bottom=not style.minimal and p.show_heading and (title_size+14)*scale or 6*scale,5*scale
             local limit=math.min(math.max(p.height_limit,math.max(80,heading+row_height+bottom+20*scale)),screen_height or math.huge)
@@ -1414,7 +1416,7 @@ local function panel_rect(key, panel, style, rows, now, width, height)
                     +(timer_height>0 and timer_height+(panel.icon_countdown_position=='inside' and 0 or (panel.icon_countdown_gap or 0)*style.scale) or 0))
             end
         end
-        local previous=rect.cell_width
+        local previous,previous_icon=rect.cell_width,rect.icon_width
         rect=hud.bounds(panel,style,#rows,width,height,wanted,preferred,place.rect)
         -- Fits the rows on a panel that fills down: rows still left out at the height they're drawn at widen it for
         -- the columns they need, as many as Widest holds. The next pass lays the rows out at the new width.
@@ -1430,7 +1432,7 @@ local function panel_rect(key, panel, style, rows, now, width, height)
             end
         end
         rect.row_lines,rect.row_layouts=prepared,layouts
-        if math.abs(previous-rect.cell_width)<.001 then break end
+        if math.abs(previous-rect.cell_width)<.001 and math.abs(previous_icon-rect.icon_width)<.001 then break end
     end
     return rect
 end
@@ -1509,13 +1511,15 @@ local function bar_cell(rect, i, p, s)
     local left, top = cell_position(rect, i, s.gap * scale)
     -- The same allowance for float error as hud.bounds counts its rows with, so a row it counts gets a cell.
     if top + rect.row_height > rect.y + rect.height - 5 * scale + 1e-9 then return nil end
-    local bar_left = left + rect.icon_width + (rect.icon_width > 0 and 5 * scale or 0)
+    -- The text starts after the icon. Full bar under the icon starts the bar at the row's left edge, under the icon.
+    local after_icon = left + rect.icon_width + (rect.icon_width > 0 and 5 * scale or 0)
+    local bar_left = p.bar_style == 'under' and left or after_icon
     local bar_width = left + rect.cell_width - bar_left
-    local available = bar_width - 12 * scale
+    local available = left + rect.cell_width - after_icon - 12 * scale
     local kept_row = rect.row_layouts[i]
     local text_top = top + math.max(3 * scale, (rect.row_height - kept_row.height - (p.show_fill and p.bar_style == 'rail' and p.bar_thickness * scale or 0)) / 2)
     local cell = bar_place
-    cell.left, cell.top, cell.bar_left, cell.bar_width, cell.text_left = left, top, bar_left, bar_width, bar_left + 6 * scale
+    cell.left, cell.top, cell.bar_left, cell.bar_width, cell.text_left = left, top, bar_left, bar_width, after_icon + 6 * scale
     cell.available, cell.text_top, cell.places = available, text_top, place_runs(kept_row, available, p, s)
     return cell
 end
@@ -2015,10 +2019,6 @@ function hud.draw_notices(view, settings, now, callbacks)
                 and not s.minimal and s.background then
                 corner[1], corner[2], far[1], far[2] = x, y, x + width, y + entry.height
                 list:AddRectFilled(corner, far, theme.u32(skin.fallback_background(s), s.opacity * fade), s.rounding)
-            end
-            if not s.minimal and s.background then
-                corner[1], corner[2], far[1], far[2] = x, y, x + 3 * scale, y + entry.height
-                list:AddRectFilled(corner, far, theme.u32(s.warning_color, fade), s.rounding)
             end
             -- A rule's own notice color beats the Alerts one.
             local ink = entry.notice.color or text_color
