@@ -90,6 +90,7 @@ function defaults.make()
         party_cooldowns = require('core.party_cooldowns').make(),
         rolls = require('core.rolls').make(),
         pet = require('core.pet').make(),
+        ranged = require('core.ranged').make(),
         skillchain = require('core.skillchains').make('skillchain'),
         burst = require('core.skillchains').make('burst'),
         chain_list = require('core.skillchains').make('chain_list'),
@@ -173,7 +174,7 @@ function defaults.samples_on_displays(settings)
         end
     end
     local others = { { settings.party_ui, 'Party list' }, { settings.overhead, 'Overhead icons' },
-        { settings.party_cooldowns, 'Party cooldowns' }, { settings.rolls, 'Phantom Roll' }, { settings.pet, 'Pet' },
+        { settings.party_cooldowns, 'Party cooldowns' }, { settings.rolls, 'Phantom Roll' }, { settings.pet, 'Pet' }, { settings.ranged, 'Ranged' },
         { settings.skillchain, 'Skillchain' }, { settings.burst, 'Magic burst' }, { settings.chain_list, 'Chain list' }, { settings.chain_log, 'Chain log' } }
     for _, entry in ipairs(others) do if entry[1].preview then names[#names + 1] = entry[2] end end
     return names
@@ -186,7 +187,7 @@ end
 -- Whether samples show on every display that is on, so samples_on would add none.
 function defaults.samples_everywhere(settings)
     if not defaults.samples_showing(settings) or defaults.any_timer_on(settings) and not settings.preview then return false end
-    for _, config in ipairs({ settings.party_ui, settings.overhead, settings.rolls, settings.pet, settings.skillchain, settings.burst,
+    for _, config in ipairs({ settings.party_ui, settings.overhead, settings.rolls, settings.pet, settings.ranged, settings.skillchain, settings.burst,
         settings.chain_list, settings.chain_log }) do
         if config.enabled and not config.preview then return false end
     end
@@ -195,11 +196,11 @@ function defaults.samples_everywhere(settings)
 end
 
 -- Samples only on what is on: a display that is off stays off. Says whether any display took them.
-defaults.no_samples = 'Samples show on the timer panels, Party list, Overhead icons, the Party cooldowns list, Phantom Roll, Pet and the skillchain displays. Turn one on first.'
+defaults.no_samples = 'Samples show on the timer panels, Party list, Overhead icons, the Party cooldowns list, Phantom Roll, Pet, Ranged and the skillchain displays. Turn one on first.'
 function defaults.samples_on(settings)
     local any = false
     if defaults.any_timer_on(settings) then settings.preview, any = true, true end
-    for _, config in ipairs({ settings.party_ui, settings.overhead, settings.rolls, settings.pet, settings.skillchain, settings.burst,
+    for _, config in ipairs({ settings.party_ui, settings.overhead, settings.rolls, settings.pet, settings.ranged, settings.skillchain, settings.burst,
         settings.chain_list, settings.chain_log }) do
         if config.enabled then config.preview, any = true, true end
     end
@@ -212,7 +213,7 @@ end
 function defaults.samples_off(settings)
     settings.preview = false
     for _, id in ipairs(defaults.panel_order) do settings.panels[id].preview = false end
-    for _, config in ipairs({ settings.party_ui, settings.overhead, settings.party_cooldowns, settings.rolls, settings.pet, settings.skillchain,
+    for _, config in ipairs({ settings.party_ui, settings.overhead, settings.party_cooldowns, settings.rolls, settings.pet, settings.ranged, settings.skillchain,
         settings.burst, settings.chain_list, settings.chain_log }) do config.preview = false end
 end
 
@@ -416,6 +417,7 @@ function defaults.tidy(settings)
     settings.party_cooldowns = require('core.party_cooldowns').tidy(settings.party_cooldowns)
     settings.rolls = require('core.rolls').tidy(settings.rolls)
     settings.pet = require('core.pet').tidy(settings.pet)
+    settings.ranged = require('core.ranged').tidy(settings.ranged)
     for _, id in ipairs(require('core.skillchains').IDS) do settings[id] = require('core.skillchains').tidy(id, settings[id]) end
     settings.edit_mode = require('core.anchors').tidy_edit(settings.edit_mode, require('ui.elements').movable)
     local s, w = settings.style, settings.window

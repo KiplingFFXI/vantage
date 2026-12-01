@@ -46,6 +46,16 @@ end
 -- What a panel given no colors reads in their place, made once: it is only read.
 local no_colors = {}
 
+-- The game draws its window art darker than the art file holds it. A white background tint, the skin's own, takes that
+-- shade on every window type but the parchment one (7). Any other color tints the art as it is.
+local STOCK_SHADE = { 0.62, 0.62, 0.72, 1 }
+local function background_tint(color, style)
+    if style.window_type == 7 or type(color) ~= 'table' then return color end
+    if (color[1] or 0) < 0.998 or (color[2] or 0) < 0.998 or (color[3] or 0) < 0.998 then return color end
+    STOCK_SHADE[4] = color[4] or 1
+    return STOCK_SHADE
+end
+
 -- Keep texture pieces at their own size, including partial tiles at the edges. An edge whose art is the same all along
 -- its length is one piece (edge, above).
 -- background and border, when given, replace style.background and style.border for this box.
@@ -61,7 +71,7 @@ function skin.panel(list, rect, style, colors, opacity, background, border)
     local scale = style.scale
     opacity = opacity or style.opacity
     if background then
-        tile(list, bg, x, y, w, h, 0, 0, 128, 128, scale, theme.u32(colors.background or style.background_color, opacity))
+        tile(list, bg, x, y, w, h, 0, 0, 128, 128, scale, theme.u32(background_tint(colors.background or style.background_color, style), opacity))
     end
     if border then
         local c = math.min(16 * scale, w / 2, h / 2)

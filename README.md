@@ -89,6 +89,10 @@ Both start off. **Phantom Roll** shows a roll's total, what it gives you, its lu
 
 ![Pet display](https://raw.githubusercontent.com/KiplingFFXI/vantage/main/docs/images/pet.png)
 
+### Ranged
+
+Ranged starts off. It shows how far you are from your target on a bar with your sweet spot marked, as you move, so you never have to guess. A compact tick cuts it to one line that says whether you're in the sweet spot. Ticks add what you lose where you stand, the sweet spot's numbers, your ammo, your aim, your last shot, the TP a hit gives, a warning to face your target and Sharpshot.
+
 ### Overhead icons
 
 Overhead icons start off. They show buffs and debuffs above the heads of your target, the mobs your party fights, party members and your pet. They can sit in one bar, in two lines, or with buffs and debuffs on either side, and each kind of unit gets its own layout, limits and filters. The icons follow heads, size with the unit on screen and can't be clicked.

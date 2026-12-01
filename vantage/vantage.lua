@@ -1,6 +1,6 @@
 addon.name = 'vantage';
 addon.author = 'Kipling';
-addon.version = '1.6.0';
+addon.version = '1.7.0';
 addon.desc = 'Customizable buff, debuff and recast timers, with buffs beside the game party list, for Phoenix.';
 addon.link = 'https://github.com/KiplingFFXI/vantage';
 
@@ -58,6 +58,7 @@ local cooldown_watch = require('core.party_cooldowns').new();
 local roll_watch = require('core.rolls').new();
 local chain_watch = require('core.skillchains').new();
 local pet_watch = require('core.pet').new(require('core.patterns').environment('VANTAGE_PET'));
+local ranged_watch = require('core.ranged').new();
 local ready_pulses = require('core.ready_pulse').new();
 local overhead = require('core.overhead');
 local warmup = require('core.warmup');
@@ -1379,8 +1380,8 @@ local function clear_zone(reason,t)
     state.zone_epoch=state.zone_epoch+1;
     tracker:clear(reason,t);
     recasts:reset();
-    -- Rolls, charms and /check levels belong to the zone they were seen in. A jug can come along.
-    roll_watch:clear(); pet_watch:clear(t); chain_watch:forget_all();
+    -- Rolls, charms, /check levels and an aim belong to the zone they were seen in. A jug can come along.
+    roll_watch:clear(); pet_watch:clear(t); chain_watch:forget_all(); ranged_watch:clear();
     state.recast_sampled,state.recast_demand=nil,nil;
     alerts:reset();
     state.queue={};
@@ -1599,6 +1600,9 @@ refresh = function(t, force_roster)
     -- The Phantom Roll display's rolls and the pet display's pet, from this refresh's view and recasts.
     state.view.rolls=roll_watch:refresh(t,state.settings,snapshot,state.view.rows);
     state.view.pet=pet_watch:refresh(t,state.settings,snapshot,state.party_subjects,state.recasts.rows);
+    -- The Ranged display's weapon, ammo and target, and whether the packet reader reads your aim for it.
+    observer.ranged=state.settings.ranged.enabled==true;
+    state.view.ranged=observer.ranged and ranged_watch:refresh(t,state.settings,snapshot) or nil;
     -- The skillchain displays' chains, and whether the packet reader reads every start for them.
     local chains_on=false;
     for _,id in ipairs(require('core.skillchains').IDS) do chains_on=chains_on or state.settings[id].enabled==true; end
@@ -2100,6 +2104,9 @@ ashita.events.register('packet_in','vantage_packet_in',function(e)
         elseif observation.kind=='paralyzed' then
             -- So does one paralysis stopped: its cooldown still starts, and your request says which it is.
             recasts:paralyzed(now());
+        elseif observation.kind=='ranged_start' or observation.kind=='ranged_shot' then
+            -- Your aim and how your shot landed go to the Ranged display, which reads them each frame.
+            ranged_watch:observe(observation,now());
         elseif pet_watch.takes[observation.kind] then
             pet_watch:observe(observation,now(),state.snapshot);
         -- Hits stop taking room once the queue is half full, so the wear-offs and despawns behind them still fit.
@@ -2113,7 +2120,9 @@ ashita.events.register('packet_in','vantage_packet_in',function(e)
         local kind=observation.kind;
         if kind=='cooldown' or kind=='cooldown_reset' then woken=woken or state.settings.party_cooldowns.enabled;
         elseif kind=='despawn' then woken=woken or shown_or_watched(observation.entity_id);
-        elseif kind~='damage' and kind~='used' and kind~='paralyzed' then woken=woken or shows_at_once(observation); end
+        elseif kind~='damage' and kind~='used' and kind~='paralyzed' and kind~='ranged_start' and kind~='ranged_shot' then
+            woken=woken or shows_at_once(observation);
+        end
     end
     -- A zone change the client takes starts the zone window in /vg report.
     if id==0x00A and size>=50 or id==0x00B and size>=5 then
@@ -2363,7 +2372,7 @@ local function run_command(e)
         state.settings.party_ui.locked=command=='lock';
         state.settings.alerts.notice_locked=command=='lock';
         state.settings.party_cooldowns.list.locked,state.settings.ready_pulse.locked=command=='lock',command=='lock';
-        state.settings.rolls.locked,state.settings.pet.locked=command=='lock',command=='lock';
+        state.settings.rolls.locked,state.settings.pet.locked,state.settings.ranged.locked=command=='lock',command=='lock',command=='lock';
         for _,id in ipairs(require('core.skillchains').IDS) do state.settings[id].locked=command=='lock'; end
         callbacks.changed('after'); save();
         say(command=='lock' and 'Every display is locked.' or 'Every display is unlocked. Hold Shift and drag one to move it.');
@@ -2537,4 +2546,4 @@ ashita.events.register('command','vantage_command',function(e)
 end);
 
 if VANTAGE_TEST_MODE then return {state=state,tracker=tracker,alerts=alerts,callbacks=callbacks,refresh=refresh,cooldowns=cooldown_watch,
-    pulses=ready_pulses,rolls=roll_watch,pet=pet_watch,chains=chain_watch,party_subjects=party_subjects}; end
+    pulses=ready_pulses,rolls=roll_watch,pet=pet_watch,ranged=ranged_watch,chains=chain_watch,party_subjects=party_subjects}; end

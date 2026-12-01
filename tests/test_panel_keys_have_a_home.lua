@@ -103,7 +103,7 @@ local function every(value, where)
         if type(item) == 'table' and not kept_inside[key] then every(item, where .. tostring(key) .. '.'); end;
     end;
 end;
-for _, id in ipairs({ 'party_ui', 'overhead', 'party_cooldowns', 'rolls', 'pet', 'alerts', 'effect_filters' }) do every(fresh[id], id .. '.'); end;
+for _, id in ipairs({ 'party_ui', 'overhead', 'party_cooldowns', 'rolls', 'pet', 'ranged', 'alerts', 'effect_filters' }) do every(fresh[id], id .. '.'); end;
 every(defaults.tidy(defaults.make()).alerts, 'alerts.');
 every(defaults.rule('alert_1'), 'An alert rule: ');
 every(require('core.effect_filters').rule(), 'A hide rule: ');
@@ -152,7 +152,7 @@ local kept_keys = {
 for _, key in ipairs({ 'grid_skip', 'grid', 'show_grid', 'snap_grid', 'snap_screen', 'snap_elements', 'snap_party', 'snap_chat', 'snap_distance' }) do
     kept_keys['edit_mode.' .. key] = 'Snapping, in Arrange on screen\'s bar.';
 end;
-local on_the_displays = { panels = true, ready_pulse = true, recast_tints = true, party_ui = true, overhead = true, party_cooldowns = true, rolls = true, pet = true, skillchain = true, burst = true, chain_list = true, chain_log = true,
+local on_the_displays = { panels = true, ready_pulse = true, recast_tints = true, party_ui = true, overhead = true, party_cooldowns = true, rolls = true, pet = true, ranged = true, skillchain = true, burst = true, chain_list = true, chain_log = true,
     alerts = true, effect_filters = true };
 local index = require('ui.search_index');
 for path, spot in pairs(homes) do

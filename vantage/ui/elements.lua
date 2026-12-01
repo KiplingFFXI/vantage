@@ -21,7 +21,7 @@ elements.list = {
         lock = 'notice_locked', anchor = 'notice_anchor', conditions = 'notice_conditions' },
     box('cooldown_list', 'Party cooldowns list'),
     { id = 'pulse', label = 'Ready pulse', x = 'x', y = 'y', lock = 'locked', anchor = 'anchor', conditions = 'conditions' },
-    box('rolls', 'Phantom Roll'), box('pet', 'Pet'),
+    box('rolls', 'Phantom Roll'), box('pet', 'Pet'), box('ranged', 'Ranged'),
     box('skillchain', 'Skillchain'), box('burst', 'Magic burst'), box('chain_list', 'Chain list'), box('chain_log', 'Chain log'),
     { id = 'party_ui', label = 'Party list', lock = 'locked', conditions = 'conditions', strips = true },
     { id = 'overhead', label = 'Overhead icons', conditions = 'conditions', world = true },

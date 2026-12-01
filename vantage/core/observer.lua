@@ -14,6 +14,12 @@ local starts = { [7] = true, [8] = true };
 local finishes = { [2] = true, [3] = true, [4] = true, [11] = true, [13] = true };
 local STOPPED = 0x7073;
 local own_pet;
+-- Set by vantage.lua while the Ranged display is on. Your own ranged attack start (12) is read then, as it begins and
+-- as it is stopped (Phoenix src/map/ai/states/range_state.cpp :127-138, src/map/action/interrupts.cpp :172-191), and
+-- your finished shot (2) says how it landed. own_self is your id while a 0x028 is decoded.
+observer.ranged = false;
+local RANGED_START = 12;
+local own_self;
 -- While a skillchain display is on, every start is read too, for the skill a unit readies (core/chain_reader.lua).
 local chain_reader = require('core.chain_reader');
 local sources = { [4] = 'spells', [6] = 'abilities', [11] = 'skills', [13] = 'pacts' };
@@ -162,7 +168,8 @@ local decoded, result_rows = { rows = {} }, {};
 -- only a finished spell sends one (src/map/packets/s2c/0x028_battle2.cpp :40-46, src/map/action/action.cpp :103-107).
 local function decode_action(total)
     local category = read(82, 4);
-    if not wanted[category] and not (starts[category] and (chain_reader.watching or own_pet and read(40, 32) == own_pet)) then return nil; end
+    if not wanted[category] and not (starts[category] and (chain_reader.watching or own_pet and read(40, 32) == own_pet))
+        and not (category == RANGED_START and own_self and read(40, 32) == own_self) then return nil; end
     local count = read(72, 6);
     if count < 1 or count > 15 then return nil; end
     local action, used = decoded, 0;
@@ -898,6 +905,12 @@ local function action_events(action, snapshot, now)
         end
         out[#out + 1] = { kind = 'used', ability = ability };
     end
+    -- Your ranged attack's result, for the Ranged display: its first row's message, as a hit (352), a critical hit (353),
+    -- a miss (354), hits squarely (576), pummels (577) or shadows taking it (31) (src/map/entities/battle_entity.cpp
+    -- :3179-3362).
+    if observer.ranged and action.actor == snapshot.id and action.category == 2 then
+        out[#out + 1] = { kind = 'ranged_shot', message = action.rows[1].message };
+    end
     -- Your avatar's pact going off is a use of it too. Phoenix starts a pact's cooldown when the move goes off, not
     -- when you use the pact (scripts/globals/job_utils/summoner.lua onUseBloodPact), and the move has the pact's own id
     -- (src/map/entities/pet_entity.cpp OnPetSkillFinished). When the avatar has far to run, that's more than 3 seconds
@@ -985,10 +998,14 @@ function observer.read(e, now, snapshot, size, data)
     end
     if not snapshot or not snapshot.valid then return NONE; end
     if id == 0x028 then
-        own_pet = snapshot.pet and snapshot.pet.id or nil;
+        own_pet, own_self = snapshot.pet and snapshot.pet.id or nil, observer.ranged and snapshot.id or nil;
         local action = observer.decode(e, size);
-        own_pet = nil;
+        own_pet, own_self = nil, nil;
         if action then
+            -- Only your own, and only while the Ranged display is on, is decoded.
+            if action.category == RANGED_START then
+                return { { kind = 'ranged_start', stopped = action.id % 0x10000 == STOPPED or nil } };
+            end
             -- A start from anything but your own pet is read only for the skillchain displays.
             if starts[action.category] and not (snapshot.pet and action.actor == snapshot.pet.id) then
                 return chain_reader.read(action, snapshot, now, {});

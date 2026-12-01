@@ -261,8 +261,10 @@ draw({ [HIDE] = true });
 assert(not s.visibility.hide_events and not s.visibility.hide_map and not s.visibility.hide_ui and one('Hide Vantage with the game', true),
     'One tick writes all three keys in one step.');
 s.visibility.hide_map = true;
+-- The group captions' bands are fills too, so only a fill in another color is the mark.
+local band = require('ui.theme').u32({ 0, 0, 0.08, 0.45 });
 local function partly()
-    for _, call in ipairs(MOCK.imgui_calls) do if call[1] == 'draw:AddRectFilled' then return true; end; end;
+    for _, call in ipairs(MOCK.imgui_calls) do if call[1] == 'draw:AddRectFilled' and MOCK.drawn[call][4] ~= band then return true; end; end;
     return false;
 end;
 draw();
@@ -271,6 +273,25 @@ draw({ [HIDE] = true });
 assert(s.visibility.hide_events and s.visibility.hide_map and s.visibility.hide_ui, 'A click sets them all.');
 draw();
 assert(not partly(), 'All the same, no mark.');
+helper.look.heading_lines = { 1, 1, 1, 1 };
+draw();
+helper.look.heading_lines = nil;
+local bands, lines = 0, 0;
+for _, call in ipairs(MOCK.imgui_calls) do
+    if call[1] == 'draw:AddRectFilled' and MOCK.drawn[call][4] == band then bands = bands + 1; end;
+    if call[1] == 'draw:AddLine' then lines = lines + 1; end;
+end;
+assert(bands >= 3 and lines >= bands, 'Each group caption sits on a darker band with a line under it.');
+-- The parchment window keeps its dark headings, so its captions get the line and no band.
+helper.look.theme, helper.look.window_type, helper.look.heading_lines = 'Original FFXI', 7, { 0, 0, 0, 1 };
+draw();
+helper.look.theme, helper.look.window_type, helper.look.heading_lines = nil, nil, nil;
+bands, lines = 0, 0;
+for _, call in ipairs(MOCK.imgui_calls) do
+    if call[1] == 'draw:AddRectFilled' and MOCK.drawn[call][4] == band then bands = bands + 1; end;
+    if call[1] == 'draw:AddLine' then lines = lines + 1; end;
+end;
+assert(bands == 0 and lines >= 3, 'The parchment window\'s captions have their line and no band.');
 draw({ ['Hide timer panels while I type##main_hide_typing'] = true, ['Show details when I point at a timer##main_hover'] = true });
 assert(s.visibility.hide_typing == true and s.style.hover == false, 'The other two write their keys.');
 -- Follow the cursor sits under While playing too and writes the tracking key as one Undo step.
@@ -465,7 +486,7 @@ s.enabled, s.overhead.enabled, s.party_ui.enabled, s.rolls.enabled, s.pet.enable
 s.skillchain.enabled, s.burst.enabled = false, false;
 notes = {};
 draw({ ['Show samples##main'] = true });
-assert(not s.preview and notes[1] == 'Samples show on the timer panels, Party list, Overhead icons, the Party cooldowns list, Phantom Roll, Pet and the skillchain displays. Turn one on first.', 'With nothing on it says so.');
+assert(not s.preview and notes[1] == 'Samples show on the timer panels, Party list, Overhead icons, the Party cooldowns list, Phantom Roll, Pet, Ranged and the skillchain displays. Turn one on first.', 'With nothing on it says so.');
 
 -- The attention lines show only while something needs a hand, one fix per line.
 fresh();

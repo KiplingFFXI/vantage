@@ -1,7 +1,7 @@
--- Drawing the Phantom Roll and pet displays makes nothing per frame once running: two rolls with their numbers,
+-- Drawing the Phantom Roll, pet and Ranged displays makes nothing per frame once running: two rolls with their numbers,
 -- members and a ticking window, and a charmed pet with its bars, eight effects with countdowns that blink near their
 -- end, two lines of maneuvers and six recasts, under the shared hide rules; the same pet with its effects as a list, and
--- with a jug's clock; and the sample of each pet job. Measured as test_overhead_draw_allocation.lua does, with the
+-- with a jug's clock; the sample of each pet job; and the Ranged sample with every tick on, and compact. Measured as test_overhead_draw_allocation.lua does, with the
 -- collector stopped and the compiler off, on an ImGui whose calls keep nothing. A table made ten times a second shows.
 local bit = require('bit');
 local imgui = require('imgui');
@@ -10,7 +10,7 @@ local function yes() return true; end
 local function no() return false; end
 local io = { DisplaySize = { x = 1920, y = 1080 } };
 local list = { AddImage = nothing, AddRect = nothing, AddRectFilled = nothing, AddText = nothing, AddLine = nothing,
-    PushClipRect = nothing, PopClipRect = nothing, AddImageQuad = nothing, AddPolyline = nothing };
+    PushClipRect = nothing, PopClipRect = nothing, AddImageQuad = nothing, AddPolyline = nothing, AddTriangleFilled = nothing };
 for name, fn in pairs({ GetWindowDrawList = function() return list; end, GetForegroundDrawList = function() return list; end,
     col32 = function(a, r, g, b) return bit.bor(bit.lshift(a, 24), bit.lshift(b, 16), bit.lshift(g, 8), r); end,
     CalcTextSize = function(text) return #tostring(text) * 7, 14; end, PushFont = nothing, PopFont = nothing, GetFont = function() return 1; end,
@@ -104,6 +104,26 @@ for _, job in ipairs({ 9, 14, 15, 18 }) do
     assert(each < 0.002, ('The sample for job %d makes %.4f KB a frame'):format(job, each));
 end
 view.context = nil;
+-- The Ranged sample with every tick on moves and aims each frame, and makes nothing; compact makes nothing either.
+local ranged_display = require('ui.ranged_display');
+local r = s.ranged;
+r.enabled, r.preview, r.show_loss, r.show_window, r.show_ammo, r.show_aim = true, true, true, true, true, true;
+r.show_last, r.show_tp, r.show_facing, r.show_sharpshot = true, true, true, true;
+local function ranged_frames(count)
+    for _ = 1, count do
+        now = now + 1 / 60;
+        ranged_display.draw(view, s, now, callbacks, moving);
+        if now > 40 then now = 0; end
+    end
+end
+ranged_frames(2700);
+each = alloc.measure(ranged_frames, 600);
+assert(each < 0.002, ('Drawing the Ranged sample makes %.4f KB a frame'):format(each));
+r.compact = true;
+ranged_frames(600);
+each = alloc.measure(ranged_frames, 600);
+r.compact, r.enabled, r.preview = false, false, false;
+assert(each < 0.002, ('Drawing the compact Ranged sample makes %.4f KB a frame'):format(each));
 -- Over an open settings window the samples go on the foreground list, clipped as their windows clip
 -- (resize.sample_list), and still make nothing.
 s.window.open = true;
@@ -150,4 +170,4 @@ for name, display in pairs({ roll = roll_display, pet = pet_display }) do
     assert(asked > 0 and boxes == drawn, 'No tile where a ' .. name .. ' picture would go.');
 end
 icons.status = status;
-return 'Drawing the Phantom Roll and pet displays makes nothing per frame';
+return 'Drawing the Phantom Roll, pet and Ranged displays makes nothing per frame';

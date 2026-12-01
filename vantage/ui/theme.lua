@@ -119,7 +119,7 @@ end
 local numeric = require('ui.numbers').clamp
 
 local original_window = {
-    text = 'ffffff', faded_text = 'a8a8b8', headings = 'ffffff', heading_lines = 'a4a4ba', notes = 'eeeeef',
+    text = 'ffffff', faded_text = 'a8a8b8', headings = 'f3df9f', heading_lines = 'a4a4ba', notes = 'eeeeef',
     done_messages = 'bfe5c3', problem_messages = 'fff0a8', selected_text = '545482', text_cursor = 'ffffff',
     background = 'ffffff', border = 'ffffff', title_bar = '31305a', title_bar_unfocused = '23233f',
     resize_corner = '89899d', resize_corner_hovered = 'cfcfdf', resize_corner_held = 'ffffff',

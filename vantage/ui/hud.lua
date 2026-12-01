@@ -2123,11 +2123,12 @@ function hud.cancel_gesture()
     require('ui.cooldown_list').cancel_gesture()
     require('ui.roll_display').cancel_gesture()
     require('ui.pet_display').cancel_gesture()
+    require('ui.ranged_display').cancel_gesture()
     require('ui.skillchain_display').cancel_gesture()
     require('ui.ready_pulse').cancel_gesture()
 end
 
--- The party cooldown list, the Phantom Roll and pet displays and the ready pulses go over the panels, with the panels'
+-- The party cooldown list, the Phantom Roll, pet and Ranged displays and the ready pulses go over the panels, with the panels'
 -- rules for moving. row_spots are where the panels drew each recast row, or none while the panels aren't drawn;
 -- panel_hovered is a panel row whose details show instead of theirs.
 local NO_SPOTS = {}
@@ -2144,6 +2145,7 @@ local function draw_overlays(view, settings, now, callbacks, can_gesture, over_s
     if drawn then drawn, roll = pcall(require('ui.roll_display').draw, view, settings, now, callbacks, moving); why = roll end
     if drawn then drawn, pet_part = pcall(require('ui.pet_display').draw, view, settings, now, callbacks, moving); why = pet_part end
     if drawn then drawn, chain = pcall(require('ui.skillchain_display').draw, view, settings, now, callbacks, moving); why = chain end
+    if drawn then drawn, why = pcall(require('ui.ranged_display').draw, view, settings, now, callbacks, moving) end
     if not drawn then
         local top = require('imgui').GetForegroundDrawList()
         corner[1], corner[2], far[1], far[2] = 0, 0, screen.x, screen.y

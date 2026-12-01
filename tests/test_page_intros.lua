@@ -52,7 +52,7 @@ for _, text in ipairs({
 draw('Help')
 local help = table.concat(wrapped(), '\n')
 assert(help:find('within 30 yalms of whoever acts', 1, true), 'Help keeps the 30 yalm limit.')
-assert(help:find('Recasts, Party cooldowns, Phantom Roll and Pet each say what they can\'t see under their own heading in the guide.', 1, true),
+assert(help:find('Recasts, Party cooldowns, Phantom Roll, Pet and Ranged each say what they can\'t see under their own heading in the guide.', 1, true),
     'Help points to the guide for the rest.')
 print('page intros passed')
 return true

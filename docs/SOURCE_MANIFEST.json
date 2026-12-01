@@ -15,6 +15,10 @@
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "fca109d2b1f3c6841a613305f7bcff141b0e5c98cce803d60c5ca836d8265fd3"
     },
+    "data/skills.yaml": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "ffd5fe930c2396146358d791bbf9d953a6f96240294b64adb0c4a9ce0e961bd9"
+    },
     "data/status_effects.yaml": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "2a02e943e89f77f0cbd0200eae5ba8d89714ed3ade894f07780d8eb88ac5d7b2"
@@ -2131,6 +2135,10 @@
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "707f7d52c03c717d66c8d0a2f6ba5f5fbef9f26429a6607c015ae103654d4e67"
     },
+    "scripts/combat/ranged_utilities.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "943a01dec283244d6880678ad3760597b1c143661d97e57aa5a1a5a591b05ae9"
+    },
     "scripts/data/element_tables.lua": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "29c3329e7828d7c4e96c74efc6a49dbea5a6b34e4c84cd4b8a5ec9a2c523a538"
@@ -2183,6 +2191,10 @@
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "915e04f1d4d3e141481eebd5d6a5c574d9473626115591d138814b3429b23a3a"
     },
+    "sql/item_weapon.sql": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "0d2007b182ebff633a28d8fc6237b7ecb599cbce4e1ff3953c0d654bc15e8d13"
+    },
     "sql/mob_skills.sql": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "82a5ad2c8bd65f648b4a85e70aad7ee66d94fd7256f8987b7b0e9687a9d319af"
@@ -2194,6 +2206,10 @@
     "sql/spell_list.sql": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "ee2354dbea70e2db0d58b4065992a4084b18b87c541e46ece4b6e0e80256cc7d"
+    },
+    "src/map/entities/battle_entity.cpp": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "119abd0ff26c88dbe038f7fa66efde17f97b2490efecc79d9b6ce2536a9ef466"
     },
     "src/map/enums/msg_basic.h": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",

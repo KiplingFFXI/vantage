@@ -107,11 +107,12 @@ function appearance.overhead_look(config)
     config.countdown_color, config.dispel_color = copy(overhead_fresh.countdown_color), copy(overhead_fresh.dispel_color)
 end
 
--- The Phantom Roll and pet displays the same way: their own colors start again.
+-- The Phantom Roll, pet and Ranged displays the same way: their own colors start again.
 local chain_fresh = require('core.skillchains').make
-local element_fresh = { rolls = require('core.rolls').make(), pet = require('core.pet').make(), skillchain = chain_fresh('skillchain'),
+local element_fresh = { rolls = require('core.rolls').make(), pet = require('core.pet').make(), ranged = require('core.ranged').make(), skillchain = chain_fresh('skillchain'),
     burst = chain_fresh('burst'), chain_log = chain_fresh('chain_log') }
 appearance.element_colors = { rolls = { 'lucky_color', 'unlucky_color', 'missed_color' }, pet = { 'hp_color', 'mp_color', 'tp_color' },
+    ranged = { 'good_color', 'close_color', 'far_color' },
     skillchain = { 'wait_color', 'go_color', 'ending_color', 'dim_color', 'warn_color' }, burst = { 'bar_color', 'dim_color' },
     chain_log = { 'reset_color', 'burst_color' } }
 function appearance.element_look(settings)
@@ -266,7 +267,7 @@ function appearance.describe(settings)
         or not same_color(overhead.dispel_color, overhead_fresh.dispel_color)) then
         differs('Overhead icons', 'Display', 'overhead', 'overhead')
     end
-    for _, entry in ipairs({ { 'rolls', 'Phantom Roll', 'Display', 'rolls' }, { 'pet', 'Pet display', 'Display', 'pet' },
+    for _, entry in ipairs({ { 'rolls', 'Phantom Roll', 'Display', 'rolls' }, { 'pet', 'Pet display', 'Display', 'pet' }, { 'ranged', 'Ranged', 'Display', 'ranged' },
         { 'skillchain', 'Skillchain', 'Display', 'skillchain' }, { 'burst', 'Magic burst', 'Display', 'burst' }, { 'chain_log', 'Chain log', 'Display', 'chain_log' } }) do
         local own = type(settings[entry[1]]) == 'table' and element_summary(settings, entry[1])
         local fresh, changed = element_fresh[entry[1]], false

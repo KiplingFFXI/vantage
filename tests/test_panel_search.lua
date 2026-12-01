@@ -67,7 +67,7 @@ local function picked()
 end;
 local function display_of(panel) return defaults.recast_panels[panel] and 'recasts' or panel; end;
 local fold_pages = { party_ui = 'Party & alliance', overhead = 'Overhead', cooldown_list = 'Cooldowns', rolls = 'Rolls', pet = 'Pet', notices = 'Alerts', hidden = 'Filters',
-    pulse = 'Ready pulse', skillchain = 'Skillchain' };
+    pulse = 'Ready pulse', skillchain = 'Skillchain', ranged = 'Ranged' };
 local function fold_key(result)
     return (fold_pages[result.panel] or defaults.recast_panels[result.panel] and 'Recasts' or 'Panels') .. '/' .. result.fold.key;
 end;

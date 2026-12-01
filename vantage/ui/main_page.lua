@@ -128,10 +128,11 @@ local groups = {
         timer('Self buffs', 'self_buffs'), timer('Self debuffs', 'self_debuffs'), recast_row, pulse_row,
         element('Pet', 'pet', 'While you have a pet: its HP, MP and TP, its effects, your pet command recasts, a charm\'s estimated time, a jug\'s time left and a PUP\'s maneuvers.', 'Display', 'pet'),
     }),
-    group('Target and enemies', 'Your target, the enemies you watch and the icons over heads.', {
+    group('Target and enemies', 'Your target, the enemies you watch, the icons over heads and your range to the target.', {
         timer('Target timers', 'target', 'A timer panel for your target.'),
         timer('Watched enemy timers', 'watch', 'Timers for enemies you watch. Also list enemies I debuff, on its Show tab, adds the ones you debuff.'),
         element('Overhead icons', 'overhead', 'Shows buffs and debuffs above heads in the game world.', 'Display', 'overhead'),
+        element('Ranged', 'ranged', 'While you have a ranged weapon and a monster targeted: a bar of how far you are from your sweet spot, as you move.', 'Display', 'ranged'),
     }),
     group('Party', 'Your party and alliance: their buffs, their cooldowns, how far they are and Phantom Roll.', {
         buffs_line, cooldowns_line, distance_row, chains_line,
@@ -233,7 +234,7 @@ local box_rows = {
     shared_slider('Corner rounding', 'rounding', 'rounding', 0, 24, 'Zero gives square corners. Original FFXI uses the corners in its client artwork.', true),
     shared_tick('Background', 'background', 'background', 'Draw a backdrop behind timer panels and party buffs in a panel of their own. A panel with its own Box keeps its own choice.'),
     shared_tick('Border', 'border', 'border', 'Draw an outline around each panel. A panel with its own Box keeps its own choice.'),
-    shared_tick('No boxes or headings', 'minimal', 'minimal', 'Hides the boxes, headings and empty messages around the timer panels, party buffs in a panel of their own, Party cooldowns, Phantom Roll and Pet. What they show stays.'),
+    shared_tick('No boxes or headings', 'minimal', 'minimal', 'Hides the boxes, headings and empty messages around the timer panels, party buffs in a panel of their own, Party cooldowns, Phantom Roll, Pet and Ranged. What they show stays.'),
 };
 local bold_row = option('Bold', 'countdown_bold', 'Thickens only countdown text, on every display but the Party cooldowns list.', 'Bold countdowns');
 local shadow_row = option('Shadow', 'countdown_shadow', 'Adds a dark shadow to countdown text, on every display but the Party cooldowns list.', 'Countdown shadow');
@@ -256,7 +257,7 @@ local blink_seconds = listed({ text = 'Blink seconds left', id = '##main_blink_s
     help = 'Seconds left when icons begin to blink. Ending-soon colors and countdown styling keep their own settings.' });
 local sure_row = option('Color each countdown by how sure Vantage is of its time', 'status_time_color', 'Countdowns take the color of how Vantage knows the time.');
 local window_text = slider('Settings text size', 'window_text', 'font_size', 8, 36, 'Size of text in this window.', true);
-local colors_row = listed({ text = 'Colors', help = 'The colors of every display. Original FFXI colors tint the client artwork, and white keeps the artwork\'s own colors.' });
+local colors_row = listed({ text = 'Colors', help = 'The colors of every display. Original FFXI colors tint the client artwork. White gives it the game\'s own darker shade, except on the parchment window, which keeps its art as it is.' });
 local colors_reset = listed({ text = 'Back to the skin\'s colors', label = 'Back to the skin\'s colors##main_colors_reset',
     help = 'Puts the skin\'s colors back. Fonts, layout and filters stay. Undo brings your colors back.' });
 -- Where each color shows. The window's own parts take these colors too, so a swatch says where they show in it.
@@ -313,6 +314,7 @@ local function each_lock(settings, fn)
     fn(settings.party_ui, 'locked', 'Party list', 'party_ui'); fn(settings.alerts, 'notice_locked', 'Alerts', 'notices');
     fn(settings.party_cooldowns.list, 'locked', 'Party cooldowns list', 'cooldown_list'); fn(settings.ready_pulse, 'locked', 'Ready pulse', 'pulse');
     fn(settings.rolls, 'locked', 'Phantom Roll', 'rolls'); fn(settings.pet, 'locked', 'Pet', 'pet');
+    fn(settings.ranged, 'locked', 'Ranged', 'ranged');
     fn(settings.skillchain, 'locked', 'Skillchain', 'skillchain'); fn(settings.burst, 'locked', 'Magic burst', 'burst');
     fn(settings.chain_list, 'locked', 'Chain list', 'chain_list'); fn(settings.chain_log, 'locked', 'Chain log', 'chain_log');
 end;
@@ -390,12 +392,29 @@ end;
 
 local shaded, caption = frame.shaded, frame.caption;
 
--- A group's caption, in the headings' color.
+-- A group's caption, in the headings' color, on a darker band with a line under it and room above and below, so each
+-- group stands apart from the one before. The parchment window (Original FFXI's type 7) has dark headings, so it gets
+-- the line and no band.
+local BAND = { 0, 0, 0.08, 0.45 };
+local band_from, band_to, line_from, line_to, after = { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 2 };
 local function group_caption(imgui, c, row)
     local color = c.look and c.look.headings;
+    imgui.Spacing();
+    local x, y = imgui.GetCursorScreenPos();
+    local width, height = imgui.GetContentRegionAvail(), imgui.GetFontSize();
+    local list = imgui.GetWindowDrawList();
+    if not (c.look and c.look.theme == 'Original FFXI' and c.look.window_type == 7) then
+        band_from[1], band_from[2], band_to[1], band_to[2] = x - 4, y - 2, x + width, y + height + 2;
+        list:AddRectFilled(band_from, band_to, theme.u32(BAND), 2);
+    end;
+    if c.look and c.look.heading_lines then
+        line_from[1], line_from[2], line_to[1], line_to[2] = x - 4, y + height + 2, x + width, y + height + 2;
+        list:AddLine(line_from, line_to, theme.u32(c.look.heading_lines), 1);
+    end;
     if color then imgui.PushStyleColor(ImGuiCol_Text, color); end;
     imgui.TextUnformatted(row.text);
     if color then imgui.PopStyleColor(); end;
+    imgui.Dummy(after);
     if row.help then mark(c, row.text, row.help); c.tip(row.help); end;
 end;
 

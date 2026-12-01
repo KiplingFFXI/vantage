@@ -626,7 +626,7 @@ local function show_help()
         imgui.Spacing()
         imgui.TextWrapped('The game sends an action only to players within 30 yalms of whoever acts, and a wear-off only to its caster, so debuffs others put on a mob run on an estimate.')
         imgui.Spacing()
-        imgui.TextWrapped('Recasts, Party cooldowns, Phantom Roll and Pet each say what they can\'t see under their own heading in the guide.')
+        imgui.TextWrapped('Recasts, Party cooldowns, Phantom Roll, Pet and Ranged each say what they can\'t see under their own heading in the guide.')
     end
     if section('Alerts') then
         imgui.TextWrapped('An alert fires when something changes or crosses a threshold. Old warnings don\'t replay after a reload, death or zone change, and an estimate reaching zero isn\'t a wear-off.')

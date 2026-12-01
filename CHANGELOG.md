@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.7.0
+
+This update adds the Ranged display, which shows how far you are from your ranged sweet spot, draws the game-style window art in the game's own darker shade and makes the sections of this window easier to tell apart.
+
+### Ranged
+
+- **Ranged**, under **Target and enemies** on the main page, shows how far you are from your target on a bar from 0 to 25 yalms, with your sweet spot marked and a mark where you stand. The line under it says **In the sweet spot**, how many yalms too close or too far you are, or **Out of range**. It starts off.
+- The sweet spot is Phoenix's own, by your weapon kind, your size and your target's size, measured the way the game measures it.
+- **Compact: only say if I am in the sweet spot** cuts it to one line: **In the sweet spot**, **Too close**, **Too far** or **Out of range**. It starts off.
+- Ticks add what you lose where you stand, where the sweet spot starts and ends, your ammo with a low ammo color, your aim time with a warning when you move, your last shot, the TP a hit gives, **Turn to face it** before a shot and a Sharpshot line.
+- It reads your gear, target and shots from the game and sends nothing.
+
+### Look
+
+- On Original FFXI and XI View, the window art is drawn in the game's own darker shade while **Panel background** is the skin's own white, so it matches the game's windows. Window Type 7, the parchment window, keeps its art as it is. Any other color tints the art as before.
+- On Original FFXI, the headings in this window are gold, so they stand apart from the settings under them.
+- Each group on the main page, like **On you** and **Party**, has its caption on a darker band with a line under it.
+
+### Exports
+
+- An export made with 1.7.0 that holds the Ranged settings, such as the Ranged display, a layout or a whole profile, can't be read by 1.6.0 or older. It asks you to update Vantage.
+
 ## 1.6.0
 
 This update puts element shapes on the skillchain closer lines, adds a bar shape with the icon inside the bar, shows each party member's job beside the game's party list, and makes every display snap while Snap while moving is on.

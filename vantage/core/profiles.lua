@@ -10,7 +10,7 @@ local positions = { x = true, y = true, width = true, height_limit = true, auto_
     -- A panel's anchor (core/anchors.lua) is part of where it sits.
     anchor = true };
 local presentation = { style = true, window_style = true, panels = true, recast_display = true, effect_filters = true, visibility = true, chat_colors = true, party_ui = true,
-    overhead = true, durations = true, recast_tints = true, ready_pulse = true, party_cooldowns = true, rolls = true, pet = true,
+    overhead = true, durations = true, recast_tints = true, ready_pulse = true, party_cooldowns = true, rolls = true, pet = true, ranged = true,
     skillchain = true, burst = true, chain_list = true, chain_log = true, edit_mode = true };
 -- The alert notices' place, size, anchor and When to show.
 local notice_fields = { notice_x = true, notice_y = true, notice_width = true, notice_height = true, max_notices = true,
@@ -19,7 +19,7 @@ local notice_fields = { notice_x = true, notice_y = true, notice_width = true, n
 local party_local = { enabled = true, strips = true, preview = true, locked = true };
 -- And its own overhead icons switch and samples, as the main page has them.
 local overhead_local = { enabled = true, preview = true };
--- And its own locks of the ready pulse spot, the party cooldown list and the Phantom Roll and pet displays, as each
+-- And its own locks of the ready pulse spot, the party cooldown list and the Phantom Roll, pet and Ranged displays, as each
 -- panel keeps its lock, and their samples.
 local function without_locals(content)
     if type(content.ready_pulse) == 'table' then content.ready_pulse.locked = nil; end
@@ -27,7 +27,7 @@ local function without_locals(content)
         content.party_cooldowns.preview = nil;
         if type(content.party_cooldowns.list) == 'table' then content.party_cooldowns.list.locked = nil; end
     end
-    for _, key in ipairs({ 'rolls', 'pet', 'skillchain', 'burst', 'chain_list', 'chain_log' }) do
+    for _, key in ipairs({ 'rolls', 'pet', 'ranged', 'skillchain', 'burst', 'chain_list', 'chain_log' }) do
         if type(content[key]) == 'table' then content[key].preview, content[key].locked = nil, nil; end
     end
 end
@@ -40,7 +40,7 @@ local function keep_locals(candidate, settings)
         into.preview = from.preview;
         if type(into.list) == 'table' and type(from.list) == 'table' then into.list.locked = from.list.locked; end
     end
-    for _, key in ipairs({ 'rolls', 'pet', 'skillchain', 'burst', 'chain_list', 'chain_log' }) do
+    for _, key in ipairs({ 'rolls', 'pet', 'ranged', 'skillchain', 'burst', 'chain_list', 'chain_log' }) do
         if type(candidate[key]) == 'table' and type(settings[key]) == 'table' then
             candidate[key].preview, candidate[key].locked = settings[key].preview, settings[key].locked;
         end
@@ -158,7 +158,7 @@ function profiles.capture(settings)
     end
     if (type(result.overhead) == 'table') then result.overhead.preview = false; end
     if (type(result.party_cooldowns) == 'table') then result.party_cooldowns.preview = false; end
-    for _, key in ipairs({ 'rolls', 'pet', 'skillchain', 'burst', 'chain_list', 'chain_log' }) do if (type(result[key]) == 'table') then result[key].preview = false; end end
+    for _, key in ipairs({ 'rolls', 'pet', 'ranged', 'skillchain', 'burst', 'chain_list', 'chain_log' }) do if (type(result[key]) == 'table') then result[key].preview = false; end end
     return without_learned(result);
 end
 
@@ -285,7 +285,7 @@ local function candidate_for(saved, settings)
     if (type(saved.party_ui) == 'table' and type(candidate.party_ui) == 'table') then candidate.party_ui.preview = false; end
     if (type(saved.overhead) == 'table' and type(candidate.overhead) == 'table') then candidate.overhead.preview = false; end
     if (type(saved.party_cooldowns) == 'table' and type(candidate.party_cooldowns) == 'table') then candidate.party_cooldowns.preview = false; end
-    for _, key in ipairs({ 'rolls', 'pet', 'skillchain', 'burst', 'chain_list', 'chain_log' }) do
+    for _, key in ipairs({ 'rolls', 'pet', 'ranged', 'skillchain', 'burst', 'chain_list', 'chain_log' }) do
         if (type(saved[key]) == 'table' and type(candidate[key]) == 'table') then candidate[key].preview = false; end
     end
     keep_learned(candidate, settings);

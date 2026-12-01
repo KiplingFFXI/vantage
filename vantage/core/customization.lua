@@ -90,7 +90,7 @@ end
 -- The pet's alert switches, kept with the pet's settings but shown on Alerts.
 local pet_alert_keys = { 'alert_hp', 'alert_hp_percent', 'alert_tp', 'alert_ending' };
 
-local reset_names = { rolls = 'Phantom Roll', pet = 'Pet', skillchain = 'Skillchain', burst = 'Magic burst', chain_list = 'Chain list', chain_log = 'Chain log', alerts = 'Alerts', party_ui = 'Party list', party_cooldowns = 'Party cooldowns', overhead = 'Overhead icons' };
+local reset_names = { rolls = 'Phantom Roll', pet = 'Pet', ranged = 'Ranged', skillchain = 'Skillchain', burst = 'Magic burst', chain_list = 'Chain list', chain_log = 'Chain log', alerts = 'Alerts', party_ui = 'Party list', party_cooldowns = 'Party cooldowns', overhead = 'Overhead icons' };
 
 function customization.reset_label(section)
     section = section or 'all';
@@ -130,7 +130,7 @@ function customization.reset(settings, section)
         settings.party_ui = fresh.party_ui;
     elseif section == 'overhead' then
         settings.overhead = fresh.overhead;
-    elseif section == 'recast_tints' or section == 'ready_pulse' or section == 'party_cooldowns' or section == 'rolls' or section == 'pet'
+    elseif section == 'recast_tints' or section == 'ready_pulse' or section == 'party_cooldowns' or section == 'rolls' or section == 'pet' or section == 'ranged'
         or section == 'skillchain' or section == 'burst' or section == 'chain_list' or section == 'chain_log' or section == 'edit_mode' then
         local pet = settings.pet;
         settings[section] = fresh[section];
@@ -171,14 +171,14 @@ function customization.reset(settings, section)
             for _, key in ipairs(pet_alert_keys) do settings.pet[key] = fresh.pet[key]; end;
         end
     else
-        return nil, 'That reset scope was not found. Choose appearance, panels, displays, party_ui, overhead, durations, recast_tints, ready_pulse, party_cooldowns, rolls, pet, skillchain, burst, chain_list, chain_log, edit_mode, moves_with, layout, conditions, effects, alerts, effect_filters, window, window_style, visibility, tracking, chat_colors, diagnostics, job_profiles or all. To reset one timer panel, choose ' .. panel_keys .. '.';
+        return nil, 'That reset scope was not found. Choose appearance, panels, displays, party_ui, overhead, durations, recast_tints, ready_pulse, party_cooldowns, rolls, pet, ranged, skillchain, burst, chain_list, chain_log, edit_mode, moves_with, layout, conditions, effects, alerts, effect_filters, window, window_style, visibility, tracking, chat_colors, diagnostics, job_profiles or all. To reset one timer panel, choose ' .. panel_keys .. '.';
     end
     return settings;
 end
 
 local editable = {enabled=true,recast_display=true,style=true,panels=true,party_ui=true,effect_filters=true,visibility=true,tracking=true,alerts=true,
     window=true,window_style=true,preview=true,shared_layout=true,shared_scope=true,replace_game_buffs=true,replace_game_pet_bar=true,
-    chat_colors=true,diagnostics=true,overhead=true,durations=true,recast_tints=true,ready_pulse=true,party_cooldowns=true,rolls=true,pet=true,
+    chat_colors=true,diagnostics=true,overhead=true,durations=true,recast_tints=true,ready_pulse=true,party_cooldowns=true,rolls=true,pet=true,ranged=true,
     skillchain=true,burst=true,chain_list=true,chain_log=true,edit_mode=true};
 
 -- The table that holds path's setting and its key, or nothing.
@@ -228,8 +228,8 @@ function customization.set(settings, path, text)
     -- The overhead samples turn the icons on, as /vg overhead preview does, and the party cooldown samples the list.
     if path == 'overhead.preview' and value then candidate.overhead.enabled = true; end
     if path == 'party_cooldowns.preview' and value then candidate.party_cooldowns.enabled, candidate.party_cooldowns.list.enabled = true, true; end
-    -- And the Phantom Roll and pet samples their displays.
-    if (path == 'rolls.preview' or path == 'pet.preview') and value then candidate[path:match('^(%w+)')].enabled = true; end
+    -- And the Phantom Roll, pet and Ranged samples their displays.
+    if (path == 'rolls.preview' or path == 'pet.preview' or path == 'ranged.preview') and value then candidate[path:match('^(%w+)')].enabled = true; end
     -- And the skillchain ones theirs.
     local chain_id = path:match('^([%w_]+)%.preview$');
     if value and (chain_id == 'skillchain' or chain_id == 'burst' or chain_id == 'chain_list' or chain_id == 'chain_log') then candidate[chain_id].enabled = true; end

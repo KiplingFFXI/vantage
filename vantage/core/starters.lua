@@ -180,6 +180,7 @@ function starters.apply(settings, name, samples)
     sample(result.party_cooldowns, result.party_cooldowns.list.enabled, samples);
     sample(result.rolls, result.rolls.enabled, samples);
     sample(result.pet, result.pet.enabled, samples);
+    sample(result.ranged, result.ranged.enabled, samples);
     for _, id in ipairs({ 'skillchain', 'burst', 'chain_list', 'chain_log' }) do sample(result[id], result[id].enabled, samples); end
     return defaults.tidy(result);
 end
