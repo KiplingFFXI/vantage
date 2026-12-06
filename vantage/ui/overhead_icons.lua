@@ -43,26 +43,32 @@ local function clamp(value, low, high) return value < low and low or value > hig
 -- Countdown text, from countdown_text's one cache, so a timer ticking down makes nothing.
 local time_text = countdown.effect_text;
 
--- Countdown sizes, by font size and text, kept until the font, its measuring or the countdown look changes.
+-- Countdown sizes, by font size and text, kept until the font, its measuring or the countdown look changes. A countdown
+-- in minutes and seconds has a new text each second, so past 1,024 kept they start over.
 local widths, heights, measured = {}, {}, { font = nil, token = nil, bold = nil, shadow = nil, outline = nil };
+local kept = 0;
+local function forget()
+    for key in pairs(widths) do widths[key], heights[key] = nil, nil; end
+    kept = 0;
+end
 local function measuring(font, config)
     local token = metrics.token(font, 16);
     if measured.font == font and measured.token == token and measured.bold == config.countdown_bold
         and measured.shadow == config.countdown_shadow and measured.outline == config.countdown_outline then return; end
-    for key in pairs(widths) do widths[key], heights[key] = nil, nil; end
+    forget();
     measured.font, measured.token, measured.bold = font, token, config.countdown_bold;
     measured.shadow, measured.outline = config.countdown_shadow, config.countdown_outline;
 end
 local function measure(font, text, size, config)
+    local width = widths[size] and widths[size][text];
+    if width then return width, heights[size][text]; end
+    if kept >= 1024 then forget(); end
     local by_width = widths[size];
     if not by_width then by_width = {}; widths[size], heights[size] = by_width, {}; end
-    local width = by_width[text];
-    if not width then
-        local height;
-        width, height = countdown.measure(font, text, size, config, true);
-        by_width[text], heights[size][text] = width, height;
-    end
-    return width, heights[size][text];
+    local height;
+    width, height = countdown.measure(font, text, size, config, true);
+    by_width[text], heights[size][text], kept = width, height, kept + 1;
+    return width, height;
 end
 
 -- The countdown font size below an icon of size px: half the icon, 9 to 16 px at 1080p.
@@ -435,7 +441,7 @@ end
 function draw.drawn() return last_drawn; end
 
 if VANTAGE_TEST_MODE then
-    draw._slots = slots;
+    draw._slots, draw._measure = slots, measure;
 end
 
 return draw;

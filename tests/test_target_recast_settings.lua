@@ -3,8 +3,11 @@ local defaults, profiles, custom = require('ui.defaults'), require('core.profile
 local s = defaults.make();
 for _, id in ipairs({ 'spell_recasts', 'ability_recasts', 'item_recasts' }) do
     assert(not s.panels[id].enabled and s.panels[id].locked, 'New recast panels are opt-in.');
+    -- Recasts never blink or light, and only Self buffs can show your debuffs.
+    local own = { blink_icons = true, blink_seconds = true, dispel_light = true, dispel_glow = true, dispel_color = true,
+        with_debuffs = true, debuffs_first = true };
     for key in pairs(s.panels.self_buffs) do
-        if key ~= 'blink_icons' and key ~= 'blink_seconds' then
+        if not own[key] then
             assert(s.panels[id][key] ~= nil, 'Recast panel keeps every shared timer customization: ' .. key);
         end;
     end;

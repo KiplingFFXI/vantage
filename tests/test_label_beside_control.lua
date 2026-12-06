@@ -128,6 +128,9 @@ local function said(label, help)
     return false
 end
 assert(said('Size', 'How big it is. Ctrl-click the slider to type a value.'), 'A slider\'s label has its help.')
+-- A slider with no help of its own says only how to type a value, with no space in front.
+local plain = require('ui.panel_frame').number('Opacity', 'opacity', 0, 1)
+assert(plain.tip == 'Ctrl-click the slider to type a value.', 'A slider with no help: "' .. plain.tip .. '"')
 assert(said('Pick one', 'Which fruit.'), 'A list\'s label has its help.')
 assert(said('A name for the box', 'The name to use.'), 'A text box\'s label has its help.')
 imgui.TextUnformatted, imgui.IsItemHovered, imgui.BeginTooltip = text_unformatted, is_hovered, begin_tooltip

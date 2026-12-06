@@ -86,8 +86,9 @@ local function in_scope(row, key, settings, context)
     end
     if recast_kind then return row.domain == 'recast' and row.kind == recast_kind end
     if row.domain == 'recast' then return false end
-    if key == 'self_buffs' then return row.scope == 'self' and row.kind ~= 'debuff' end
-    if key == 'self_debuffs' then return row.scope == 'self' and row.kind == 'debuff' end
+    -- Show my debuffs here too moves your debuffs from Self debuffs to Self buffs.
+    if key == 'self_buffs' then return row.scope == 'self' and (row.kind ~= 'debuff' or defaults.debuffs_with_buffs(settings)) end
+    if key == 'self_debuffs' then return row.scope == 'self' and row.kind == 'debuff' and not defaults.debuffs_with_buffs(settings) end
     -- Include me puts your own effects beside the members'.
     if key == 'party' then return row.scope == 'party' or row.scope == 'self' and settings.panels.party.include_self end
     if key == 'target' then return context.target and row.entity_id == context.target.id end
@@ -111,13 +112,21 @@ local function effect_filter_context(view, settings, compiled, into)
 end
 
 -- How filter_rows sorts, set for each sort so it makes no closure: the panel, its My order ranks while it sorts by them,
--- and whether each row is pinned while the panel pins any.
-local sorting, pinning, ranks, pins = nil, false, {}, {}
+-- whether each row is pinned while the panel pins any, and whether buffs and debuffs sort apart (Self buffs while it
+-- shows your debuffs).
+local sorting, pinning, ranks, pins, apart = nil, false, {}, {}, false
 local function sorts_before(a, b)
     local panel = sorting
     if pinning then
         local pa, pb = pins[a], pins[b]
         if pa ~= pb then return pa end
+    end
+    if apart then
+        local da, db = a.kind == 'debuff', b.kind == 'debuff'
+        if da ~= db then
+            if panel.debuffs_first then return da end
+            return db
+        end
     end
     if panel.group_by ~= 'none' then
         local ga = panel.group_by == 'target' and (a.entity_name or '') or (a.group or '')
@@ -192,6 +201,7 @@ function hud.filter_rows(view, panel, key, settings, filtering, into)
     if key == 'party' and panel.fold_casts then cast_folds.apply(result, into and fold_pool(into)) end
     -- With nothing pinned no row is, so pins are only looked up when the panel has some, once a row.
     sorting, pinning = panel, next(panel.pinned) ~= nil
+    apart = key == 'self_buffs' and defaults.debuffs_with_buffs(settings)
     if pinning then for _, row in ipairs(result) do pins[row] = selected(panel.pinned, row.effect) end end
     if panel.sort == 'fixed' then
         clear(ranks)
@@ -199,7 +209,7 @@ function hud.filter_rows(view, panel, key, settings, filtering, into)
     end
     table.sort(result, sorts_before)
     if pinning then clear(pins) end
-    sorting = nil
+    sorting, apart = nil, false
     return result
 end
 
@@ -434,17 +444,31 @@ local function inside(x, y, left, top, width, height)
 end
 
 -- Text in the look's font: a shadow a pixel down and right unless the bitmap font draws its own, the outline a pixel
--- each way when the look has one, then the text.
+-- each way when the look has one, then the text. All of them come from one walk of the text (fonts.paint_passes). Its
+-- tables sit in a block, as this file's main chunk is near LuaJIT's 200 locals.
+local draw_text
+do
 local OUTLINE = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }
-local function draw_text(list, x, y, value, color, size, shadow, style)
+local pass_x, pass_y, pass_ink = {}, {}, {}
+function draw_text(list, x, y, value, color, size, shadow, style)
     local imgui = require('imgui')
     local baked_shadow = fonts.is_bitmap(style.font) and not fonts.failed(style.font)
-    if shadow and not baked_shadow then fonts.paint(imgui, list, style, value, x + 1, y + 1, size, imgui.col32(200, 0, 0, 0)) end
+    local count = 0
+    if shadow and not baked_shadow then
+        count = 1
+        pass_x[1], pass_y[1], pass_ink[1] = 1, 1, imgui.col32(200, 0, 0, 0)
+    end
     if style.text_outline then
         local ink = theme.u32(style.outline_color)
-        for _, offset in ipairs(OUTLINE) do fonts.paint(imgui, list, style, value, x + offset[1], y + offset[2], size, ink) end
+        for _, offset in ipairs(OUTLINE) do
+            count = count + 1
+            pass_x[count], pass_y[count], pass_ink[count] = offset[1], offset[2], ink
+        end
     end
-    fonts.paint(imgui, list, style, value, x, y, size, theme.u32(color))
+    count = count + 1
+    pass_x[count], pass_y[count], pass_ink[count] = 0, 0, theme.u32(color)
+    fonts.paint_passes(imgui, list, style, value, x, y, size, count, pass_x, pass_y, pass_ink)
+end
 end
 
 -- Ashita draws a clip as a viewport of whole pixels and stretches the clip's own range over it, so a clip off
@@ -464,16 +488,18 @@ end
 -- What you can take off now lights up, as it does over heads: a glow behind its icon when the panel asks for one, and
 -- a bright border (core/dispel.lua decides). On the target and watched enemy panels that is a mob's buff
 -- (data/dispelable.lua), never its debuffs, and none while it has a Magic Shield (core/tracker.lua view). On the self
--- debuffs and party panels it is a debuff (data/cleansable.lua), and Erase reaches every row, as alliance members aren't
+-- debuffs and party panels, and Self buffs showing your debuffs, it is a debuff (data/cleansable.lua), and Erase reaches every row, as alliance members aren't
 -- party rows. The corners and the glow's color are refilled for each use.
 local DISPELABLE = dispel.buffs
 local light_min, light_max, glow = { 0, 0 }, { 0, 0 }, { 0, 0, 0, 0 }
--- True or false on the enemy panels, and the debuffs you can remove on the others.
+-- True or false on the enemy panels, and the debuffs you can remove on the others. Self buffs lights only while it
+-- shows your debuffs.
 local function lights(panel, key, settings, now)
     if not panel.dispel_light then return false end
     local sample = defaults.sampled(settings, key)
     if key == 'target' or key == 'watch' then return sample or dispel.ready(now) end
-    return (key == 'self_debuffs' or key == 'party') and (dispel.cleansable(now, sample))
+    if key == 'self_buffs' and not defaults.debuffs_with_buffs(settings) then return false end
+    return (key == 'self_buffs' or key == 'self_debuffs' or key == 'party') and (dispel.cleansable(now, sample))
 end
 local function lit(row, ready)
     if ready == true then
@@ -586,6 +612,16 @@ local function measure(style, text, size, run)
     return metrics.width(style.font, text, size * style.scale, style.font_size * style.scale)
 end
 
+-- measure as the width callbacks fields.lua and text_metrics.lua take, made once: set widths.style, and widths.entry
+-- for of_entry, just before the call that measures. Those calls measure before they return, so a call that lays text
+-- out makes no closure for it.
+local widths = {}
+function widths.of_run(text, size, run) return measure(widths.style, text, size, run) end
+function widths.of_entry(value)
+    local entry = widths.entry
+    return measure(widths.style, value, entry.size, entry)
+end
+
 minimum_width = function(panel, style, content_only)
     local scale, text, largest = style.scale, 0, 0
     if panel.mode == 'icons' then
@@ -644,7 +680,7 @@ local function icon_lines(entries, style, width, probe)
         else
             token = metrics.token(style.font, entry.size * style.scale) .. ':' .. tostring(entry.countdown_bold)
                 .. ':' .. tostring(entry.countdown_shadow) .. ':' .. tostring(entry.countdown_outline) .. ':compact'
-            width_of = function(value) return measure(style,value,entry.size,entry) end
+            widths.style, widths.entry, width_of = style, entry, widths.of_entry
         end
         local wrapped = metrics.lines(entry.text, width + fields.slack, width_of, token)
         for _, value in ipairs(wrapped) do
@@ -750,10 +786,9 @@ local function probe_set(panel, style)
         pair_height = tallest
         return tallest
     end
-    -- The widest and tallest a text of this shape gets, with the countdown padding.
-    function set.measure(shape)
-        local saved = shapes[shape]
-        if saved then return saved[1], saved[2] end
+    -- The widest and tallest a text of this shape gets, with the countdown padding. The work is apart from the check
+    -- for a kept shape in set.measure, so a call that finds one makes no closure and the JIT can record it.
+    local function measure_shape(shape)
         local places, widest, tallest = {}, 0, 0
         for character in shape:gmatch('.') do places[#places + 1] = character == '#' and digits or { character } end
         local function try(text)
@@ -819,9 +854,14 @@ local function probe_set(panel, style)
             for _, digit in ipairs(digits) do tallest = math.max(tallest, select(2, ink(fixed .. digit))) end
             if open > 1 then tallest = math.max(tallest, digit_pairs()) end
         end
-        saved = { widest + left_pad + right_pad, tallest + top_pad + bottom_pad }
+        local saved = { widest + left_pad + right_pad, tallest + top_pad + bottom_pad }
         shapes[shape] = saved
         return saved[1], saved[2]
+    end
+    function set.measure(shape)
+        local saved = shapes[shape]
+        if saved then return saved[1], saved[2] end
+        return measure_shape(shape)
     end
     function set.width(shape) return (set.measure(shape)) end
     local function entry(shape)
@@ -1007,7 +1047,9 @@ end
 
 local function text_lines(row, panel, style, now, width)
     if panel.mode == 'icons' then return icon_lines(hud.entries(row, panel, style, now), style, width) end
-    return fields.lines(bar_entries(row, panel, style, now), width, panel, function(t, size, run) return measure(style, t, size, run) end)
+    local entries = bar_entries(row, panel, style, now)
+    widths.style = style
+    return fields.lines(entries, width, panel, widths.of_run)
 end
 
 local function run_height(run, scale)
@@ -1483,14 +1525,21 @@ local function effect_emphasis(view,row,now,colors,style)
 end
 
 -- Where each run of a row's lines goes in the room bar_cell gives it: by line, its height and, for each piece, its place,
--- runs and their widths. Kept with the row's lines for that room.
-local function place_runs(kept_row, available, p, s)
+-- runs and their widths. Kept with the row's lines for that room. The work, which makes closures, is apart from the
+-- check for kept places, so a call that finds them makes none and the JIT can record it.
+local place_runs
+do
+local build_places
+function place_runs(kept_row, available, p, s)
     if kept_row.places and kept_row.place_room == available then return kept_row.places end
+    return build_places(kept_row, available, p, s)
+end
+function build_places(kept_row, available, p, s)
     local scale, places = s.scale, {}
-    local function width_of(t, size, run) return measure(s, t, size, run) end
     for index, line in ipairs(kept_row.lines) do
         local size, items = 0, {}
-        for _, item in ipairs(fields.positions(line, available, p.separator, width_of)) do
+        widths.style = s
+        for _, item in ipairs(fields.positions(line, available, p.separator, widths.of_run)) do
             local entry = item.entry
             size = math.max(size, entry_height(entry, scale))
             local runs, spans = entry.runs or { entry }, {}
@@ -1501,6 +1550,7 @@ local function place_runs(kept_row, available, p, s)
     end
     kept_row.places, kept_row.place_room = places, available
     return places
+end
 end
 
 -- Where bar row i sits and its text starts, or nil once a row no longer fits above the bottom edge. The cell is kept and

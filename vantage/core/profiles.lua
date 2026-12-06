@@ -115,11 +115,15 @@ end
 
 local function find_name(data, name)
     if (type(name) ~= 'string') then return nil; end
+    -- The name as given first, so a row whose name has spaces around it is the one the list hands back for it, even
+    -- beside a row with the same name without them.
+    if (data[name] ~= nil) then return name; end
     name = name:match('^%s*(.-)%s*$');
     if (data[name] ~= nil) then return name; end
     local found;
+    -- A name saved with spaces around it, by hand, is listed, so it's found by the name without them too.
     for key in pairs(data) do
-        if (type(key) == 'string' and key:lower() == name:lower()) then
+        if (type(key) == 'string' and key:match('^%s*(.-)%s*$'):lower() == name:lower()) then
             if (found) then return nil, 'Several profiles have this name. Give them distinct names in the saved file.'; end
             found = key;
         end

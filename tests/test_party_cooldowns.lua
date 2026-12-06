@@ -188,9 +188,19 @@ assert(berserk:find('less with merits', 1, true) and not tip:find('merits', 1, t
 local merited = {};
 for _, info in ipairs(cooldowns.list) do if info.merits then merited[#merited + 1] = info.id; end end
 table.sort(merited);
-assert(table.concat(merited, ',') == '31,32,44,48,63,74,75,76,83,85,92,133,136,153,154,157,158',
-    'Merits shorten Berserk, Warcry, Sneak Attack, Trick Attack, the seals, Convert, Sentinel, Rampart, Call Beast, Meditate, Random Deal, Activate, Martyr, Devotion, Fealty and Chivalry: '
+assert(table.concat(merited, ',') == '31,32,44,48,62,63,74,75,76,83,85,92,133,136,153,154,157,158',
+    'Merits shorten Berserk, Warcry, Sneak Attack, Trick Attack, the seals, Convert, Sentinel, Rampart, Call Beast, Third Eye, Meditate, Random Deal, Activate, Martyr, Devotion, Fealty and Chivalry: '
     .. table.concat(merited, ','));
+-- Third Eye: SAM's, 60 seconds (Phoenix sql/abilities.sql :82), counted for a /SAM too, as the job only groups it.
+do
+    local w = cooldowns.new();
+    local sub_sam = { valid = true, members = { { id = ally, job = 1, subjob = 12 } } };
+    w:refresh(300, s, snapshot.party, sub_sam);
+    w:observe({ kind = 'cooldown', entity_id = ally, ability = 62, entity_name = 'Ally' }, 301);
+    local listed = w:refresh(302, s, snapshot.party, sub_sam);
+    assert(#listed == 1 and listed[1].ability == 62 and listed[1].name == 'Third Eye' and listed[1].job == 12 and listed[1].deadline == 361,
+        'A WAR/SAM\'s Third Eye counts down its 60 seconds: ' .. #listed);
+end
 local sneak, trick = cooldowns.WATCHED[44], cooldowns.WATCHED[76];
 assert(sneak and sneak.name == 'Sneak Attack' and sneak.job == 6 and sneak.recast == 60 and trick and trick.name == 'Trick Attack'
     and trick.job == 6 and trick.recast == 60, 'Sneak Attack and Trick Attack are THF\'s, 60 seconds each.');

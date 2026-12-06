@@ -58,6 +58,12 @@ local function paint(imgui, list, look, value, x, y, size, ink)
         list:AddText(imgui.GetFont(), size, point, ink, value)
     end
 end
+-- The same text drawn count times, each at its offset in its ink, in that order. The bitmap font walks the text once
+-- for all of them (client_fonts.draw_passes); ImGui's font draws each as fonts.paint does.
+function fonts.paint_passes(imgui, list, look, value, x, y, size, count, dxs, dys, inks)
+    if client_fonts.draw_passes(list, look.font, value, x, y, size, count, dxs, dys, inks) then return end
+    for pass = 1, count do fonts.paint(imgui, list, look, value, x + dxs[pass], y + dys[pass], size, inks[pass]) end
+end
 function fonts.paint(imgui, list, look, value, x, y, size, ink, outline)
     if outline then
         local edge = bit.lshift(bit.rshift(ink, 24), 24)

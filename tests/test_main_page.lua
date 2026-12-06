@@ -323,7 +323,7 @@ MOCK.content_width = nil;
 -- effect, a line under it says why, from the settings first and then from the game side (core/game_buffs.lua).
 fresh();
 local REPLACE = 'Replace the game\'s buff icons##main_replace_buffs';
-local NEEDS = 'This needs Self buffs and Self debuffs on. Until then the game draws its own buff icons.';
+local NEEDS = 'This needs Self buffs and Self debuffs on, or Self buffs with Show my debuffs here too. Until then the game draws its own buff icons.';
 local SAMPLES = 'While samples show, the game draws its own buff icons.';
 local CLIENT = 'This game client\'s menu mover is missing, so the game\'s buff icons stay as they are.';
 local said;

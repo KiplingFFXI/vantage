@@ -19,10 +19,11 @@ local TARGET, SUBTARGET, CLAIMED, WATCHED, DEBUFFED, PARTY, PET, ALLIANCE, OTHER
 local LEVELS = { self = PARTY, party = PARTY, pet = PET, alliance = ALLIANCE, other = OTHER, other_pet = OTHER };
 -- Units looked at each frame, from the list rebuilt ten times a second.
 local CANDIDATES = 24;
--- Era towns: Phoenix data/zones/*/zone.yaml typed city, without the zones of later expansions. Only the target, the
--- subtarget and the party get blocks in them. Sealion's Den is typed city too, but its CoP fights need every block, so
--- it isn't here.
-local CITIES = { [26] = true, [48] = true, [50] = true, [199] = true, [214] = true, [219] = true };
+-- Era towns: Phoenix data/zones/*/zone.yaml typed city, without the zones of later expansions. Chocobo Circuit (70)
+-- opened in the August 28, 2007 version update, with gates in the nations' towns, Port Jeuno and Aht Urhgan Whitegate.
+-- The Colosseum (71) is typed city too, but nothing leads there on Phoenix. Only the target, the subtarget and the party
+-- get blocks in them. Sealion's Den is typed city too, but its CoP fights need every block, so it isn't here.
+local CITIES = { [26] = true, [48] = true, [50] = true, [70] = true, [199] = true, [214] = true, [219] = true };
 for zone = 230, 252 do CITIES[zone] = true; end
 -- How big a player is on the mob hitbox scale, by race. Phoenix gives players a hitbox of 0.3, 0.4 or 0.8
 -- that can't be compared with a mob's, and mob families of these races don't agree on their order (Ark Angels: Galka

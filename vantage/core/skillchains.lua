@@ -234,7 +234,7 @@ function chains.new()
     return self;
 end
 
--- states: each mob's chain by id. learned: each party member's weapon skills seen this session, by id. readying: what
+-- states: each mob's chain by id. learned: each party or alliance member's weapon skills seen this session, by id. readying: what
 -- each unit is readying. log: the newest entries first. stats: this session's counts.
 function methods:clear()
     self.states, self.state_count = {}, 0;
@@ -269,9 +269,16 @@ local function reason_of(state, properties, now)
 end
 chains.reason_of = reason_of;
 
+-- Only a party or alliance member's skills are kept, as only party members' are read: in a busy area every player
+-- passing by would be kept until a reload.
 local function learn(self, observation, snapshot)
     local actor = observation.actor;
     if observation.source ~= 'weaponskill' or actor == snapshot.id or actor >= 0x1000000 then return; end
+    local member;
+    for _, row in ipairs(snapshot.party or {}) do
+        if row.id == actor then member = row; break; end
+    end
+    if not member then return; end
     local seen = self.learned[actor];
     if not seen then
         seen = {};
@@ -323,12 +330,8 @@ function methods:observe(observation, now, snapshot, alerts)
     -- For the log's icon: a pet's move as its blood pact's id, which the packet may give as its monster skill.
     local icon_source, icon_id = observation.source or 'weaponskill', observation.id;
     if icon_source == 'pet' then icon_id = chains.pet_ability(observation.id); end
-    if not observation.landed then
-        if state then
-            add_log(self, { at = now, kind = 'missed', actor = observation.actor_name, skill = name, target = state.name });
-        end
-        return;
-    end
+    -- A skill that missed changes nothing, and the log has no line for it.
+    if not observation.landed then return; end
     if observation.chain then
         local made = observation.chain;
         local predicted = state and props and combine(held(state), props);
@@ -461,6 +464,21 @@ local function by_result(a, b)
     if a.level ~= b.level then return a.level > b.level; end
     return a.name < b.name;
 end
+-- The chain list's order, the newest first, and the burst spells': damage spells first, then by element, the longest
+-- cast first. Made once, as a function that makes a closure can't have its calls recorded by the JIT.
+local function newest_first(a, b) return a.open_at > b.open_at; end
+-- Row index of one of the view's lists, from that list's pool: each row is a table kept from refresh to refresh and
+-- filled again, so a refresh makes none once the lists have been as long.
+local function row_of(pool, index)
+    local row = pool[index];
+    if not row then row = {}; pool[index] = row; end
+    return row;
+end
+local function burst_order(a, b)
+    if a.kind == 'damage' ~= (b.kind == 'damage') then return a.kind == 'damage'; end
+    if a.element ~= b.element then return a.element < b.element; end
+    return a.cast > b.cast;
+end
 
 -- What the chain on one mob looks like now, for the displays.
 local function shape(self, state, now, out)
@@ -512,6 +530,8 @@ function methods:refresh(now, settings, snapshot)
     if state then view.chain_shape = view.chain; end
     local chain = view.chain;
     -- Your continuations, and the party's from what each was seen to use.
+    local pools = self.pools or { yours = {}, party = {}, incoming = {}, on_players = {}, list = {} };
+    self.pools = pools;
     view.yours, view.party, view.incoming, view.on_players = view.yours or {}, view.party or {}, view.incoming or {}, view.on_players or {};
     for index = #view.yours, 1, -1 do view.yours[index] = nil; end
     for index = #view.party, 1, -1 do view.party[index] = nil; end
@@ -524,7 +544,7 @@ function methods:refresh(now, settings, snapshot)
             for _, entry in ipairs(own_skills(self, now, snapshot)) do
                 if entry.source ~= 'blue' or affinity then
                     entry.name = chains.skill_name(entry.source, entry.id);
-                    local row = continuation(state, entry, now, {});
+                    local row = continuation(state, entry, now, row_of(pools.yours, #view.yours + 1));
                     if row then
                         -- A blood pact waits on Blood Pact: Rage's recast, a weapon skill on 1000 TP.
                         if entry.source == 'pet' then row.ready = recast_done(entry.timer);
@@ -545,8 +565,10 @@ function methods:refresh(now, settings, snapshot)
                         local row = DATA.weaponskills[id];
                         local result = row and combine(held(state), row.properties);
                         if result then
-                            view.party[#view.party + 1] = { who = member.name or 'Member', id = id, name = chains.skill_name('weaponskill', id),
-                                result = result, level = level(result), tp = member_points, ready = member_points == nil or member_points >= 1000 };
+                            local at = row_of(pools.party, #view.party + 1);
+                            at.who, at.id, at.name, at.result, at.level = member.name or 'Member', id, chains.skill_name('weaponskill', id), result, level(result);
+                            at.tp, at.ready = member_points, member_points == nil or member_points >= 1000;
+                            view.party[#view.party + 1] = at;
                         end
                     end
                 end
@@ -572,8 +594,10 @@ function methods:refresh(now, settings, snapshot)
                 if props then
                     local made, why = chains.predict(state, props, now);
                     local breaks = not made or why == 'early';
-                    view.incoming[#view.incoming + 1] = { who = entry.actor_name or 'Someone', name = chains.skill_name(source, entry.id),
-                        result = not breaks and made or nil, breaks = breaks, why = breaks and (why == 'early' and 'too early' or REASONS[why]) or nil };
+                    local at = row_of(pools.incoming, #view.incoming + 1);
+                    at.who, at.name, at.result = entry.actor_name or 'Someone', chains.skill_name(source, entry.id), not breaks and made or nil;
+                    at.breaks, at.why = breaks, breaks and (why == 'early' and 'too early' or REASONS[why]) or nil;
+                    view.incoming[#view.incoming + 1] = at;
                 end
             end
         end
@@ -596,7 +620,7 @@ function methods:refresh(now, settings, snapshot)
             if id < 0x1000000 then
                 local mine = id == snapshot.id;
                 for _, member in ipairs(snapshot.party or {}) do if member.id == id then mine = true; break; end end
-                if mine then view.on_players[#view.on_players + 1] = shape(self, other, now, {}); end
+                if mine then view.on_players[#view.on_players + 1] = shape(self, other, now, row_of(pools.on_players, #view.on_players + 1)); end
             end
         end
     end
@@ -605,43 +629,55 @@ function methods:refresh(now, settings, snapshot)
     for index = #view.list, 1, -1 do view.list[index] = nil; end
     if settings.chain_list and settings.chain_list.enabled then
         for id, other in pairs(self.states) do
-            if id >= 0x1000000 then view.list[#view.list + 1] = shape(self, other, now, {}); end
+            if id >= 0x1000000 then view.list[#view.list + 1] = shape(self, other, now, row_of(pools.list, #view.list + 1)); end
         end
-        table.sort(view.list, function(a, b) return a.open_at > b.open_at; end);
+        table.sort(view.list, newest_first);
     end
-    -- The burst window on the chain you follow, and the spells you can burst with.
-    view.spells = view.spells or {};
-    for index = #view.spells, 1, -1 do view.spells[index] = nil; end
+    -- The burst window on the chain you follow, and the spells you can burst with. Up to 118 spells are asked about, so
+    -- the list is made once for each step of the chain, your job and whether Burst Affinity or Azure Lore is on you. Only
+    -- whether each fits the time left changes in between.
+    local spells = view.spells or {};
+    view.spells = spells;
     if chain and chain.burst and settings.burst and settings.burst.enabled and settings.burst.show_spells then
-        local player = call(memory(), 'GetPlayer');
-        local blue = own_effect(snapshot, BURST_AFFINITY) or own_effect(snapshot, AZURE_LORE);
-        local elements = TYPES[chain.chain] and TYPES[chain.chain].elements or {};
-        local on = {};
-        for _, element in ipairs(elements) do on[element] = true; end
-        if player then
-            for id, info in pairs(DATA.bursts) do
-                if on[info.element] and (info.kind ~= 'blue' or blue) and call(player, 'HasSpell', id) == true then
-                    view.spells[#view.spells + 1] = { id = id, name = chains.skill_name('spell', id), element = info.element, cast = info.cast,
-                        fits = info.cast <= chain.burst, kind = info.kind };
+        local blue = (own_effect(snapshot, BURST_AFFINITY) or own_effect(snapshot, AZURE_LORE)) and true or false;
+        local made = self.burst_spells;
+        if not made or made.target ~= chain.target or made.open_at ~= chain.open_at or made.chain ~= chain.chain
+            or made.blue ~= blue or made.job ~= snapshot.job then
+            for index = #spells, 1, -1 do spells[index] = nil; end
+            local player = call(memory(), 'GetPlayer');
+            local elements = TYPES[chain.chain] and TYPES[chain.chain].elements or {};
+            local on = {};
+            for _, element in ipairs(elements) do on[element] = true; end
+            if player then
+                for id, info in pairs(DATA.bursts) do
+                    if on[info.element] and (info.kind ~= 'blue' or blue) and call(player, 'HasSpell', id) == true then
+                        spells[#spells + 1] = { id = id, name = chains.skill_name('spell', id), element = info.element, cast = info.cast,
+                            kind = info.kind };
+                    end
                 end
+                table.sort(spells, burst_order);
+                -- Kept only once the game's spells could be read, so a list made before then is made again.
+                made = made or {};
+                made.target, made.open_at, made.chain, made.blue, made.job = chain.target, chain.open_at, chain.chain, blue, snapshot.job;
+                self.burst_spells = made;
             end
         end
-        table.sort(view.spells, function(a, b)
-            if a.kind == 'damage' ~= (b.kind == 'damage') then return a.kind == 'damage'; end
-            if a.element ~= b.element then return a.element < b.element; end
-            return a.cast > b.cast;
-        end);
+        for _, spell in ipairs(spells) do spell.fits = spell.cast <= chain.burst; end
+    else
+        for index = #spells, 1, -1 do spells[index] = nil; end
+        self.burst_spells = nil;
     end
     view.log, view.stats, view.mismatch = self.log, self.stats, self.mismatch;
-    -- The window alerts, once each for each step of the chain followed.
+    -- The window alerts, once each for each step of the chain followed: the mob it is on and when its window opens.
     if chain and self.announce and config.enabled then
-        local key = tostring(chain.target) .. '/' .. tostring(chain.open_at);
-        if config.alert_window and not chain.over and not chain.wait and chain.go and self.told_open ~= key then
-            self.told_open = key;
+        local told_open = self.told_open_target == chain.target and self.told_open_at == chain.open_at;
+        local told_closing = self.told_closing_target == chain.target and self.told_closing_at == chain.open_at;
+        if config.alert_window and not chain.over and not chain.wait and chain.go and not told_open then
+            self.told_open_target, self.told_open_at = chain.target, chain.open_at;
             self.announce('chain_open', 'Skillchain window open on ' .. (chain.name or 'the mob') .. '.', now);
         end
-        if config.alert_closing and not chain.over and chain.go and chain.go <= 2 and not chain.wait and self.told_closing ~= key then
-            self.told_closing = key;
+        if config.alert_closing and not chain.over and chain.go and chain.go <= 2 and not chain.wait and not told_closing then
+            self.told_closing_target, self.told_closing_at = chain.target, chain.open_at;
             self.announce('chain_closing', 'Skillchain window closing on ' .. (chain.name or 'the mob') .. '.', now);
         end
     end

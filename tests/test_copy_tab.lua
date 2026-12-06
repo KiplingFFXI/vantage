@@ -44,11 +44,12 @@ h.draw('Undo');
 h.draw();
 assert(not h.s.panels.self_debuffs.gradient and h.s.panels.self_debuffs.label_position ~= 'after' and #h.app.state.history == 0, 'Undo takes it back.');
 
--- A key only some panels have stays out: the light of what you can take off is on Target timers, not Self buffs.
+-- Every timer panel has the light of what you can take off, Self buffs for when it shows your debuffs, so a copy
+-- carries it.
 h.fresh(function(s) s.panels.target.dispel_glow = false; end);
 h.on('target', 'look');
 h.pick(COPY, 'Self buffs##frame_copy_self_buffs');
-assert(h.s.panels.self_buffs.dispel_glow == nil, 'Self buffs takes no light it has no row for.');
+assert(h.s.panels.self_buffs.dispel_glow == false, 'Self buffs takes the light\'s glow.');
 
 -- Filters, to every other panel at once.
 h.fresh(function(s) s.panels.target.include, s.panels.target.mine_only = { 33 }, true; end);

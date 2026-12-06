@@ -240,6 +240,15 @@ available = false
 assert(not skin.menu(gui, look, 'popup') and #fallbacks == 1 and clip_depth == 0,
     'If assets disappear after suppression, a bounded fallback restores the body.')
 assert(fallbacks[1][3] == theme.u32(theme.window_paint(look, 'dropdowns')))
+-- That fallback failing too leaves the window as it is, with nothing thrown inside its Begin.
+available = true
+assert(skin.prepare_menu(gui, look))
+available = false
+local filled = draw.AddRectFilled
+draw.AddRectFilled = function() error('Injected fallback failure') end
+local quiet, result = pcall(skin.menu, gui, look, 'popup')
+assert(quiet and result == false and clip_depth == 0, 'A fallback that fails throws nothing: ' .. tostring(result))
+draw.AddRectFilled = filled
 available = true
 assert(skin.prepare_menu(gui, look))
 local minimum = draw.GetClipRectMin

@@ -146,7 +146,7 @@ function frame.number(text, key, low, high, help, options)
     local made = row('number', text, help, options);
     made.key, made.low, made.high = key, low, high;
     made.format = made.format or made.whole == false and '%.2f' or '%.0f';
-    made.tip = (help or '') .. ' Ctrl-click the slider to type a value.';
+    made.tip = (help and help ~= '' and help .. ' ' or '') .. 'Ctrl-click the slider to type a value.';
     return made;
 end;
 
@@ -1020,13 +1020,18 @@ local page_ids = { Recasts = 'recasts', ['Party & alliance'] = 'party_ui', Filte
 -- Whether a display shows a tab now, and the row entry on it if one is given. ctx is filled for the display to ask, and
 -- put back after, as a link or Back can open a place while a page is drawing. Before anything has filled it, they show.
 local kept = {};
+local function shown_here(display, key, entry)
+    fill(display, ctx.s, ctx.view, ctx.callbacks, ctx.c);
+    return tab_here(display, key) and (entry == nil or visible(entry));
+end;
+-- After an error too, so the page drawing goes on with its own ctx, and then the error goes on up.
 local function shown_now(display, key, entry)
     if ctx.s == nil then return true; end;
     for name, value in pairs(ctx) do kept[name] = value; end;
-    fill(display, ctx.s, ctx.view, ctx.callbacks, ctx.c);
-    local shown = tab_here(display, key) and (entry == nil or visible(entry));
+    local ok, shown = pcall(shown_here, display, key, entry);
     for name in pairs(ctx) do ctx[name] = nil; end;
     for name, value in pairs(kept) do ctx[name], kept[name] = value, nil; end;
+    if not ok then error(shown, 0); end;
     return shown and true or false;
 end;
 
@@ -1256,6 +1261,8 @@ function frame.place_rows(fixed, fills, prefix)
         tag = tag, find = named('Gap'), alias = 'Attachment gap', only = beside, shown_by = named('Moves with'), of = anchor });
     rows[#rows + 1] = frame.number('Along the side', 'offset', -2000, 2000, 'Pixels along the side, from where it lines up.', {
         tag = tag, find = named('Along the side'), alias = 'Move along the side', only = beside, shown_by = named('Moves with'), of = anchor });
+    rows[#rows + 1] = frame.tick('Stay put while it\'s gone', 'stay', 'While the display it follows isn\'t on the screen, as when it has nothing to show, this one stays beside where that display last was in place of going to Across and Down, and moving it in Arrange on screen moves it there. After a reload, a character switch, a profile load, an import, Quick setup for a role, or a reset of everything or of the displays, it waits at Across and Down until that display shows once.', {
+        tag = tag, find = named('Stay put while it\'s gone'), alias = 'Hold keep spot place empty hidden jump', only = to('element'), shown_by = named('Moves with'), of = anchor });
     rows[#rows + 1] = frame.note('It follows even while locked.', { only = follows });
     rows[#rows + 1] = frame.note('What it follows isn\'t on the screen now, so it is at Across and Down until that\'s back.', {
         only = function()

@@ -837,7 +837,7 @@ local limits = { min_width = 560, min_height = 400, max_width = 2400, max_height
 local bounded, kept_bounds, kept_geometry, open = {}, {}, {}, { true }
 local window_pos, window_size, smallest, largest = { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }
 local layout_pos, layout_size, cursor_pos = { 0, 0 }, { 0, 0 }, { 0, 0 }
-local results_size, content_size, page_size = { 0, 0 }, { 0, 0 }, { 0, 0 }
+local results_size, results_gap, content_size, page_size = { 0, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 }
 local function fill(rect, x, y, width, height)
     rect.x, rect.y, rect.width, rect.height = x, y, width, height
     return rect
@@ -906,10 +906,25 @@ local function draw_top_bar()
             imgui.TextUnformatted(memo.count)
         end
         if #found == 0 then imgui.TextUnformatted('No matching settings. Try one word, such as alert or font.') end
-        results_size[2] = math.min(8, #found) * imgui.GetTextLineHeightWithSpacing() + 6
+        local step = imgui.GetTextLineHeightWithSpacing()
+        results_size[2] = math.min(8, #found) * step + 6
         if imgui.BeginChild('##search_results', results_size, 0) then
-            for _, result in ipairs(found) do
+            -- Only the rows in view are drawn, a row either side to spare, and the room of the rest is kept so the list
+            -- scrolls the same. A search that finds hundreds of settings draws 11 a frame. A list cut short while
+            -- scrolled down draws its last rows, as ImGui only pulls the scroll back up over the frames after.
+            local first = math.max(1, math.min(math.floor(imgui.GetScrollY() / step), #found - 10))
+            local last = math.min(#found, first + 10)
+            if first > 1 then
+                results_gap[2] = (first - 2) * step + imgui.GetTextLineHeight()
+                imgui.Dummy(results_gap)
+            end
+            for index = first, last do
+                local result = found[index]
                 if imgui.Selectable(result.label .. '  /  ' .. (result.where or page_labels[result.tab] or result.tab)) then window.open_result(result) end
+            end
+            if last < #found then
+                results_gap[2] = (#found - last - 1) * step + imgui.GetTextLineHeight()
+                imgui.Dummy(results_gap)
             end
         end
         imgui.EndChild()

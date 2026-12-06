@@ -37,9 +37,9 @@ for _, tick in ipairs(require('ui.overhead_defaults').always) do
     for _, id in ipairs(tick.ids) do always[id] = tick.key; end
 end
 
-local function effect_order(options, revision)
-    local saved = selection_orders:get(revision);
-    if saved then return saved; end;
+-- The order is made apart from the check for a kept one, so a call that finds it makes no closure and the JIT can record
+-- it.
+local function make_order(options, revision)
     local pinned, sort = require('core.store').copy(options.pinned or {}), options.sort or 'longest';
     -- My order: each listed effect's place on it. The rest follow, by name.
     local ranks = {};
@@ -64,6 +64,11 @@ local function effect_order(options, revision)
         return tostring(a.key or '') < tostring(b.key or '');
     end;
     return selection_orders:put(revision, less);
+end;
+local function effect_order(options, revision)
+    local saved = selection_orders:get(revision);
+    if saved then return saved; end;
+    return make_order(options, revision);
 end;
 
 -- The third result is the order of every effect the selection kept, before the limit, as places in the subject's

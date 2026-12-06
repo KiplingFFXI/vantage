@@ -66,6 +66,10 @@ end;
 assert(font('WHM')==20 and font('WHM Merits')==21 and font('PLD')==22 and font('PLD Tank')==23
     and font('Main')==nil and font('Main Tank')==nil and font('Tank')==nil and font('Merits')==nil,
     'No profile was saved, replaced, renamed or deleted.');
+-- Rename with one name says its usage line too, not the rules for a name.
+MOCK.printed={};command('/vg profile rename "PLD Tank"');
+assert(#MOCK.printed==1 and MOCK.printed[1]=='[Vantage] Usage: /vg profile rename "Old" "New"' and font('PLD Tank')==23,
+    'Rename with one name says its usage line: '..table.concat(MOCK.printed,' | '));
 
 -- With the names in quotes, each acts on the whole name and leaves the profile its first word names.
 command('/vg profile load "WHM Merits"');

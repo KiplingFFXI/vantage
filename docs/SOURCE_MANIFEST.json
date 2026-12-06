@@ -11,6 +11,10 @@
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "d076a644e45dcee4164f7704d0b6c6217a8dac5c0b8dfde62c64a6ed0bf56d43"
     },
+    "data/enums/zone.yaml": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "7d0771aeb78514294ab1d4a393436413ca8d9241e41f289a16fa8e3c4bf28688"
+    },
     "data/merits.yaml": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "fca109d2b1f3c6841a613305f7bcff141b0e5c98cce803d60c5ca836d8265fd3"
@@ -39,9 +43,17 @@
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "2febf067fc1c159107ab732a8e55951db526b83b9f819efa03636c261ddab062"
     },
+    "modules/era/lua/data/scavenge_data.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "6b1b79ae2a182bd1ee5d5c6e093039b190e87fab0a41002a1f207b3b2b88f3c4"
+    },
     "modules/era/lua/globals/job_utils/corsair.lua": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "70c5b84a16189eafe9df291405aa302f3612b08fa157ba0706dcb5e7491a13d8"
+    },
+    "modules/era/lua/globals/job_utils/ranger.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "a229e61c5c1b1c7c8a2fd2cc9bbe34fe0a51b1eac863d199432d9abbe20b4754"
     },
     "modules/era/sql/abyssea/abyssea_synth_recipes.sql": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
@@ -2162,6 +2174,10 @@
     "scripts/globals/job_utils/corsair.lua": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
       "sha256": "5f9e922314d2fc9b4423daffce013d4bb24b0ccf91cf94b4f86724480ebf4841"
+    },
+    "scripts/globals/job_utils/ranger.lua": {
+      "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",
+      "sha256": "18a20e1d40a2858b11a265dffadb78e8a81332e74852e05e9aa755a67bc73ab6"
     },
     "scripts/globals/spells/enfeebling_song.lua": {
       "revision": "978502097031e587dbc618392cc8b868e3cbe3ab",

@@ -306,6 +306,9 @@ local functions = {
     GetFontSize = function () return MOCK.font_stack[#MOCK.font_stack] or 18; end,
     -- A text row and ImGui's 4 pixels under it, as a Selectable list steps.
     GetTextLineHeightWithSpacing = function () return (MOCK.font_stack[#MOCK.font_stack] or 18) + 4; end,
+    GetTextLineHeight = function () return MOCK.font_stack[#MOCK.font_stack] or 18; end,
+    -- How far the window is scrolled down, 0 unless a fixture sets MOCK.scroll_y (MOCK.scroll_to_row).
+    GetScrollY = function () return MOCK.scroll_y or 0; end,
     -- ImGui's frame count, one more each MOCK.frame.
     GetFrameCount = function () return MOCK.frame_count or 0; end,
     CalcTextSize = function (text) return #tostring(text) * 8, 18; end,
@@ -328,6 +331,20 @@ local functions = {
     -- Ashita's col32 (libs/imgui.lua) packs with bit.bor, so a color with alpha 128 or more is negative.
     col32 = function (a, r, g, b) return bit.bor(bit.lshift(a, 24), bit.lshift(b, 16), bit.lshift(g, 8), r); end,
 };
+-- Scrolls the settings search's results so row is in view, as a player scrolls to it. The window's rows step 21 px: its
+-- 17 px text and the 4 px the mock puts under each. Set MOCK.scroll_y to nil to go back to the top.
+function MOCK.scroll_to_row(row) MOCK.scroll_y = math.max(0, row - 5) * 21; end
+-- The row of a search result drawn as line: its label, then the display and tab it's on. A page's own result holds no
+-- place, as the window names the page, so one with the label is taken when no display's is.
+function MOCK.result_row(results, line)
+    local page;
+    for row, result in ipairs(results) do
+        local start = result.label .. '  /  ';
+        if result.where and line == start .. result.where then return row; end
+        if not result.where and not page and line:sub(1, #start) == start then page = row; end
+    end
+    return page;
+end
 local imgui = setmetatable({}, { __index = function (_, name)
     return function (...)
         local call = { name, ... };

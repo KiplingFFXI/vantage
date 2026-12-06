@@ -238,7 +238,9 @@ function skin.menu(imgui, look, kind, fixed)
     local ok, painted = pcall(paint_menu, imgui, look, kind, false, fixed)
     if not ok or not painted then
         if prepared and prepared.look == look and prepared.suppressed then
-            paint_menu(imgui, look, kind, true, fixed)
+            -- Its own backdrop was taken off, so the plain one is painted. That failing too leaves the window as it is,
+            -- as this runs inside its Begin.
+            pcall(paint_menu, imgui, look, kind, true, fixed)
         elseif not ok then
             error(painted)
         end

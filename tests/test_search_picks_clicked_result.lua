@@ -92,7 +92,9 @@ local function follow(typed, click, control, tab, context)
     draw(s);
     query = typed;
     draw(s); draw(s);
+    MOCK.scroll_to_row(assert(MOCK.result_row(window.search(typed), click), 'Fixture: ' .. when .. ' is listed.'));
     local clicked = draw(s, click);
+    MOCK.scroll_y = nil;
     local after = draw(s);
     assert(s.window.tab == tab, 'Fixture: ' .. when .. ' opens its page: ' .. tostring(s.window.tab));
     if context then assert(panels.context() == context, 'Fixture: ' .. when .. ' opens its display and tab: ' .. panels.context()); end;
@@ -148,11 +150,13 @@ do
         for label in pairs(index[page]) do labels[#labels + 1] = label; end;
         table.sort(labels);
         for _, label in ipairs(labels) do
-            for _, result in ipairs(window.search(label)) do
+            for row, result in ipairs(window.search(label)) do
                 if result.tab == page and result.label == label and not result.topic then
                     s.window.tab, query, typed = 'Home', label, label;
                     draw(s);
+                    MOCK.scroll_to_row(row);
                     draw(s, label .. '  /  ' .. pages[page]);
+                    MOCK.scroll_y = nil;
                     names = {};
                     local shown = tonumber(tostring(match_line(draw(s))):match('^(%d+) of'));
                     if names[shown] ~= label then wrong_pick[#wrong_pick + 1] = page .. ' / ' .. label .. ' picked ' .. tostring(names[shown]); end;

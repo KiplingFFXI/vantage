@@ -126,6 +126,7 @@ function customization.reset(settings, section)
         settings.panels.watch.list_debuffed = false;
         local party = settings.panels.party;
         party.abilities_only, party.include_self, party.fold_casts = false, false, false;
+        settings.panels.self_buffs.with_debuffs, settings.panels.self_buffs.debuffs_first = false, false;
     elseif section == 'party_ui' then
         settings.party_ui = fresh.party_ui;
     elseif section == 'overhead' then

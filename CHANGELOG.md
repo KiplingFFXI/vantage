@@ -1,5 +1,54 @@
 # Changelog
 
+## 1.8.0
+
+This update adds casting range, a hit count, your ammo's name and Scavenge to the Ranged display, lets Self buffs show your debuffs too, and lets a display stay put while the one it follows is gone.
+
+### Ranged
+
+- **Show the distance without a ranged weapon** measures any target, a monster, a player or an NPC, with no ranged weapon needed. With nothing to shoot, the display shows the distance with no bar. It starts off.
+- **Show if I am in casting range** adds **In range**, or how many yalms out you are, for a 20 yalm spell like Cure or Raise. It counts your size and your target's, the way the server does, but it doesn't know about walls, and ninjutsu and some blue magic reach less. With **Compact**, it says **In casting range** or **Out of casting range**. It starts off.
+- **Count my hits on this target** adds how many of your shots at your target landed, like **14 of 16 (88%)**. It stays after the monster dies, and starts over when you shoot at another monster, when that one comes back and when you zone. It starts off.
+- **Name my ammo**, under **Show my ammo**, puts the ammo's name before the count, like **Iron Arrow x87**. It starts off.
+- Four Scavenge ticks say when you have moved far enough to Scavenge again, your chance, what the zone gives and when your inventory is full. They show while Scavenge is yours, as a Ranger from level 10 or with a Ranger support job at 10, even with no ranged weapon or target. They start off.
+- **Hide while I have no monster targeted** is now **Hide while I have no target**, as the display can measure any target.
+- With no target, the **Sweet spot** line goes by the bow you hold. Before, it could keep the sweet spot of another bow of the same kind.
+
+### Self buffs and debuffs
+
+- **Show my debuffs here too**, on the **Show** tab of Self buffs, puts your debuffs on that panel after your buffs, so they move along as your buffs come and go and nothing covers them. **Debuffs first** puts them before your buffs. While it's on, Self debuffs shows nothing and its **Show** tab says why. Both start off.
+- With it on, Self buffs can light up the debuffs you can remove, with a switch of its own, and **Replace the game's buff icons** needs only Self buffs.
+
+### Moving displays
+
+- **Stay put while it's gone**, under **Moves with** while a display follows another display, keeps it beside where that display last was while that one isn't on the screen. Before, it went to its own **Across** and **Down**. It starts off.
+
+### Party cooldowns
+
+- Party cooldowns watch Third Eye, from a Samurai main or support job, with its 1 minute recast less any merits.
+
+### Fixes
+
+- Utsusemi on a monster or an alliance member counts down its 15 minutes from the cast. Before, its icon went after 3 minutes when no hit took a shadow.
+- Chocobo Circuit counts as a town for **Only your target and party in towns**.
+- A missed weapon skill no longer takes up a line of the Skillchain log.
+- `/vg set style.font` and `/vg set style` take a font by the same names as `/vg font`, and refuse a name no font has.
+- `/vg profile rename` with only one name shows how to use it.
+- If the game's + menu is already off screen when Vantage starts, as after Vantage stopped without putting it back, turning off **Replace the game's buff icons** says to restart the game to get the game's icons back.
+- A slider with no help of its own no longer starts its tip with a space.
+- Settings changed by hand: the watch list keeps its first 64, as `/vg watch` does, and a profile name with spaces around it loads and deletes by its own name. A file nested deeper than any save goes is refused and kept, and the save line says why.
+- An error while drawing the window art or a panel's page no longer leaves the drawing half done.
+- Past the 64 item pictures Vantage keeps, one it lets go of is freed after the frame is drawn, not while it may still be on screen.
+
+### Speed
+
+- The party list, Party cooldowns, overhead icons and outlined text draw faster, and **Find a setting** draws only the results in view.
+- The skillchain displays use less memory each frame while a chain runs, check burst spells only when the chain or your target changes, and keep only your party's and alliance's weapon skills, not those of every player who passes by.
+
+### Exports
+
+- An export made with 1.8.0 of a display, a layout or a whole profile can't be read by 1.7.0 or older, as each holds **Stay put while it's gone** or another new setting. It asks you to update Vantage. Party list, Overhead icons, Hide list and alert rule exports still can be read.
+
 ## 1.7.0
 
 This update adds the Ranged display, which shows how far you are from your ranged sweet spot, draws the game-style window art in the game's own darker shade and makes the sections of this window easier to tell apart.

@@ -86,7 +86,9 @@ local function follow(s, typed, result)
     s.window.tab, s.window.sections = 'Home', {};
     looking_for, query = nil, typed;
     draw(s);
+    MOCK.scroll_to_row(assert(MOCK.result_row(window.search(typed), result.label .. '  /  ' .. result.where), when .. ' is listed.'));
     draw(s, result.label .. '  /  ' .. result.where);
+    MOCK.scroll_y = nil;
     looking_for = typed;
     draw(s);
     assert(s.window.tab == 'Display', when .. ' opens the panel.');

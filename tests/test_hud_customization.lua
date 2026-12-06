@@ -104,13 +104,23 @@ p.gradient,p.warning_mark,p.fill_direction,p.bar_style=true,true,'left','rail'
 p.colors.fill_start,p.colors.fill_end={1,0,0,1},{0,1,0,1}
 style.text_outline=true
 p.countdown_outline=true
+-- Each outlined text is drawn by one call that has its outline and the text, so the bitmap font walks it once.
+local fonts=require('ui.fonts')
+local paint_passes,calls,outlined=fonts.paint_passes,0,0
+fonts.paint_passes=function(imgui_,list,look,value,x,y,size,count,...)
+    calls=calls+1
+    if count>=5 then outlined=outlined+1 end
+    return paint_passes(imgui_,list,look,value,x,y,size,count,...)
+end
 MOCK.imgui_calls={}; hud.draw(view,settings,100,{})
+fonts.paint_passes=paint_passes
 local gradients,texts=0,0
 for _, call in ipairs(MOCK.imgui_calls) do
     if call[1]=='draw:AddRectFilledMultiColor' then gradients=gradients+1 end
     if call[1]=='draw:AddText' then texts=texts+1 end
 end
 assert(gradients==6 and texts>=60, 'Every row paints its gradient and outlined text.')
+assert(calls>=6 and outlined==calls, 'Each outlined text is one call with its outline: '..outlined..' of '..calls)
 p.show_fill,p.show_text=false,false
 MOCK.imgui_calls={}; hud.draw(view,settings,100,{})
 for _,call in ipairs(MOCK.imgui_calls) do assert(call[1]~='draw:AddRectFilledMultiColor' and call[1]~='draw:AddText') end

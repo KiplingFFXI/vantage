@@ -1,6 +1,9 @@
 local icons = {}
 local capacity, retry_seconds = 64, 30
 local entries, count, sequence = {}, 0, 0
+-- Pictures let go of while drawing, released at the next Present (icons.frame), as one may already be in this Present's
+-- draw list.
+local released = {}
 -- Ashita's IItem bitmap owns 0x980 bytes.
 local client, test_loader = require('ui.client_bitmap').loader(0x980), nil
 local steady = require('core.steady')
@@ -28,7 +31,7 @@ local function retain(item)
         end
         local dropped = entries[oldest]
         entries[oldest], count = nil, count - 1
-        if dropped.release then pcall(dropped.release) end
+        if dropped.release then released[#released + 1] = dropped.release end
     end
     local entry = {}
     entries[item], count = entry, count + 1
@@ -56,11 +59,21 @@ function icons.texture(item)
     return entry.texture
 end
 
+-- Each Present, before anything draws: the pictures let go of in the last one are released.
+function icons.frame()
+    for index = #released, 1, -1 do
+        local release = released[index]
+        released[index] = nil
+        pcall(release)
+    end
+end
+
 function icons.clear()
     local previous = entries
     entries, count, sequence = {}, 0, 0
     client.reset()
     for _, entry in pairs(previous) do if entry.release then pcall(entry.release) end end
+    icons.frame()
 end
 
 if VANTAGE_TEST_MODE then

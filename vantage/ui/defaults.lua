@@ -1,4 +1,5 @@
 local theme = require('ui.theme')
+local conditions = require('core.conditions')
 local defaults = {}
 
 defaults.panel_order = { 'self_buffs', 'self_debuffs', 'target', 'party', 'watch', 'spell_recasts', 'ability_recasts', 'item_recasts', 'recasts' }
@@ -19,6 +20,16 @@ function defaults.hides_own_target(settings, context)
     local target = context and context.target
     return settings.panels.target.hide_self == true and target ~= nil and target.id ~= nil and target.id == context.id
 end
+-- Whether your debuffs show on Self buffs now: its Show my debuffs here too is on, it is switched on, and it shows now,
+-- by its samples, in Arrange on screen or as its When to show lets it. Self debuffs shows nothing then, so no debuff
+-- shows twice. While When to show hides Self buffs, your debuffs go back to Self debuffs. Edit mode is loaded only
+-- when it is asked for here, as it loads much of the interface.
+local edit_mode
+function defaults.debuffs_with_buffs(settings)
+    if settings.panels.self_buffs.with_debuffs ~= true or not defaults.panel_enabled(settings, 'self_buffs') then return false end
+    edit_mode = edit_mode or require('ui.edit_mode')
+    return defaults.sampled(settings, 'self_buffs') or edit_mode.active() or conditions.shown('self_buffs')
+end
 defaults.panel_names = { self_buffs = 'Self buffs', self_debuffs = 'Self debuffs', target = 'Target timers', party = 'Party members\' timers',
     watch = 'Watched enemy timers', spell_recasts = 'Spell recasts', ability_recasts = 'Ability recasts', item_recasts = 'Item recasts', recasts = 'Recasts' }
 defaults.field_ids = { 'name', 'target', 'source', 'elapsed', 'total', 'time' }
@@ -29,7 +40,7 @@ defaults.panel_boxes = { 'shared', 'both', 'background', 'border', 'none' }
 defaults.countdown_keys = { 'countdown_bold', 'countdown_shadow', 'countdown_outline', 'countdown_outline_color' }
 -- The light of what you can take off, the color the overhead icons' light starts with too, and the panels that have it.
 defaults.dispel_color = { 1, 0.82, 0.25, 1 }
-defaults.lit_panels = { target = true, watch = true, self_debuffs = true, party = true }
+defaults.lit_panels = { self_buffs = true, target = true, watch = true, self_debuffs = true, party = true }
 
 -- Party timers and watched enemies start as bars, which name whose effect each row is.
 local function panel(id, x, y, enabled)
@@ -55,13 +66,15 @@ local function panel(id, x, y, enabled)
         countdown_outline = not defaults.recast_panels[id], countdown_outline_color = { 0, 0, 0, 1 } }
     if not defaults.recast_panels[id] then result.blink_icons, result.blink_seconds = true, 15 end
     -- What you can take off now lights up as over heads: mob buffs on the target and watched enemy panels, debuffs on
-    -- the self debuffs and party panels. The light is off at first, though the overhead icons start with theirs on;
+    -- the self debuffs and party panels, and on Self buffs while it shows your debuffs. The light is off at first, though the overhead icons start with theirs on;
     -- turned on, it has its glow.
     if defaults.lit_panels[id] then
         result.dispel_light, result.dispel_glow, result.dispel_color = false, true, defaults.copy(defaults.dispel_color)
     end
     -- Watched enemies can list the enemies you debuff as well as the ones you watch.
     if id == 'watch' then result.list_debuffed = false end
+    -- Self buffs can show your debuffs too, after your buffs or before them.
+    if id == 'self_buffs' then result.with_debuffs, result.debuffs_first = false, false end
     -- Party members' timers can show only what job abilities put on, take your own effects too, and show one cast on
     -- several members as one row.
     if id == 'party' then result.abilities_only, result.include_self, result.fold_casts = false, false, false end
@@ -236,11 +249,13 @@ end
 
 -- Replace the game's buff icons (core/game_buffs.lua): whether the settings ask for it now, and when its tick is on
 -- but they don't, a line saying why. The game's row holds your buffs and your debuffs, so both self panels must be on
--- and showing to stand in for it, which they aren't while the timer panels are paused, and samples aren't your effects.
+-- and showing to stand in for it, or Self buffs alone while it shows your debuffs too. They aren't showing while the
+-- timer panels are paused, and samples aren't your effects.
 function defaults.game_buffs_replaced(settings)
     if settings.replace_game_buffs ~= true then return false end
-    if not defaults.panel_enabled(settings, 'self_buffs') or not defaults.panel_enabled(settings, 'self_debuffs') then
-        return false, 'This needs Self buffs and Self debuffs on. Until then the game draws its own buff icons.'
+    if not defaults.panel_enabled(settings, 'self_buffs')
+        or settings.panels.self_buffs.with_debuffs ~= true and not defaults.panel_enabled(settings, 'self_debuffs') then
+        return false, 'This needs Self buffs and Self debuffs on, or Self buffs with Show my debuffs here too. Until then the game draws its own buff icons.'
     end
     if not settings.enabled then return false, 'While the timer panels are paused, the game draws its own buff icons.' end
     if defaults.sampled(settings, 'self_buffs') or defaults.sampled(settings, 'self_debuffs') then
@@ -458,6 +473,7 @@ function defaults.tidy(settings)
         end
         if defaults.lit_panels[id] then p.dispel_color = rgba(p.dispel_color, defaults.dispel_color) end
         if id == 'watch' then p.list_debuffed = p.list_debuffed == true end
+        if id == 'self_buffs' then p.with_debuffs, p.debuffs_first = p.with_debuffs == true, p.debuffs_first == true end
         if id == 'party' then
             p.abilities_only, p.include_self, p.fold_casts = p.abilities_only == true, p.include_self == true, p.fold_casts == true
         end
@@ -513,7 +529,8 @@ function defaults.tidy(settings)
         p.labels = effect_map(p.labels, effect_max, fold, function(label) return text(label, '', 80) end)
         for key, enabled in pairs(p.groups) do if type(key) ~= 'string' or enabled ~= true then p.groups[key] = nil end end
     end
-    settings.watch_ids = ids(settings.watch_ids, 4294967295)
+    -- The first 64, as /vg watch and Watch my target stop there.
+    settings.watch_ids = ids(settings.watch_ids, 4294967295, nil, 64)
     local rules, rule_ids = {}, {}
     for i, entry in ipairs(settings.alerts.rules) do
         if type(entry) == 'table' and #rules < 128 then

@@ -130,34 +130,38 @@ assert(row.effect == 66 and row.icon == 445 and row.shadows == 3, 'The counter i
 -- A Sneak Attack round goes through shadows without taking one, and the count stays.
 row = step(43, { action(ALLY, 6, 44, { { ALLY, 100, 0 } }), action(ALLY, 1, 0, { { MOB, 67, 300 }, { MOB, 1, 80 } }) });
 assert(row and row.effect == 66 and row.icon == 445 and row.shadows == 3, 'A Sneak Attack round left it.');
--- Each shadow lost keeps the icon three minutes from then, as anything seen does.
+-- Utsusemi lasts 15 minutes from its cast, whatever is seen (enhancing_ninjutsu.lua :119), so the row counts down to then
+-- and goes at its end.
 row = step(150, { action(ALLY, 1, 0, { { MOB, 31, 1 } }) });
 assert(row.effect == 66 and row.icon == 444 and row.observed_at == 150, 'A shadow seen going.');
-row, count = step(300, {});
-assert(count == 1, 'Still there two and a half minutes on.');
 row, count = step(340, {});
-assert(count == 0, 'Gone over three minutes after the last thing seen.');
+assert(count == 1 and row.exact and row.deadline == 940, 'Still there over three minutes after the last thing seen, to 15 minutes from the cast: '
+    .. tostring(count) .. ' ' .. tostring(row and row.deadline));
+row, count = step(939, {});
+assert(count == 1 and row.shadows == 2, 'Still there a second before its 15 minutes are up.');
+row, count = step(941, {});
+assert(count == 0, 'Gone when its 15 minutes are up.');
 
 -- Dispel's list is Phoenix's and names the effect only, which every count's row is.
 assert(dispel.buffs[66] and not dispel.buffs[444] and not dispel.buffs[445] and not dispel.buffs[446], 'The list names the effect only.');
 
 -- Blink takes Copy Image off at any icon, the one for a last shadow (66) too.
-step(400, { utsusemi(MOB, 339) });
-row = step(401, { action(ALLY, 2, 0, { { MOB, 31, 3 } }) });
+step(1000, { utsusemi(MOB, 339) });
+row = step(1001, { action(ALLY, 2, 0, { { MOB, 31, 3 } }) });
 assert(row.effect == 66 and icon(row) == 66 and row.shadows == 1, 'One shadow left.');
-row, count = step(402, { action(MOB, 4, 53, { { MOB, 230, 36 } }) });
+row, count = step(1002, { action(MOB, 4, 53, { { MOB, 230, 36 } }) });
 assert(count == 1 and row.effect == 36, 'Blink took Copy Image off at its last shadow.');
 
 -- Blink gives 2 shadows (globals/spells/enhancing_spell.lua :70), and each one soaks a hit with message 31, as
 -- Utsusemi's do, so it goes with its second (battleutils.cpp IsAbsorbByShadow :3101-3145). It keeps its own icon. A
 -- fifth of hits get past it, so a hit that lands leaves it.
 assert(row.shadows == 2 and row.name == 'Blink' and icon(row) == 36, 'Blink starts two, as Blink: ' .. tostring(row.shadows));
-row = step(403, { action(ALLY, 1, 0, { { MOB, 1, 40 } }) });
+row = step(1003, { action(ALLY, 1, 0, { { MOB, 1, 40 } }) });
 assert(row and row.effect == 36 and row.shadows == 2, 'A hit that got past Blink leaves it.');
-row = step(404, { action(ALLY, 1, 0, { { MOB, 31, 1 } }) });
+row = step(1004, { action(ALLY, 1, 0, { { MOB, 31, 1 } }) });
 assert(row and row.effect == 36 and icon(row) == 36 and row.name == 'Blink' and row.shadows == 1, 'One left, still Blink.');
-row = step(405, { action(MOB, 4, 53, { { MOB, 230, 36 } }) });
+row = step(1005, { action(MOB, 4, 53, { { MOB, 230, 36 } }) });
 assert(row and row.effect == 36 and row.shadows == 2, 'A recast starts two again.');
-row, count, events = step(406, { action(ALLY, 2, 0, { { MOB, 31, 2 } }) });
+row, count, events = step(1006, { action(ALLY, 2, 0, { { MOB, 31, 2 } }) });
 gone = removed(events);
 assert(count == 0 and gone and gone.effect == 36 and gone.reason == 'Its last shadow took a hit.', 'Its last shadow took Blink with it.');

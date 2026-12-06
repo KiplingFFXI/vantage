@@ -52,6 +52,24 @@ p.distance = true;
 local both = by_slot(plan(), 1)[1];
 assert(both.job_cell.x + both.job_cell.width == 874 and both.distance_cell.x + both.distance_cell.width == both.job_cell.x
     and both.area.x + both.area.width == both.distance_cell.x, 'Job, then distance, then the icons.');
+-- Both columns are measured once, not each frame: again only when the pick, the room or the row's options change.
+local sized = { ['0123456789'] = true, ['00.0'] = true, ['88.8'] = true };
+for _, letters in ipairs(require('data.shared_ids').jobs) do sized[letters] = true; end
+local measure, measured = countdown.measure, 0;
+countdown.measure = function(font, text, ...) if sized[text] then measured = measured + 1; end; return measure(font, text, ...); end;
+-- As the draw plans, with what it keeps from frame to frame.
+local function kept_plan() return overlay.plan(r, subjects, p, geometry, 1280, 720, nil, nil, overlay._kept); end
+local function measures() measured = 0; kept_plan(); return measured; end
+p.distance_size = 'large';
+assert(measures() > 0, 'A new pick is measured.');
+local again = by_slot(kept_plan(), 1)[1];
+assert(measures() == 0, 'The next frames measure neither column.');
+assert(again.job_cell.width == both.job_cell.width and again.job_cell.x == both.job_cell.x, 'And the job column is as it was.');
+p.distance_size = 'small';
+assert(measures() > 0 and measures() == 0, 'Back to Small is measured once.');
+local last = by_slot(kept_plan(), 1)[1];
+assert(last.distance_cell.width == both.distance_cell.width and last.distance_cell.x == both.distance_cell.x, 'Small has its column as before.');
+countdown.measure = measure;
 p.distance = false;
 
 -- The paint: texts and images as they're drawn, and the tooltip.

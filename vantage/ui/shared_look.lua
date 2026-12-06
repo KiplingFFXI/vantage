@@ -69,12 +69,18 @@ local function same_value(a, b)
     return a == b;
 end;
 
--- The lit icons' glow or color: the one every display has, or nil while they differ, and the first, to show then.
+-- The lit icons' glow or color: the one every display has, or nil while they differ, and the first, to show then. Self
+-- buffs counts only while Show my debuffs here too is on, as it lights nothing otherwise, so a save from before it had
+-- a light reads as it did.
 function look.light(settings, key)
-    local list = lit(settings, lit_list);
-    local first = list[1][key];
-    for index = 2, #list do
-        if not same_value(list[index][key], first) then return nil, first; end;
+    local list, unlit = lit(settings, lit_list), settings.panels.self_buffs.with_debuffs ~= true and settings.panels.self_buffs;
+    local first, seen = nil, false;
+    for index = 1, #list do
+        local holder_of = list[index];
+        if holder_of ~= unlit then
+            if not seen then first, seen = holder_of[key], true;
+            elseif not same_value(holder_of[key], first) then return nil, first; end;
+        end;
     end;
     return first, first;
 end;

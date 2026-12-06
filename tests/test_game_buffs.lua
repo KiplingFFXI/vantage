@@ -258,7 +258,8 @@ put(other + 0x52, le(900, 2) .. le(300, 2));
 put(container + 8, le(other, 4));
 assert(on() == nil and sits(OFF, OFF, other) and calls.moves[#calls.moves].menu == other and #calls.moves == 2, 'The new menu goes off screen.');
 assert(off() == nil and sits(900, 300, other), 'and back to its own place.');
--- A new menu that sits off screen itself has no place Vantage knows, so nothing moves it, at a Present or an unload.
+-- A new menu that sits off screen itself has no place Vantage knows, so nothing moves it, at a Present or an unload. Its
+-- icons stay off screen, so taking the replacement off, or the unload, says to restart the game.
 for _, step in ipairs({ 'update', 'release' }) do
     fresh();
     on();
@@ -266,9 +267,10 @@ for _, step in ipairs({ 'update', 'release' }) do
     put(container + 8, le(other, 4));
     local count = #calls.moves;
     assert(sits(OFF, OFF, other) and game_buffs.status().held, 'Fixture: the new menu is off screen too.');
-    if step == 'update' then assert(on() == nil and not game_buffs.status().held, 'The old menu is forgotten.'); end
+    if step == 'update' then assert(on() == nil and game_buffs.status().held, 'The new menu is held with no place to go back to.'); end
     local result = step == 'update' and select(2, off()) or select(2, game_buffs.release());
-    assert(result == nil and #calls.moves == count and sits(OFF, OFF, other), 'A new menu off screen is left there by ' .. step .. '.');
+    assert(result == CANT_PUT_BACK and #calls.moves == count and sits(OFF, OFF, other) and calls_are('the client\'s'),
+        'A new menu off screen is left there by ' .. step .. ', which says to restart the game: ' .. tostring(result));
 end
 
 -- No buff window at all, as at the title screen: nothing to move, and the calls are still skipped and put back.
@@ -339,6 +341,21 @@ on();
 calls.stuck = true;
 clean, why = game_buffs.release();
 assert(clean == false and why == CANT_PUT_BACK and calls_are('the client\'s'), 'An unload that can\'t move it back says so.');
+-- A menu already off screen when it starts, as a Vantage that stopped without putting it back leaves it, can't go back,
+-- as where it was is lost. So taking the replacement off, or an unload, says to restart the game. The calls still go back.
+fresh();
+put(menu + 0x52, le(OFF, 2) .. le(OFF, 2));
+pick, notice = on();
+assert(notice == nil and game_buffs.status().on and game_buffs.status().held and #calls.moves == 0,
+    'Found off screen, it is held where it is: ' .. tostring(notice));
+pick, notice = off();
+assert(notice == CANT_PUT_BACK and game_buffs.problem() == CANT_PUT_BACK and calls_are('the client\'s') and sits(OFF, OFF),
+    'Taking it off says to restart the game: ' .. tostring(notice));
+fresh();
+put(menu + 0x52, le(OFF, 2) .. le(OFF, 2));
+on();
+clean, why = game_buffs.release();
+assert(clean == false and why == CANT_PUT_BACK and calls_are('the client\'s'), 'So does an unload: ' .. tostring(why));
 
 -- A client it doesn't know is left alone: nothing is written, and it says why, once.
 local function refused(name, change, wanted)

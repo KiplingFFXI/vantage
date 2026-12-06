@@ -260,14 +260,17 @@ local function move(container, menu, x, y)
 end
 
 -- Puts back whatever is changed: the menu where it was, when it is still the one Vantage moved and still off
--- screen, and the two calls. False when something could not be put back.
+-- screen, and the two calls. False when something could not be put back. A menu off screen with no place to go back to,
+-- one found there or one the client made in place of the one Vantage moved, stays there, and counts as not put back.
 local function put_back()
     local clean = true;
     if not found then held = nil; return clean; end
     if held then
         local container, menu = window();
-        if container == held.container and menu == held.menu and place(menu + 0x52) == OFF and place(menu + 0x54) == OFF then
-            if move(container, menu, held.x, held.y) then returned = returned + 1; else clean = false; end
+        if container and place(menu + 0x52) == OFF and place(menu + 0x54) == OFF then
+            if container == held.container and menu == held.menu and held.x and move(container, menu, held.x, held.y) then
+                returned = returned + 1;
+            else clean = false; end
         end
         held = nil;
     end
@@ -350,6 +353,10 @@ function game_buffs.update(want)
             return nil, problem;
         end
         held, moved = { container = container, menu = menu, x = x, y = y }, moved + 1;
+    elseif not held then
+        -- Off screen already, as a Vantage that stopped without putting it back leaves it. Where it was is lost, so it
+        -- is held with no place to go back to, and taking the replacement off says to restart the game.
+        held = { container = container, menu = menu };
     end
     return picked(container, menu);
 end

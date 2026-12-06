@@ -17,7 +17,9 @@ local function click_topic(from, change, query, label)
     assert(frame.context() == from .. '/show', 'Fixture: ' .. from .. ' opens on Show: ' .. frame.context());
     h.typed['##find_settings'] = query;
     h.draw();
+    MOCK.scroll_to_row(assert(MOCK.result_row(h.window.search(query), label .. '  /  Timers and recasts'), 'Fixture: ' .. label .. ' is listed.'));
     h.draw(label .. '  /  Timers and recasts');
+    MOCK.scroll_y = nil;
     h.draw(); h.draw();
     return frame.context(), moves_drawn(), h.called('Button', 'When to show##frame_tab');
 end;
@@ -61,5 +63,17 @@ local display, p, id = ctx.display, ctx.p, ctx.id;
 frame.route('Display', nil, 'when');
 assert(frame.opened() == 'self_buffs', 'Fixture: the route went on to Self buffs: ' .. tostring(frame.opened()));
 assert(ctx.display == display and ctx.p == p and ctx.id == id, 'The route left ctx on ' .. tostring(ctx.id) .. ', not ' .. tostring(id));
+-- So does a display whose check fails part way, after its own settings were filled in, and the error goes on up.
+h.fresh();
+h.on('pulse', 'show');
+display, p, id = ctx.display, ctx.p, ctx.id;
+local first;
+for _, each in ipairs(frame._displays) do if each.id == 'self_buffs' then first = each; end; end;
+local tab_on = first.tab_on;
+first.tab_on = { when = function() error('Fixture check failure'); end };
+local routed, why = pcall(frame.route, 'Display', nil, 'when');
+first.tab_on = tab_on;
+assert(not routed and tostring(why):find('Fixture check failure', 1, true), 'Fixture: the check failed: ' .. tostring(why));
+assert(ctx.display == display and ctx.p == p and ctx.id == id, 'A failed check left ctx on ' .. tostring(ctx.id) .. ', not ' .. tostring(id));
 MOCK.fire('unload');
 return 'The display topics land where their tab shows';

@@ -52,6 +52,7 @@ return {
     { id = 85, name = 'Call Beast', job = 9, recast = 300, merits = true },         -- abilities.sql :105
     { id = 163, name = 'Nightingale', job = 10, recast = 600 },                     -- :182
     { id = 164, name = 'Troubadour', job = 10, recast = 600 },                      -- :183
+    { id = 62, name = 'Third Eye', job = 12, recast = 60, merits = true },          -- :82
     { id = 63, name = 'Meditate', job = 12, recast = 180, merits = true },          -- :83
     { id = SPELL + 338, spell = 338, name = 'Utsusemi: Ichi', job = 13, recast = 30 }, -- spell_list.sql :507
     { id = SPELL + 339, spell = 339, name = 'Utsusemi: Ni', job = 13, recast = 45 },   -- :508

@@ -1,5 +1,5 @@
 -- Commands that change nothing say why, and nothing a command can't keep is changed without a word: /vg font
--- with no name or a name no font has, /vg after a page error stopped the window, a change before a character loads,
+-- with no name, /vg font, /vg set style.font or /vg set style with a name no font has, /vg after a page error stopped the window, a change before a character loads,
 -- and a profile whose name reads as a number linked with the no-job form.
 local store=require('core.store');
 local SNAP={valid=true,id=1001,name='Tester',zone=102,job=1,self_known=true,self_effects={},party={},entities={}};
@@ -64,6 +64,29 @@ assert(settings().style.font==font and disk().style.font==font and #app.state.hi
     '/vg font with a name no font has keeps the font: '..string.format('%q',settings().style.font));
 assert(choices:find('Choose Ashita (Agave), Segoe UI, Arial, ',1,true) and choices:find(', Original FFXI or XI View.',1,true),
     'And lists the choices as the main page shows them: '..choices);
+-- /vg set style.font goes by the same names.
+command('/vg set style.font "segoe ui"');frames(2);
+assert(settings().style.font=='Segoe UI' and disk().style.font=='Segoe UI',
+    '/vg set style.font "segoe ui" picks Segoe UI: '..string.format('%q',settings().style.font));
+font,count,steps=settings().style.font,#MOCK.printed,#app.state.history;
+command('/vg set style.font Nope');frames(2);
+choices=printed_since(count);
+assert(settings().style.font==font and disk().style.font==font and #app.state.history==steps,
+    '/vg set style.font with a name no font has keeps the font: '..string.format('%q',settings().style.font));
+assert(choices:find('Choose Ashita (Agave), Segoe UI, Arial, ',1,true),'And lists the choices: '..choices);
+-- And so does /vg set style, for a font it changes.
+local style=require('ui.defaults').copy(settings().style);
+style.font='Nope';
+count,steps=#MOCK.printed,#app.state.history;
+command('/vg set style '..store.encode(style));frames(2);
+choices=printed_since(count);
+assert(settings().style.font==font and disk().style.font==font and #app.state.history==steps,
+    '/vg set style with a font no font has keeps the font: '..string.format('%q',settings().style.font));
+assert(choices:find('Choose Ashita (Agave), Segoe UI, Arial, ',1,true),'And /vg set style lists the choices: '..choices);
+style.font='arial';
+command('/vg set style '..store.encode(style));frames(2);
+assert(settings().style.font=='Arial' and disk().style.font=='Arial',
+    '/vg set style with "arial" picks Arial: '..string.format('%q',settings().style.font));
 
 -- /vg after a page error.
 command('/vg');frames(2);

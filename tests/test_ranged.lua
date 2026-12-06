@@ -76,12 +76,13 @@ assert(seen.ranged_start and not seen.ranged_start.stopped, 'Your aim start is r
 seen = kinds(observer.read(action(12, 0x7073, 0), 3, snapshot));
 assert(seen.ranged_start and seen.ranged_start.stopped, 'Your stopped aim is read.');
 seen = kinds(observer.read(action(2, 0, 577), 4, snapshot));
-assert(seen.ranged_shot and seen.ranged_shot.message == 577, 'Your shot is read with its message.');
+assert(seen.ranged_shot and seen.ranged_shot.message == 577 and seen.ranged_shot.target == mob, 'Your shot is read with its message and the monster it was at.');
 assert(not kinds(observer.read(action(12, 0x6163, 0, mob), 5, snapshot)).ranged_start, 'Another\'s aim isn\'t yours.');
 observer.ranged = false;
 
 -- The watch: your gear and target from the client, read each frame.
-local places = { [5] = { 0, 0, 0, 0 }, [16] = { 9.2, 0, 0, 1.2 } };
+local places = { [5] = { 0, 0, 0, 0 }, [16] = { 9.2, 0, 0, 1.2 }, [17] = { 18, 0, 0, 5 } };
+local races, hp, ids, PLAYER = {}, {}, {}, 0x777;
 local slots = { [2] = LONGBOW, [3] = ARROW };
 local stub = {
     GetInventory = function() return {
@@ -91,18 +92,24 @@ local stub = {
     GetEntity = function() return {
         GetLocalPositionX = function(_, i) return places[i][1]; end, GetLocalPositionY = function(_, i) return places[i][2]; end,
         GetLocalPositionZ = function(_, i) return places[i][3]; end, GetLocalPositionYaw = function() return 0; end,
-        GetModelHitboxSize = function(_, i) return places[i][4]; end, GetRace = function() return 1; end,
-        GetServerId = function(_, i) return i == 16 and mob or self_id; end, GetStatus = function() return 0; end,
+        GetModelHitboxSize = function(_, i) return places[i][4]; end, GetRace = function(_, i) return races[i] or 1; end,
+        GetServerId = function(_, i) return ids[i] or i == 16 and mob or i == 17 and PLAYER or self_id; end, GetStatus = function() return 0; end,
+        GetHPPercent = function(_, i) return hp[i] or 100; end,
     }; end,
 };
 local original = AshitaCore.GetMemoryManager;
 AshitaCore.GetMemoryManager = function() return stub; end;
+-- Item names as your game gives them.
+local names = { [ARROW] = 'Wooden Arrow', [SHURIKEN] = 'Shuriken' };
+local original_resources = AshitaCore.GetResourceManager;
+AshitaCore.GetResourceManager = function() return { GetItemById = function(_, id) return names[id] and { Name = { names[id] } } or nil; end }; end;
 snapshot.target = { id = mob, index = 16, kind = 'monster', name = 'Crab' };
 local watch = ranged.new();
 assert(watch:refresh(10, nil, snapshot) == watch, 'A refresh hands back the watch for the display.');
 local frame = watch:read(10);
 assert(frame.shown and math.abs(frame.distance - 9.2) < 1e-9 and frame.band == 'pummel', 'In the sweet spot at 9.2 yalms.');
 assert(math.abs(frame.start - start) < 1e-9 and frame.ammo == 87 and frame.kind == 'longbow' and frame.facing == true, 'The watch reads gear, ammo and facing.');
+assert(frame.ammo_name == 'Wooden Arrow', 'The watch reads the ammo\'s name.');
 places[16][1] = 14;
 assert(watch:read(10).band == 'squarely', 'It follows you each frame, with no refresh.');
 places[16][2] = 14;
@@ -124,18 +131,100 @@ watch:observe({ kind = 'ranged_start', stopped = true }, 31);
 assert(watch:read(31).last == 'Stopped', 'A stopped aim says so.');
 watch:observe({ kind = 'ranged_shot', message = 157 }, 32);
 assert(watch:read(32).last == 'Barrage hit', 'A Barrage hit says so, as it carries no pummel or squarely word.');
+-- Count my hits on this target: what landed and what missed at the monster you have targeted. Shadows aren't counted,
+-- and a Barrage counts once.
+assert(watch:read(32).shots == nil, 'A shot with no monster read isn\'t counted.');
+watch:observe({ kind = 'ranged_shot', message = 352, target = mob }, 33);
+watch:observe({ kind = 'ranged_shot', message = 354, target = mob }, 34);
+watch:observe({ kind = 'ranged_shot', message = 31, target = mob }, 35);
+watch:observe({ kind = 'ranged_shot', message = 157, target = mob }, 36);
+frame = watch:read(36);
+assert(frame.hits == 2 and frame.shots == 3, ('Two landed of three counted: %s of %s.'):format(tostring(frame.hits), tostring(frame.shots)));
+watch:observe({ kind = 'ranged_shot', message = 352, target = mob + 1 }, 37);
+assert(watch:read(37).shots == nil, 'A shot at another monster isn\'t this target\'s, so its count goes.');
+watch:observe({ kind = 'ranged_shot', message = 354, target = mob }, 38);
+frame = watch:read(38);
+assert(frame.hits == 0 and frame.shots == 1, 'Back at the first monster, its count starts over.');
+-- Its monster dead, the count stays on the corpse. Seen back up with the same id, the count goes.
+hp[16] = 0;
+watch:refresh(38, nil, snapshot);
+frame = watch:read(38);
+assert(frame.hits == 0 and frame.shots == 1, 'Its monster dead, the count stays on the corpse: ' .. tostring(frame.shots));
+hp[16] = nil;
+watch:refresh(39, nil, snapshot);
+assert(watch:read(39).shots == nil, 'Its monster seen back up, the count goes.');
+watch:observe({ kind = 'ranged_shot', message = 352, target = mob }, 39);
+frame = watch:read(39);
+assert(frame.hits == 1 and frame.shots == 1, 'One back with the same id starts over: ' .. tostring(frame.shots));
+-- The first shot at it after it was seen dead starts over, though it wasn't seen back up.
+hp[16] = 0;
+watch:refresh(40, nil, snapshot);
+hp[16] = nil;
+watch:observe({ kind = 'ranged_shot', message = 354, target = mob }, 40);
+frame = watch:read(40);
+assert(frame.hits == 0 and frame.shots == 1, 'A shot after it was seen dead starts over: ' .. tostring(frame.shots));
+-- Out of your spawn list its place is empty, and the count stays. Another in its place ends it.
+ids[16] = 0;
+watch:refresh(41, nil, snapshot);
+ids[16] = nil;
+watch:refresh(41, nil, snapshot);
+assert(watch:read(41).shots == 1, 'Its place empty for a while, the count stays.');
+ids[16] = mob + 0x1000;
+watch:refresh(42, nil, snapshot);
+ids[16] = nil;
+watch:refresh(42, nil, snapshot);
+assert(watch:read(42).shots == nil, 'Another monster in its place ends the count, so it goes once its own is back.');
+-- A count at a monster you didn't have targeted, as with /ra <bt>, ends with its monster too.
+snapshot.target = nil;
+watch:refresh(43, nil, snapshot);
+watch:observe({ kind = 'ranged_shot', message = 352, target = mob }, 43);
+hp[16] = 0;
+watch:refresh(44, nil, snapshot);
+hp[16] = nil;
+watch:refresh(45, nil, snapshot);
+snapshot.target = { id = mob, index = 16, kind = 'monster', name = 'Crab' };
+watch:refresh(46, nil, snapshot);
+assert(watch:read(46).shots == nil, 'A count at a monster you didn\'t have targeted goes once it is seen back up.');
+watch:observe({ kind = 'ranged_shot', message = 352, target = mob }, 46);
+watch:clear();
+assert(watch:read(46).shots == nil, 'A zone change clears the count.');
 slots[3] = nil;
 watch:refresh(40, nil, snapshot);
 assert(not watch:read(40).shown, 'With no ammo the display has nothing to show.');
 slots[2] = SHURIKEN;
 watch:refresh(40, nil, snapshot);
 frame = watch:read(40);
-assert(frame.shown and frame.ammo == nil, 'A throwing weapon shoots with no ammo and has no count to show.');
+assert(frame.shown and frame.ammo == nil and frame.ammo_name == nil, 'A throwing weapon shoots with no ammo and has no count to show.');
+slots[2], slots[3] = nil, SHURIKEN;
+watch:refresh(40, nil, snapshot);
+assert(watch:read(40).ammo_name == 'Shuriken', 'Throwing ammo has a count, so it gets its name, read again when the ammo changes.');
 slots[2] = LONGBOW;
 snapshot.target.kind = 'player';
 slots[3] = ARROW;
 watch:refresh(41, nil, snapshot);
-assert(watch:read(41).distance == nil, 'Only a monster target is measured.');
+assert(watch:read(41).distance == nil, 'Only a monster target is measured for the bar.');
+assert(watch:read(41).near == nil and watch:read(41).cast_out == nil, 'With both ticks off, nothing else is measured.');
+-- Show the distance without a ranged weapon and the casting range: any target, with the server's 20 yalms plus both
+-- hitboxes. A player's hitbox goes by race, here a Galka's 0.8, not the model's 5.
+races[17] = 8;
+snapshot.target = { id = PLAYER, index = 17, kind = 'player', name = 'Rowan' };
+local near_settings = { ranged = { any_target = true, show_cast = true } };
+watch:refresh(42, near_settings, snapshot);
+frame = watch:read(42);
+assert(frame.distance == nil and math.abs(frame.near - 18) < 1e-9, 'A player is measured with no bar.');
+assert(math.abs(frame.cast_out - (18 - 21.2)) < 1e-9, ('A Galka 18 yalms off is 3.2 inside a spell\'s reach: %s.'):format(tostring(frame.cast_out)));
+places[17][1] = 22;
+assert(math.abs(watch:read(42).cast_out - 0.8) < 1e-9, 'At 22 yalms the Galka is 0.8 out, read each frame.');
+slots[2], slots[3] = nil, nil;
+watch:refresh(43, near_settings, snapshot);
+frame = watch:read(43);
+assert(not frame.shown and math.abs(frame.near - 22) < 1e-9, 'With no ranged weapon the target is still measured.');
+snapshot.target = { id = mob, index = 16, kind = 'monster', name = 'Crab' };
+watch:refresh(44, near_settings, snapshot);
+assert(math.abs(watch:read(44).cast_out - (9.2 - 21.6)) < 1e-9, 'A monster\'s hitbox is its model\'s, here 1.2.');
+watch:refresh(45, { ranged = { any_target = true } }, snapshot);
+frame = watch:read(45);
+assert(math.abs(frame.near - 9.2) < 1e-9 and frame.cast_out == nil, 'With the casting range off, only the distance is read.');
 AshitaCore.GetMemoryManager = original;
 
 -- Tidy: bad values go back, unknown keys stay, samples go with the display off.
@@ -201,4 +290,133 @@ assert(not table.concat(said, '|'):find('Turn to face it', 1, true), 'Turning wh
 s.ranged.compact = false;
 line, marker = compact_draw(9.2);
 assert(marker == 1 and line:find('Ranged', 1, true), 'Without Compact the title and bar come back.');
+
+-- Name my ammo: the name goes before the count while it is on, and only the count shows with it off or with no name.
+local function drawn_text()
+    said = {};
+    require('ui.ranged_display').draw({}, s, 1, {}, { editing = false, screen_width = 1920, screen_height = 1080 });
+    return table.concat(said, '|');
+end
+text = drawn_text();
+assert(text:find('87', 1, true) and not text:find('Wooden Arrow', 1, true), 'With Name my ammo off, the line has only the count.');
+s.ranged.show_ammo_name = true;
+text = drawn_text();
+assert(text:find('Wooden Arrow x87', 1, true), 'With Name my ammo on, the name goes before the count: ' .. text);
+ranged.sample = function(now) local shot = real_sample(now); shot.ammo_name = nil; return shot; end;
+text = drawn_text();
+ranged.sample = real_sample;
+s.ranged.show_ammo_name = false;
+assert(text:find('87', 1, true) and not text:find(' x87', 1, true), 'With no name from the game, the line has only the count.');
+assert(ranged.tidy({ show_ammo_name = 'yes' }).show_ammo_name == false, 'Name my ammo starts off.');
+
+-- Count my hits on this target: the line shows the sample's count with the share rounded, and only while it is on.
+assert(not drawn_text():find('14 of 16', 1, true), 'With the count off, there is no Hits line.');
+s.ranged.show_count = true;
+text = drawn_text();
+assert(text:find('Hits', 1, true) and text:find('14 of 16 (88%)', 1, true), 'With it on, the Hits line shows: ' .. text);
+ranged.sample = function(now) local shot = real_sample(now); shot.hits, shot.shots = nil, nil; return shot; end;
+text = drawn_text();
+ranged.sample = real_sample;
+s.ranged.show_count = false;
+assert(not text:find('Hits', 1, true), 'With no shots at this target, there is no Hits line.');
+assert(ranged.tidy({ show_count = 'yes' }).show_count == false and ranged.make().show_count == false, 'The count starts off.');
+AshitaCore.GetResourceManager = original_resources;
 assert(ranged.tidy({ compact = 'yes' }).compact == false and ranged.make().compact == false, 'Compact starts off and tidies to off.');
+
+-- Show if I am in casting range: a line under the bar, In range or how far out.
+local function draw_now()
+    said, MOCK.imgui_calls = {}, {};
+    require('ui.ranged_display').draw({}, s, 1, {}, { editing = false, screen_width = 1920, screen_height = 1080 });
+    local bars = 0;
+    for _, call in ipairs(MOCK.imgui_calls) do if call[1] == 'draw:AddTriangleFilled' then bars = bars + 1; end end
+    return (table.concat(said, '|'):gsub('|?SAMPLE$', '')), bars;
+end
+s.ranged.show_cast = true;
+text = drawn_text();
+assert(text:find('Casting range', 1, true) and text:find('In range', 1, true), 'The sample is in casting range: ' .. text);
+ranged.sample = function(now) local shot = real_sample(now); shot.cast_out = 2.14; return shot; end;
+text = drawn_text();
+assert(text:find('2.1 yalms out', 1, true), 'Out of reach says how far: ' .. text);
+-- With no ranged weapon: no bar, the distance at the top right and the casting range, but only with any target on.
+ranged.sample = function(now)
+    local shot = real_sample(now);
+    shot.shown, shot.distance, shot.near, shot.cast_out, shot.scavenge = false, nil, 12.4, -5, nil;
+    return shot;
+end;
+local nothing = draw_now();
+assert(nothing == '', 'With Show the distance without a ranged weapon off, nothing shows with no weapon: ' .. nothing);
+s.ranged.any_target = true;
+local plain_line, plain_bars = draw_now();
+assert(plain_bars == 0 and plain_line:find('12.4 yalms', 1, true) and plain_line:find('In range', 1, true) and not plain_line:find('87', 1, true),
+    'With no weapon there is no bar, and the distance and casting range show: ' .. plain_line);
+s.ranged.show_distance = false;
+plain_line = draw_now();
+s.ranged.show_distance = true;
+assert(plain_line:find('12.4 yalms', 1, true), 'With no weapon the distance shows with Show the distance off too: ' .. plain_line);
+s.ranged.compact = true;
+assert(draw_now() == 'In casting range', 'Compact with no weapon says the casting range.');
+s.ranged.show_cast = false;
+assert(draw_now() == '12.4 yalms', 'Compact with no weapon and the casting range off says the distance.');
+ranged.sample = function(now)
+    local shot = real_sample(now);
+    shot.shown, shot.distance, shot.near, shot.cast_out, shot.scavenge = false, nil, 25, 3.62, nil;
+    return shot;
+end;
+s.ranged.show_cast = true;
+assert(draw_now() == '3.6 yalms out of casting range', 'Compact says how far out.');
+ranged.sample = function(now)
+    local shot = real_sample(now);
+    shot.shown, shot.distance, shot.near, shot.cast_out, shot.scavenge = false, nil, nil, nil, nil;
+    return shot;
+end;
+nothing = draw_now();
+assert(nothing == '', 'With no target and Hide while I have no target on, nothing shows: ' .. nothing);
+s.ranged.hide_no_target = false;
+assert(draw_now() == 'No target', 'With it off, the line says there is no target.');
+-- Not compact and with no heading, the top line has no distance to show, so No target goes at the top unless Show the
+-- distance keeps that room, as it does with a bow.
+local function no_target_y()
+    local real_draw, at = fonts.draw, nil;
+    fonts.draw = function(list, font, value, x, y, ...)
+        if value == 'No target' then at = y; end
+        return real_draw(list, font, value, x, y, ...);
+    end;
+    draw_now();
+    fonts.draw = real_draw;
+    return at;
+end;
+s.ranged.compact, s.ranged.show_heading = false, false;
+local kept_room = no_target_y();
+s.ranged.show_distance = false;
+local no_room = no_target_y();
+s.ranged.show_distance, s.ranged.compact, s.ranged.show_heading = true, true, true;
+assert(kept_room and no_room and no_room < kept_room, ('With Show the distance off, No target goes at the top: %s, %s.'):format(tostring(no_room), tostring(kept_room)));
+ranged.sample = real_sample;
+s.ranged.hide_no_target = true;
+-- A bow at a target the bar can't take says No target, so it has no casting range either.
+ranged.sample = function(now)
+    local shot = real_sample(now);
+    shot.distance, shot.start, shot.finish, shot.near, shot.cast_out, shot.scavenge = nil, nil, nil, 18, -3, nil;
+    return shot;
+end;
+s.ranged.compact, s.ranged.any_target, s.ranged.hide_no_target = false, false, false;
+local bow_line = draw_now();
+assert(bow_line:find('No target', 1, true) and not bow_line:find('Casting range', 1, true), 'A bow at a player says No target, with no casting range: ' .. bow_line);
+-- The Sweet spot line with no target goes by the bow's own window, so another bow of the same kind shows its own.
+s.ranged.show_window = true;
+assert(draw_now():find('Longbow 6.0 to 9.5 past both sizes', 1, true), 'With no target the longbow window shows: ' .. draw_now());
+ranged.sample = function(now)
+    local shot = real_sample(now);
+    shot.distance, shot.start, shot.finish, shot.near, shot.cast_out, shot.scavenge = nil, nil, nil, nil, nil, nil;
+    shot.base_start, shot.base_finish = 7, 11.5;
+    return shot;
+end;
+bow_line = draw_now();
+assert(bow_line:find('Longbow 7.0 to 11.5 past both sizes', 1, true), 'Another longbow with its own window shows that one: ' .. bow_line);
+s.ranged.show_window, s.ranged.compact, s.ranged.any_target, s.ranged.hide_no_target = false, true, true, true;
+ranged.sample = real_sample;
+-- Compact with a bow: the casting range goes on the right of the sweet spot line.
+line = compact_draw(9.2);
+assert(line == 'In the sweet spot|In casting range', 'Compact with a bow adds the casting range on the right: ' .. line);
+s.ranged.compact, s.ranged.show_cast, s.ranged.any_target = false, false, false;
+assert(ranged.tidy({ any_target = 'yes', show_cast = 'yes' }).any_target == false and ranged.make().show_cast == false, 'Both start off.');

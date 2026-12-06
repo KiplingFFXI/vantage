@@ -625,14 +625,28 @@ local function plan_into(store, roster, subjects, config, geometry, width, heigh
             -- The distance gets a column of its own nearest the game's window on every row, as wide as its widest
             -- number, so the icons don't move when a number changes. Its text is the size Distance size picks, for
             -- the row, or for the icons in a stack.
+            -- Both columns are measured again only when the first row's options (its font, room and effect
+            -- settings), the room or the pick changes.
+            local fit = held and held.fit or {};
+            if held then held.fit = fit; end;
             local column, distance_size = 0, 0;
             if config.distance and used > 0 then
-                distance_size, column = distance_fit(look, rows[1].options, stacked and px or icon,
-                    not stacked and frame.pitch or nil, config.distance_size);
+                local options, room, pitch = rows[1].options, stacked and px or icon, not stacked and frame.pitch or nil;
+                if fit.options ~= options or fit.room ~= room or fit.pitch ~= pitch or fit.pick ~= config.distance_size then
+                    fit.size, fit.column = distance_fit(look, options, room, pitch, config.distance_size);
+                    fit.options, fit.room, fit.pitch, fit.pick = options, room, pitch, config.distance_size;
+                end;
+                distance_size, column = fit.size, fit.column;
             end;
             -- Show each member's job puts its column nearer the game's window still, its icon as big as the others.
             local job_column, job_size, job_square = 0, 0, math.floor(px or icon);
-            if config.show_job and used > 0 then job_size, job_column = job_fit(look, rows[1].options, job_square); end;
+            if config.show_job and used > 0 then
+                if fit.job_options ~= rows[1].options or fit.square ~= job_square then
+                    fit.job_size, fit.job_column = job_fit(look, rows[1].options, job_square);
+                    fit.job_options, fit.square = rows[1].options, job_square;
+                end;
+                job_size, job_column = fit.job_size, fit.job_column;
+            end;
             local columns = column + job_column;
             -- The strip grows with its buffs, and a stack with its names too, up to Longest row, and always has room
             -- for one whole icon, with the job's and the distance's columns added.

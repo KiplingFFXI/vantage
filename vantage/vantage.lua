@@ -1,6 +1,6 @@
 addon.name = 'vantage';
 addon.author = 'Kipling';
-addon.version = '1.7.0';
+addon.version = '1.8.0';
 addon.desc = 'Customizable buff, debuff and recast timers, with buffs beside the game party list, for Phoenix.';
 addon.link = 'https://github.com/KiplingFFXI/vantage';
 
@@ -374,8 +374,9 @@ local function save()
     -- it, or the shared layout. It is read again until it can be.
     if state.unread==state.path then
         state.retry_at=now()+5;
-        local why='Your saved settings could not be read, so changes are not saved over them. Fix or remove '
-            ..store.name(state.path)..', which must be JSON saved as UTF-8.';
+        -- The line says why the file couldn't be read, as the read did.
+        local why='Your saved settings could not be read, so changes are not saved over them. '
+            ..(state.unread_why or store.name(state.path)..' could not be read.')..' Fix or remove it.';
         problem(why); return false,why;
     end
     -- The job these settings are used on goes with them, so the next login knows whether the job changed.
@@ -758,6 +759,8 @@ function callbacks.reset(section)
     local all=section==nil or section=='all';
     callbacks.changed('before',customization.reset_label(section),nil,all,all);
     state.settings=defaults.tidy(candidate);
+    -- Stay put while it's gone keeps its spots unless the whole layout is reset.
+    if all or section=='displays' then elements.forget(); end
     -- A first spot is where a fresh install's first frame puts a display on this screen.
     local screen,spots=imgui.GetIO().DisplaySize,require('ui.setup_defaults');
     local place={width=screen.x,height=screen.y,chat=state.snapshot.chat};
@@ -862,6 +865,7 @@ function callbacks.profile_load(name)
         state.settings=defaults.tidy(state.settings);
         callbacks.changed('after');
         reset_alerts();
+        elements.forget();
         return save();
     else
         state.transaction=nil;
@@ -974,6 +978,7 @@ function callbacks.starter(name,samples)
     if not candidate then return false,why; end
     callbacks.changed('before','Starter: '..starters.by_id[tostring(name):lower()].name);
     state.settings=candidate; callbacks.changed('after');
+    elements.forget();
     return save();
 end
 
@@ -1038,6 +1043,7 @@ function callbacks.share_import(payload,mode)
     state.settings=candidate;
     callbacks.changed('after');
     reset_alerts();
+    elements.forget();
     local ok,problem=save();
     -- An export with nothing to change makes no step, and Undo would take back something else: the third value says
     -- whether it made one.
@@ -1246,7 +1252,8 @@ local function read_settings(snapshot)
         -- place of the defaults this session ran on.
         if state.unread~=state.path or now()<(state.unread_at or 0) then return; end
         state.unread_at=now()+5;
-        if not store.read(state.path) then return; end
+        local read,why=store.read(state.path);
+        if not read then state.unread_why=why; return; end
         -- What this session changed on the defaults is dropped; the saved file is what was chosen.
         state.dirty,state.navigation_dirty,state.learned_at=false,false,nil;
         problem(nil);
@@ -1271,8 +1278,10 @@ local function read_settings(snapshot)
     -- The note of a shared layout change still to be sent (settings_file) is taken out before the settings are read.
     local unsent=type(loaded)=='table' and loaded.shared_unsent or nil;
     if unsent~=nil then loaded.shared_unsent=nil; end
-    state.unread,state.unread_at=not loaded and state.path or nil,now()+5;
+    state.unread,state.unread_at,state.unread_why=not loaded and state.path or nil,now()+5,not loaded and why or nil;
     state.settings=defaults.tidy(loaded or defaults.make());
+    -- Stay put while it's gone keeps no spot from the last character's settings.
+    elements.forget();
     -- The window always opens on the main page, whatever page it was left on.
     state.settings.window.tab='Home';
     -- No saved file: a fresh install, whose displays are placed once they may draw and the screen size is known.
@@ -1796,9 +1805,11 @@ local function present()
     -- ready, and neither /vg hide nor the game's hidden interface hides them. It hands back what the game's + menu is
     -- on, for the cursor on the self panels (ui/hud.lua), and a line to say when it could not start or had to stop.
     -- A display that keeps failing draws none of Vantage's icons in their place, so the game draws its own meanwhile.
-    -- So does When to show hiding both self panels, outside edit mode. With one of them shown it still stands in.
+    -- So does When to show hiding both self panels, outside edit mode. With one of them shown it still stands in. With
+    -- Self buffs hidden your debuffs are on Self debuffs, so it counts while it is on.
     local replace=not displays_hidden and state.ready~=false and state.display_failures<3 and defaults.game_buffs_replaced(s)==true
-        and (callbacks.editing or conditions.shown('self_buffs') or conditions.shown('self_debuffs'));
+        and (callbacks.editing or conditions.shown('self_buffs') or defaults.panel_enabled(s,'self_debuffs')
+            and conditions.shown('self_debuffs'));
     -- Its client searches are warmup steps, a pattern each. Until they have run the game draws its own icons.
     if replace and warmup.need('buffs') then replace=false; end;
     local watched,pick,notice=pcall(require('core.game_buffs').update,replace);
@@ -2104,9 +2115,9 @@ ashita.events.register('packet_in','vantage_packet_in',function(e)
         elseif observation.kind=='paralyzed' then
             -- So does one paralysis stopped: its cooldown still starts, and your request says which it is.
             recasts:paralyzed(now());
-        elseif observation.kind=='ranged_start' or observation.kind=='ranged_shot' then
-            -- Your aim and how your shot landed go to the Ranged display, which reads them each frame.
-            ranged_watch:observe(observation,now());
+        elseif observation.kind=='ranged_start' or observation.kind=='ranged_shot' or observation.kind=='scavenge' then
+            -- Your aim, how your shot landed and where you used Scavenge go to the Ranged display, which reads them each frame.
+            ranged_watch:observe(observation,now(),state.snapshot);
         elseif pet_watch.takes[observation.kind] then
             pet_watch:observe(observation,now(),state.snapshot);
         -- Hits stop taking room once the queue is half full, so the wear-offs and despawns behind them still fit.
@@ -2120,7 +2131,7 @@ ashita.events.register('packet_in','vantage_packet_in',function(e)
         local kind=observation.kind;
         if kind=='cooldown' or kind=='cooldown_reset' then woken=woken or state.settings.party_cooldowns.enabled;
         elseif kind=='despawn' then woken=woken or shown_or_watched(observation.entity_id);
-        elseif kind~='damage' and kind~='used' and kind~='paralyzed' and kind~='ranged_start' and kind~='ranged_shot' then
+        elseif kind~='damage' and kind~='used' and kind~='paralyzed' and kind~='ranged_start' and kind~='ranged_shot' and kind~='scavenge' then
             woken=woken or shows_at_once(observation);
         end
     end
@@ -2192,9 +2203,10 @@ ashita.events.register('d3d_present','vantage_present',function()
     local began=performance and performance.now();
     check_device();
     -- This Present's budgets: party icons made at their drawn size, and new 32 px status icons, action icon textures and
-    -- item pictures. The sized icons let go of earlier are released, your icon sets' too.
+    -- item pictures. The sized icons let go of earlier are released, your icon sets' and item pictures' too.
     pcall(require('ui.client_assets').icon_frame);
     pcall(require('ui.icon_packs').frame);
+    pcall(require('ui.item_icons').frame);
     -- This Present's warmup steps, before anything reads or draws.
     pcall(warmup.frame,began);
     settle_ready();
@@ -2255,6 +2267,23 @@ local function strip_command(p,action)
     if action=='show' or action=='live' or action=='preview' then require('ui.party_defaults').ensure_strip(p); end;
     callbacks.changed('after'); save();
 end;
+
+-- The font a typed name means, without regard to case, by its name or by the name the main page's list shows for it, so
+-- Ashita (Agave) finds Agave. Ashita, which that list also shows as Ashita (Agave), finds it too. The first match in the
+-- list wins, as a custom font can have the name the list shows for another. A name no font has gets the line listing
+-- them, as the displays would only fall back to the Ashita font for it (ui/fonts.lua). /vg font and /vg set style.font
+-- both go by it.
+local function font_named(typed)
+    typed=typed:lower();
+    for key,label in pairs(fonts.labels) do if key:lower()==typed then typed=label:lower(); end end
+    local name,shown=nil,{};
+    for _,known in ipairs(fonts.names()) do
+        shown[#shown+1]=fonts.labels[known] or known;
+        if not name and (known:lower()==typed or shown[#shown]:lower()==typed) then name=known; end
+    end
+    if name then return name; end
+    return nil,'Choose '..table.concat(shown,', ',1,#shown-1)..' or '..shown[#shown]..'.';
+end
 
 local function run_command(e)
     local args=e.command:args();
@@ -2415,7 +2444,15 @@ local function run_command(e)
             -- does without them.
             raw=(raw or ''):match('^(.-)%s*$');
             if type(current)=='string' and raw:sub(1,1)=='"' and raw:sub(-1)=='"' then raw=raw:sub(2,-2); end
-            local candidate,why=customization.set(state.settings,path,raw);
+            local candidate,why;
+            -- A font goes by the names /vg font takes, so a name no font has is refused here too.
+            if path=='style.font' then raw,why=font_named(raw); end
+            if raw then candidate,why=customization.set(state.settings,path,raw); end
+            -- And so is a font changed by setting the whole style.
+            if candidate and path=='style' and candidate.style.font~=state.settings.style.font then
+                local name; name,why=font_named(candidate.style.font);
+                if name then candidate.style.font=name; else candidate=nil; end
+            end
             -- What was stored, read back after tidying, so the line says what the setting holds now. One of the
             -- displays unticked from snapping is told with the whole list, as tidy keeps it in the displays' order, each once.
             local function confirm(saved)
@@ -2447,20 +2484,12 @@ local function run_command(e)
             callbacks.changed('after'); save();
         else say('Choose Phoenix, Classic FFXI, Original FFXI, XI View, Frameless, High contrast, Ember, Mint, Lavender or Colorblind safe.'); end
     elseif command=='font' then
-        local typed=table.concat(args,' ',3):lower();
+        local typed=table.concat(args,' ',3);
         if typed=='' then say('Usage: /vg font "Name"'); return; end;
-        -- A font matches without regard to case, as a skin does, by its name or by the name the main page's list shows
-        -- for it, so Ashita (Agave) finds Agave. Ashita, which that list also shows as Ashita (Agave), finds it too. The
-        -- first match in the list wins, as a custom font can have the name the list shows for another. A name no font
-        -- has is refused, as the displays would only fall back to the Ashita font for it (ui/fonts.lua).
-        for key,label in pairs(fonts.labels) do if key:lower()==typed then typed=label:lower(); end end
-        local name,shown=nil,{};
-        for _,known in ipairs(fonts.names()) do
-            shown[#shown+1]=fonts.labels[known] or known;
-            if not name and (known:lower()==typed or shown[#shown]:lower()==typed) then name=known; end
-        end
-        if not name then say('Choose '..table.concat(shown,', ',1,#shown-1)..' or '..shown[#shown]..'.'); return; end;
-        local candidate,why=customization.set(state.settings,'style.font',name);
+        local name,why=font_named(typed);
+        if not name then say(why); return; end;
+        local candidate;
+        candidate,why=customization.set(state.settings,'style.font',name);
         if not candidate then say(why);
         else callbacks.changed('before','Font'); state.settings=candidate; callbacks.changed('after'); save(); end
     elseif command=='starter' then
@@ -2507,7 +2536,9 @@ local function run_command(e)
             local job=not e.command:lower():find('link%s+"') and tonumber(args[4]);
             if args[job and 6 or 5] then why='Usage: /vg profile link '..usage.link;
             else ok,why=callbacks.profile_link(job or state.snapshot.job,args[job and 5 or 4] or ''); end
-        elseif usage[operation] and args[operation=='rename' and 6 or 5] then why='Usage: /vg profile '..operation..' '..usage[operation];
+        -- Rename takes two names, so one alone gets its usage line too.
+        elseif usage[operation] and (args[operation=='rename' and 6 or 5] or operation=='rename' and args[4] and not args[5]) then
+            why='Usage: /vg profile '..operation..' '..usage[operation];
         elseif args[4] then
             if operation=='save' then ok,why=callbacks.profile_save(args[4],false);
             elseif operation=='load' then ok,why=callbacks.profile_load(args[4]);

@@ -288,10 +288,12 @@ settings.overhead.hide_in_cities = true;
 snapshot.zone, W.party_zone = 32, 32;
 W.frame(view, settings, snapshot, false, 0.2);
 assert(plan.count == 7, 'Sealion\'s Den keeps every block.');
-for _, zone in ipairs({ 80, 87, 94, 256, 257, 280, 284, 285, 189, 70, 71, 0 }) do
-    assert(not overhead._cities[zone], 'Zone ' .. zone .. ' is out of era and not a town here.');
+-- The Colosseum (71) is typed city but nothing leads there on Phoenix.
+for _, zone in ipairs({ 80, 87, 94, 256, 257, 280, 284, 285, 189, 71, 0 }) do
+    assert(not overhead._cities[zone], 'Zone ' .. zone .. ' is out of era or out of reach and not a town here.');
 end
-for _, zone in ipairs({ 26, 48, 50, 230, 243, 246, 252 }) do assert(overhead._cities[zone], 'Zone ' .. zone .. ' is a town.'); end
+-- Chocobo Circuit (70) opened August 28, 2007.
+for _, zone in ipairs({ 26, 48, 50, 70, 230, 243, 246, 252 }) do assert(overhead._cities[zone], 'Zone ' .. zone .. ' is a town.'); end
 snapshot.zone, W.party_zone = 102, 102;
 
 -- SpawnFlags first: a mob read as Type 2 still counts as a mob; a non-mob of Type 2 or 3 gets nothing, even as target.

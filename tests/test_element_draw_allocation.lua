@@ -108,7 +108,11 @@ view.context = nil;
 local ranged_display = require('ui.ranged_display');
 local r = s.ranged;
 r.enabled, r.preview, r.show_loss, r.show_window, r.show_ammo, r.show_aim = true, true, true, true, true, true;
-r.show_last, r.show_tp, r.show_facing, r.show_sharpshot = true, true, true, true;
+r.show_last, r.show_tp, r.show_facing, r.show_sharpshot, r.show_ammo_name, r.show_count = true, true, true, true, true, true;
+r.scavenge_move, r.scavenge_chance, r.scavenge_finds, r.scavenge_full, r.show_cast, r.any_target = true, true, true, true, true, true;
+-- The sample's arrows get a name, so the named ammo line is drawn too.
+local saved_resources = AshitaCore.GetResourceManager;
+AshitaCore.GetResourceManager = function() return { GetItemById = function() return { Name = { 'Iron Arrow' } }; end }; end;
 local function ranged_frames(count)
     for _ = 1, count do
         now = now + 1 / 60;
@@ -123,6 +127,7 @@ r.compact = true;
 ranged_frames(600);
 each = alloc.measure(ranged_frames, 600);
 r.compact, r.enabled, r.preview = false, false, false;
+AshitaCore.GetResourceManager = saved_resources;
 assert(each < 0.002, ('Drawing the compact Ranged sample makes %.4f KB a frame'):format(each));
 -- Over an open settings window the samples go on the foreground list, clipped as their windows clip
 -- (resize.sample_list), and still make nothing.

@@ -123,10 +123,14 @@ icons._set_loader_for_tests(function(item)
 end)
 for item = 1, 64 do assert(icons.texture(item) == item + 100000) end
 assert(icons.texture(1) == 100001 and loads[1] == 1)
-assert(icons.texture(65) == 100065 and released[2] == 1 and not released[1], 'Eviction keeps recently used item pictures.')
-assert(icons.texture(2) == 100002 and loads[2] == 2 and released[3] == 1, 'The texture cache is bounded at64 items.')
+-- An evicted picture can still be in this Present's draw list, so it is released at the next Present.
+assert(icons.texture(65) == 100065 and not released[2] and not released[1], 'Eviction releases nothing while drawing.')
+icons.frame()
+assert(released[2] == 1 and not released[1], 'Eviction keeps recently used item pictures, and the next Present releases the one evicted.')
+assert(icons.texture(2) == 100002 and loads[2] == 2 and not released[3], 'The texture cache is bounded at 64 items.')
 assert(#state.reads == 0 and state.creates == 0, 'The offline loader never reaches game resources.')
 icons.clear(); icons.clear()
+assert(released[3] == 1, 'A clear releases one evicted and not released yet.')
 local total = 0
 for _, value in pairs(released) do total = total + value end
 assert(total == 66, 'Evicted and retained textures are each released once.')

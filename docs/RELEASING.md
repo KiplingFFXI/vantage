@@ -1,6 +1,6 @@
 # Release checklist
 
-A Vantage release is one addon archive, `vantage-1.7.0-addon.zip`. It holds `addons/vantage/` (the addon) and `LICENSE`, `README.md`, `CHANGELOG.md`, `docs/GUIDE.md` and `docs/INSTALL.md`.
+A Vantage release is one addon archive, `vantage-1.8.0-addon.zip`. It holds `addons/vantage/` (the addon) and `LICENSE`, `README.md`, `CHANGELOG.md`, `docs/GUIDE.md` and `docs/INSTALL.md`.
 
 Don't change the version unless the author tells you to release. Keep `vantage/vantage.lua` and the newest changelog heading at the same version.
 
@@ -16,7 +16,7 @@ Don't change the version unless the author tells you to release. Keep `vantage/v
 8. To install it on a game folder, run `tools/install_addon.ps1` in Windows PowerShell. The game can be open:
 
    ```text
-   powershell -NoProfile -ExecutionPolicy Bypass -File tools\install_addon.ps1 -Zip dist\vantage-1.7.0-addon.zip -Sha256 <the printed SHA-256> -Game <game folder>
+   powershell -NoProfile -ExecutionPolicy Bypass -File tools\install_addon.ps1 -Zip dist\vantage-1.8.0-addon.zip -Sha256 <the printed SHA-256> -Game <game folder>
    ```
 
    `Get-Help tools\install_addon.ps1 -Full` says what it checks, where the backup goes and what it does on a failure. With the game open, run `/addon reload vantage` in game right after the install, before you open `/vg`. Until then a loaded Vantage can load some of the new files, such as the settings window's pages, into its old code. Don't change any setting in game while the install runs. A saved settings file counts as a change and puts the old addon back. Read the receipt. Every copied file matches the archive, `settings_before` and `settings_after` are the same, and the old addon is in the dated backup.

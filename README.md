@@ -53,6 +53,8 @@ If you turn it on, a mob's buff lights up on your target and watched enemies whe
 
 **Replace the game's buff icons** hides the game's own buff and debuff icons, so your Self buffs and Self debuffs panels are the only ones on screen. You still cancel a buff with the game's + menu, and its cursor shows on Vantage's icons. It starts off.
 
+**Show my debuffs here too**, on Self buffs, puts your debuffs on that panel after your buffs, so both sit in one panel and nothing covers your debuffs as your buffs grow. It starts off.
+
 **Timer durations** lets you set your own time for a spell, ability or effect, or make it count up. If you turn it on, it also learns times from your own casts.
 
 ### Recasts
@@ -91,7 +93,7 @@ Both start off. **Phantom Roll** shows a roll's total, what it gives you, its lu
 
 ### Ranged
 
-Ranged starts off. It shows how far you are from your target on a bar with your sweet spot marked, as you move, so you never have to guess. A compact tick cuts it to one line that says whether you're in the sweet spot. Ticks add what you lose where you stand, the sweet spot's numbers, your ammo, your aim, your last shot, the TP a hit gives, a warning to face your target and Sharpshot.
+Ranged starts off. It shows how far you are from your target on a bar with your sweet spot marked, as you move, so you never have to guess. A compact tick cuts it to one line that says whether you're in the sweet spot. Ticks add what you lose where you stand, the sweet spot's numbers, your ammo and its name, your aim, your last shot, how many of your shots at the target landed, the TP a hit gives, a warning to face your target and Sharpshot. Others measure any target with no ranged weapon, say whether a spell reaches it, and tell you when you can Scavenge again and what the zone gives.
 
 ### Overhead icons
 
@@ -131,7 +133,7 @@ The **Hide list** is one list of what's hidden on every display. You can hide Si
 
 ![Alerts](https://raw.githubusercontent.com/KiplingFFXI/vantage/main/docs/images/alerts.png)
 
-**Arrange on screen** (`/vg edit`) outlines every display, locked or not, so you can move it with Shift and the mouse or with the arrow keys. **Moves with** keeps a display next to a spot on the screen, another display, the party list or chat.
+**Arrange on screen** (`/vg edit`) outlines every display, locked or not, so you can move it with Shift and the mouse or with the arrow keys. **Moves with** keeps a display next to a spot on the screen, another display, the party list or chat. With **Stay put while it's gone**, it keeps its place while the display it follows isn't showing.
 
 ![Arrange on screen with the grid](https://raw.githubusercontent.com/KiplingFFXI/vantage/main/docs/images/edit-mode.png)
 

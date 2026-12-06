@@ -131,13 +131,13 @@ P.main, P.main_level, P.spells = 5, 75, { [260] = true };
 assert(#drawn(s, view(), 'target').edges == 2, 'Back to a RDM with Dispel.');
 
 -- Settings: fresh defaults off with the glow on, a save without the light loads with it off, tidy keeps a saved
--- choice and turns a bad color back to its default; only the target, watch, self debuffs and party panels have it.
+-- choice and turns a bad color back to its default; the recast panels have none.
 local fresh = defaults.make();
-for _, key in ipairs({ 'target', 'watch', 'self_debuffs', 'party' }) do
+for _, key in ipairs({ 'self_buffs', 'target', 'watch', 'self_debuffs', 'party' }) do
     assert(fresh.panels[key].dispel_light == false and fresh.panels[key].dispel_glow == true, key .. ' starts with the light off and its glow on.');
     assert(fresh.panels[key].dispel_color[1] == 1 and fresh.panels[key].dispel_color[2] == 0.82, key .. ' starts with the overhead light color.');
 end;
-assert(fresh.panels.self_buffs.dispel_light == nil and fresh.panels.spell_recasts.dispel_light == nil, 'The other panels have no light.');
+assert(fresh.panels.spell_recasts.dispel_light == nil and fresh.panels.recasts.dispel_light == nil, 'The recast panels have no light.');
 local old = defaults.make();
 old.panels.target.dispel_light, old.panels.target.dispel_glow, old.panels.target.dispel_color = nil, nil, nil;
 local loaded = defaults.tidy(old);
@@ -153,4 +153,19 @@ assert(loaded.panels.target.dispel_light == true, 'A light saved on stays on.');
 local c = loaded.panels.watch.dispel_color;
 assert(c[1] == 1 and c[2] == 0.82 and c[3] == 0 and c[4] == 0.5, 'A color is clamped, a bad part takes the default.');
 assert(dispel.buffs[40] and dispel.buffs[33] and not dispel.buffs[113], 'Fixture: the shared list.');
+-- The main page's Lit icons rows read Self buffs only while its Show my debuffs here too is on. A save from before Self
+-- buffs had a light takes the stock color there, and still reads as it was saved.
+local look = require('ui.shared_look');
+local old = defaults.make();
+for _, id in ipairs({ 'self_debuffs', 'target', 'party', 'watch' }) do old.panels[id].dispel_color, old.panels[id].dispel_glow = { 1, 0, 0, 1 }, false; end;
+old.overhead.dispel_color, old.overhead.dispel_glow = { 1, 0, 0, 1 }, false;
+old.party_ui.effects.dispel_color, old.party_ui.effects.dispel_glow = { 1, 0, 0, 1 }, false;
+old.panels.self_buffs.dispel_light, old.panels.self_buffs.dispel_glow, old.panels.self_buffs.dispel_color = nil, nil, nil;
+old = defaults.tidy(old);
+local red, glow = look.light(old, 'dispel_color'), look.light(old, 'dispel_glow');
+assert(red and red[1] == 1 and red[2] == 0 and glow == false, 'An older save reads red with no glow, as it was saved.');
+old.panels.self_buffs.with_debuffs = true;
+assert(look.light(old, 'dispel_color') == nil, 'With the tick on, Self buffs counts, and its stock color reads as mixed.');
+look.set_light(old, 'dispel_color', { 0, 1, 0, 1 });
+assert(old.panels.self_buffs.dispel_color[2] == 1 and look.light(old, 'dispel_color'), 'A color picked there sets Self buffs too.');
 return 'The target and watched enemy panels light the mob buffs you can take off now, as overhead';

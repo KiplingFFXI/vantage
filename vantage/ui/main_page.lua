@@ -132,7 +132,7 @@ local groups = {
         timer('Target timers', 'target', 'A timer panel for your target.'),
         timer('Watched enemy timers', 'watch', 'Timers for enemies you watch. Also list enemies I debuff, on its Show tab, adds the ones you debuff.'),
         element('Overhead icons', 'overhead', 'Shows buffs and debuffs above heads in the game world.', 'Display', 'overhead'),
-        element('Ranged', 'ranged', 'While you have a ranged weapon and a monster targeted: a bar of how far you are from your sweet spot, as you move.', 'Display', 'ranged'),
+        element('Ranged', 'ranged', 'While you have a ranged weapon and a monster targeted: a bar of how far you are from your sweet spot, as you move. It can also measure any target and say if you are in casting range.', 'Display', 'ranged'),
     }),
     group('Party', 'Your party and alliance: their buffs, their cooldowns, how far they are and Phantom Roll.', {
         buffs_line, cooldowns_line, distance_row, chains_line,

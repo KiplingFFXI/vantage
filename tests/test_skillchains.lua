@@ -113,6 +113,11 @@ assert(watch.learned[ally] and watch.learned[ally][BURNING_BLADE], 'A member\'s 
 watch:observe(burst, 106, snapshot, s.skillchain);
 view = watch:refresh(106, s, snapshot);
 assert(view.chain.bursts == 1 and view.stats.bursts == 1, 'The burst is counted.');
+-- A skill that missed changes nothing and takes no line in the log, which shows none.
+local logged = #view.log;
+watch:observe(skill(106.5, ally, FAST_BLADE, { resolution = 1, message = 188, param = 0 }), 106.5, snapshot, s.skillchain);
+view = watch:refresh(106.5, s, snapshot);
+assert(#view.log == logged and view.log[1].kind ~= 'missed' and view.chain.step == 1, 'A miss takes no line in the log: ' .. #view.log);
 -- A party member readying a weapon skill on the mob that doesn't combine is a warning. A mob's own move lands on a
 -- player, so it touches that player's chain, not its own.
 watch:observe({ kind = 'chain_ready', actor = mob, actor_name = 'Crab', target = self_id, id = 300 }, 107, snapshot);
@@ -574,6 +579,29 @@ snapshot.pet = nil;
 view = own:refresh(216, s, snapshot);
 assert(#view.yours == 0, 'With no avatar out, no pacts.');
 own:forget_all();
+-- The spells you can burst with are asked about once for each step of the chain, not on each refresh. Only whether each
+-- fits the time left changes in between. Fire is 0.5 seconds to cast, Fire III 3. Blue magic is asked about for your
+-- closers every 5 seconds apart from this, so it isn't counted.
+local asked, has_spell = 0, fake_player.HasSpell;
+fake_player.HasSpell = function(player, id) if not DATA.blue[id] then asked = asked + 1; end return has_spell(player, id); end;
+local bursting, spells_shown = chains.new(), s.burst.show_spells;
+learned[144], learned[146], s.burst.show_spells = true, true, true;
+bursting:observe(skill(300, ally, BURNING_BLADE, {}), 300, snapshot, s.skillchain);
+bursting:observe(skill(303.5, self_id, SHOULDER_TACKLE, { added = 293, added_param = 412 }), 303.5, snapshot, s.skillchain);
+view = bursting:refresh(303.5, s, snapshot);
+local first = asked;
+local function spell_named(id) for _, spell in ipairs(view.spells) do if spell.id == id then return spell; end end end
+assert(first > 0 and spell_named(144) and spell_named(146) and spell_named(146).fits, 'Fusion: Fire and Fire III, and Fire III fits.');
+view = bursting:refresh(304, s, snapshot);
+view = bursting:refresh(305, s, snapshot);
+assert(asked == first and spell_named(144) and #view.spells == 2, 'The same step asks nothing again: ' .. (asked - first));
+local left = view.chain.burst;
+view = bursting:refresh(303.5 + left - 2 + 1.5, s, snapshot);
+assert(asked == first and spell_named(144).fits and not spell_named(146).fits, 'With 2 seconds left Fire still fits and Fire III doesn\'t.');
+bursting:observe(skill(306, ally, BURNING_BLADE, { added = 288, added_param = 500 }), 306, snapshot, s.skillchain);
+view = bursting:refresh(306, s, snapshot);
+assert(asked > first, 'The next step asks again.');
+fake_player.HasSpell, learned[144], learned[146], s.burst.show_spells = has_spell, nil, nil, spells_shown;
 -- Blue magic that would close Liquefaction, under Chain Affinity: every learned one until the game sends the set, then
 -- the set ones alone.
 local closers = {};
@@ -597,6 +625,16 @@ bytes[0x04], bytes[0x05], bytes[0x08] = 16, 0, closers[1] - 0x200;
 require('core.dispel').packet(MOCK.packet(0x044, bytes));
 view = own:refresh(224.5, s, snapshot);
 assert(count_blue(view.yours) == 1, 'Once the game sends the set, the set one alone.');
+-- Only party and alliance members' weapon skills are kept: a player passing by isn't.
+local passing, stranger, member = chains.new(), 1003, 1004;
+snapshot.party[2] = { id = member, name = 'Rowan', scope = 'alliance', zone = 102, slot = 6 };
+passing:observe(skill(230, stranger, SAVAGE_BLADE, { id = other_mob }), 230, snapshot, s.skillchain);
+passing:observe(skill(231, member, SAVAGE_BLADE, { id = other_mob }), 231, snapshot, s.skillchain);
+passing:observe(skill(232, ally, FAST_BLADE, { id = other_mob }), 232, snapshot, s.skillchain);
+assert(passing.learned[stranger] == nil, 'A player outside the party and alliance isn\'t kept.');
+assert(passing.learned[member] and passing.learned[member][SAVAGE_BLADE] and passing.learned[ally] and passing.learned[ally][FAST_BLADE],
+    'An alliance member and a party member are.');
+snapshot.party[2] = nil;
 snapshot.self_effects = {};
 AshitaCore.GetMemoryManager = saved_memory;
 reader.watching = false;

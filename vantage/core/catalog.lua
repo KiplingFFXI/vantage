@@ -15,6 +15,10 @@ durations.spells[34].tier, durations.spells[35].tier = 3, 5;
 -- data has both lengths but not that they're exact, and those drops are in the scripts.
 durations.abilities[62] = { effect = 67, seconds = 30, exact = true };
 durations.abilities[174] = { effect = 354, seconds = 300, exact = true };
+-- Utsusemi Ichi, Ni and San put Copy Image on for 15 minutes whatever the tier, with nothing to change it
+-- (globals/spells/enhancing_ninjutsu.lua :119), so they're exact too. The exported data has no length for them, as their
+-- own table there says 0, so a mob's or an alliance member's went after three minutes with no shadow seen going.
+for spell = 338, 340 do durations.spells[spell] = { effect = 66, seconds = 900, exact = true }; end
 local copy_image = durations.effects[66].drops;
 copy_image[#copy_image + 1] = 67;
 durations.effects[67] = { drops = { 36, 66 } };

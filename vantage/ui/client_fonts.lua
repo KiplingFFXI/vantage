@@ -253,6 +253,31 @@ function client_fonts.draw(list, name, text, x, y, size, color)
     return true
 end
 
+-- One walk of a text's glyphs, kept for its passes: each glyph and where it starts. Positions are whole pixels, so a
+-- pass offset added after the walk gives the same corners as walking again at that offset.
+local walked, walked_x, walked_y, walked_count, walked_factor = {}, {}, {}, 0, 1
+
+local function collect_glyph(glyph, dx, dy, factor, x, y)
+    walked_count = walked_count + 1
+    walked[walked_count], walked_x[walked_count], walked_y[walked_count], walked_factor = glyph, x + dx, y + dy, factor
+end
+
+-- Draws the text once per pass, at each pass offset in its color, in the order the passes are given, from a single walk.
+-- false when the font isn't a bitmap font that is up.
+function client_fonts.draw_passes(list, name, text, x, y, size, count, dxs, dys, colors)
+    if not kinds[name] then return false end
+    refresh(name)
+    local face = faces[name]
+    if not face then return false end
+    walked_count = 0
+    walk(face, tostring(text or ''), size, collect_glyph, pixel(x), pixel(y))
+    for pass = 1, count do
+        local dx, dy, color = dxs[pass], dys[pass], colors[pass]
+        for n = 1, walked_count do draw_glyph(walked[n], walked_x[n], walked_y[n], walked_factor, list, dx, dy, color) end
+    end
+    return true
+end
+
 local function countdown_face(name)
     if not kinds[name] then return nil end
     refresh(name)
@@ -267,25 +292,32 @@ local function countdown_face(name)
     return atlas.image and face or nil
 end
 
-local function compact_bounds(face,text,size)
+-- The walk's step is made once, not on each call, so a call whose bounds are kept makes no closure and the JIT can
+-- record it. The bounds it grows are kept beside it, and each walk starts them again.
+local compact_bounds
+do
+local left,top,right,bottom
+local function ink_bounds(glyph,dx,dy,factor)
+    local ink=glyph.countdown_ink
+    if not ink then return end
+    local x1,y1=dx+pixel(ink[1]*factor),dy+pixel(ink[2]*factor)
+    local x2,y2=dx+pixel(ink[3]*factor),dy+pixel(ink[4]*factor)
+    if x2<=x1 or y2<=y1 then return end
+    left,top=math.min(left or x1,x1),math.min(top or y1,y1)
+    right,bottom=math.max(right or x2,x2),math.max(bottom or y2,y2)
+end
+function compact_bounds(face,text,size)
     size=math.max(1,pixel(size or face.size))
     face.compact_metrics=face.compact_metrics or render_cache.new(2048)
     local key=tostring(size)..'\0'..text
     local saved=face.compact_metrics:get(key)
     if saved then return saved[1],saved[2],saved[3],saved[4] end
-    local left,top,right,bottom
-    walk(face,text,size,function(glyph,dx,dy,factor)
-        local ink=glyph.countdown_ink
-        if not ink then return end
-        local x1,y1=dx+pixel(ink[1]*factor),dy+pixel(ink[2]*factor)
-        local x2,y2=dx+pixel(ink[3]*factor),dy+pixel(ink[4]*factor)
-        if x2<=x1 or y2<=y1 then return end
-        left,top=math.min(left or x1,x1),math.min(top or y1,y1)
-        right,bottom=math.max(right or x2,x2),math.max(bottom or y2,y2)
-    end)
+    left,top,right,bottom=nil,nil,nil,nil
+    walk(face,text,size,ink_bounds)
     local result={left or 0,top or 0,right or 0,bottom or 0}
     face.compact_metrics:put(key,result)
     return result[1],result[2],result[3],result[4]
+end
 end
 
 function client_fonts.measure_countdown(name,text,size,compact)
@@ -348,15 +380,19 @@ local function replay_foreground(face,list,text,x,y,size,compact,count,dxs,dys,c
     return true
 end
 
+-- The face's replay is made outside countdown_renderer, so a call that finds it made makes no closure and the JIT can
+-- record it.
+local function make_replay(face)
+    return function(list,text,x,y,size,compact,count,dxs,dys,colors)
+        return replay_foreground(face,list,text,x,y,size,compact,count,dxs,dys,colors)
+    end
+end
+
 -- Draws every pass of one countdown from a single walk, or nil while the font's countdown atlas isn't up.
 function client_fonts.countdown_renderer(name)
     local face=countdown_face(name)
     if not face then return nil end
-    if not face.countdown_replay then
-        face.countdown_replay=function(list,text,x,y,size,compact,count,dxs,dys,colors)
-            return replay_foreground(face,list,text,x,y,size,compact,count,dxs,dys,colors)
-        end
-    end
+    if not face.countdown_replay then face.countdown_replay=make_replay(face) end
     return face.countdown_replay
 end
 

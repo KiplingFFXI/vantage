@@ -173,6 +173,8 @@ end;
 if HELD or TYPING then rawset(imgui, 'InputTextWithHint', search_box); end;
 local gui_manager = { GetVisible = function() return true; end };
 AshitaCore.GetGuiManager = function() return gui_manager; end;
+-- The game's graphics device, the same one each frame, so the check for a new one finds none, as in play.
+AshitaCore.GetDirect3DDevice = function() return 0x1000000; end;
 
 require('client_art_fixture')();
 
@@ -265,8 +267,12 @@ local spell_names = { [57] = { Name = { 'Haste' } }, [86] = { Name = { 'Barsleep
 -- as in the game, and not again every second as one the client doesn't have.
 local ability_names = { [564] = { Name = { 'Charm' } }, [581] = { Name = { 'Fight' } }, [582] = { Name = { 'Heel' } },
     [584] = { Name = { 'Sic' } }, [590] = { Name = { 'Reward' } }, [597] = { Name = { 'Call Beast' } } };
+-- The client's effect names: Phoenix's, as the catalog has them, so each effect is named once, as in the game, and not
+-- asked for again every frame.
+local catalog_rows = require('data.catalog');
 local resources = { GetSpellById = function(_, id) return spell_names[id]; end,
-    GetAbilityById = function(_, id) return ability_names[id]; end };
+    GetAbilityById = function(_, id) return ability_names[id]; end,
+    GetString = function(_, kind, id) return kind == 'buffs.names' and catalog_rows[id] and catalog_rows[id].name or nil; end };
 AshitaCore.GetResourceManager = function() return resources; end;
 -- With the pet out, slots 4 to 9 hold six of its commands' timers.
 local pet_timers = { [4] = 102, [5] = 103, [6] = 104, [7] = 97, [8] = 100, [9] = 152 };

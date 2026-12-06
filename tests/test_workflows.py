@@ -20,7 +20,8 @@ WORKFLOWS = ROOT / '.github/workflows'
 X, Y, T = '1' * 40, '2' * 40, '3' * 40
 # The Python tests verify.yml leaves out besides the preview tests, which open a window. These read the game's art and
 # skip without it.
-GAME_ART = {'action_icons_client', 'draw_digest', 'frame_search', 'frame_shut_cost', 'frame_window_cost'}
+GAME_ART = {'action_icons_client', 'draw_digest', 'frame_harness_game_reads', 'frame_search', 'frame_shut_cost',
+            'frame_window_cost'}
 
 
 def git_bash():

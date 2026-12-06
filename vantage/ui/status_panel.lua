@@ -280,8 +280,14 @@ show_rows[#show_rows + 1], show_rows[#show_rows + 2], show_rows[#show_rows + 3] 
 for _, item in ipairs({
     frame.tick('Light up buffs you can remove', 'dispel_light', 'A mob\'s buff lights up when your job and level can take it off now: Dispel, Magic Finale, Blank Gaze or Dark Shot, learned or set. Debuffs never light.', {
         only = function(c) return c.id == 'target' or c.id == 'watch'; end, alias = 'Mob buffs dispel dispellable lit light up Magic Finale Blank Gaze Dark Shot' }),
+    frame.tick('Show my debuffs here too', 'with_debuffs', 'Your debuffs show on this panel after your buffs, so they move along as your buffs come and go. Self debuffs shows nothing while this is on, except while When to show hides this panel. This panel\'s Filters go for your debuffs here.', {
+        only = only_on('self_buffs'), alias = 'Combine merge buffs and debuffs one panel together same display' }),
+    frame.tick('Debuffs first', 'debuffs_first', 'Puts your debuffs before your buffs. Pinned rows still come first.', {
+        only = function(c) return c.id == 'self_buffs' and c.p.with_debuffs; end, shown_by = 'Show my debuffs here too', alias = 'Debuffs before buffs order' }),
+    frame.note('Your debuffs show on Self buffs now, as its Show my debuffs here too is on, so this panel stays empty.', {
+        only = function(c) return c.id == 'self_debuffs' and defaults.debuffs_with_buffs(c.s); end }),
     frame.tick('Light up debuffs you can remove', 'dispel_light', 'A debuff lights up when your job and level can take it off now with a spell you\'ve learned: Poisona, Paralyna, Blindna, Silena, Cursna, Viruna, Stona or Erase.', {
-        only = function(c) return c.id == 'self_debuffs' or c.id == 'party'; end, alias = 'cleanse erase poisona paralyna blindna silena cursna viruna stona white mage whm lit' }),
+        only = function(c) return c.id == 'self_debuffs' or c.id == 'party' or c.id == 'self_buffs' and c.p.with_debuffs; end, alias = 'cleanse erase poisona paralyna blindna silena cursna viruna stona white mage whm lit' }),
     frame.tick('Hide while I target myself', 'hide_self', 'Your own effects already show on Self buffs and Self debuffs.', {
         only = only_on('target'), alias = 'Hide target timers when targeting myself self own target' }),
     frame.note('Hidden now, because you\'re targeting yourself.', {

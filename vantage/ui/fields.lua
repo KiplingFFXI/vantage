@@ -12,6 +12,8 @@ fields.slack = SLACK
 
 -- Each part's value and whether it is known, refilled whole by each call to fields.build and read only inside it.
 local values, known = {}, {}
+-- Read in place of a panel's map of a part's own label, color and the like when it has none, so none is made.
+local NONE = {}
 
 -- soon: the countdown takes time_color whatever else colors it.
 function fields.build(row, panel, style, now, time, clock, name, time_color, soon)
@@ -24,7 +26,7 @@ function fields.build(row, panel, style, now, time, clock, name, time_color, soo
     known.name, known.target, known.source, known.elapsed = true, row.entity_name ~= nil, row.source_name ~= nil, row.start ~= nil
     known.total = row.total ~= nil
     known.time = row.status ~= 'unknown' and row.deadline ~= nil or row.count_up == true and row.start ~= nil
-    local colors = panel.colors or {}
+    local colors = panel.colors or NONE
     local entries = {}
     -- A field with no value is left out like a missing countdown: a target or caster with no name, and a start or full
     -- duration that was never seen.
@@ -32,7 +34,7 @@ function fields.build(row, panel, style, now, time, clock, name, time_color, soo
         if panel['show_' .. id] and known[id]
             and not (id == 'time' and (clock == '' or tonumber(row.effect)==269 and row.domain~='recast')) then
             local value = values[id] or ''
-            local label = (panel.field_labels or {})[id]
+            local label = (panel.field_labels or NONE)[id]
             if label == nil then label = id == 'total' and ranged and 'Range' or labels[id] or '' end
             if label ~= '' and panel.label_position ~= 'hidden' then
                 local separator = panel.label_separator or ' '
@@ -41,10 +43,10 @@ function fields.build(row, panel, style, now, time, clock, name, time_color, soo
             local color = id == 'time' and (colors.value or (style.status_time_color and time_color) or style.value_color or style.text_color)
                 or id == 'name' and (colors.label or style.label_color or style.text_color)
                 or (colors.detail or style.detail_color or style.text_color)
-            local entry = { id = id, text = value, color = id == 'time' and soon and time_color or (panel.field_colors or {})[id] or color,
-                size = style.font_size, priority = (panel.field_priority or {})[id] or priorities[id] or 50,
-                alignment = (panel.field_alignments or {})[id] or (id == 'time' and 'right' or panel.alignment or 'left'),
-                newline = (panel.field_newlines or {})[id], divider = (panel.field_dividers or {})[id], known = known[id] }
+            local entry = { id = id, text = value, color = id == 'time' and soon and time_color or (panel.field_colors or NONE)[id] or color,
+                size = style.font_size, priority = (panel.field_priority or NONE)[id] or priorities[id] or 50,
+                alignment = (panel.field_alignments or NONE)[id] or (id == 'time' and 'right' or panel.alignment or 'left'),
+                newline = (panel.field_newlines or NONE)[id], divider = (panel.field_dividers or NONE)[id] }
             if id == 'time' then
                 entry.countdown, entry.clock = true, clock
                 entry.countdown_bold, entry.countdown_shadow = panel.countdown_bold, panel.countdown_shadow

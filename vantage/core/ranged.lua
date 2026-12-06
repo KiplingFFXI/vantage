@@ -1,7 +1,8 @@
 -- The Ranged display (settings.ranged). While you have a ranged weapon or throwing ammo on and a monster targeted, it
 -- shows how far you are from it, on a bar marked with your sweet spot, and what being too close or too far costs. It
--- can add the sweet spot's numbers, your ammo, your aim, how your last shot landed, the TP a hit gives, whether you
--- face the target and Sharpshot. It reads your gear, your race and level, the target's size and both places from the
+-- can add the sweet spot's numbers, your ammo, your aim, how your last shot landed, how many of your shots at the target
+-- landed, the TP a hit gives, whether you face the target and Sharpshot. With its ticks on, it also measures any target
+-- with no ranged weapon needed, and says whether a 20 yalm spell reaches it. It reads your gear, your race and level, the target's size and both places from the
 -- client, and your aim and shots from what the game sent (core/observer.lua); it sends nothing. ui/ranged_display.lua
 -- draws it, and reads where you stand every frame (read), so the bar moves as you do.
 --
@@ -16,7 +17,9 @@
 --   up to 20% at 25 yalms, rounded up (ranged_utilities.lua :65-93). Past it also takes up to half your level off your
 --   accuracy, rounded down, unless Sharpshot is on (:95-119). A hit with no attack loss pummels, one that loses 15
 --   or less hits squarely, and the rest hit plainly. A critical hit says so whatever it lost
---   (battle_entity.cpp :3336-3363). A Barrage or Sange hit says so in their place (:3466-3471).
+--   (battle_entity.cpp :3336-3363). A Barrage or Sange hit says so in their place (:3466-3471). A shot with more than
+--   one arrow tries each in turn and stops at the first miss, and it reads as landed when any arrow did, so its message
+--   tells only how its first arrow went (:3251-3300 and :3342-3370).
 -- - The aim is the ranged weapon's delay, or the throwing ammo's with none, times 1000 / 120 ms, less Snapshot and the
 --   like (battle_entity.cpp :588-617, range_state.cpp :75-123). Standing more than 0.3 yalms along the ground from where
 --   the aim began when it ends stops the shot (range_state.cpp :160-165 and :315-325).
@@ -27,10 +30,23 @@
 --   (src/map/utils/battleutils.cpp :1810-1838), by the era formula (modules/era/lua/combat/basic/tp.lua :11-27). That
 --   module runs while the content restriction is on and Seekers of Adoulin is off, as Phoenix's live settings have it.
 --   Store TP isn't counted.
+-- - Scavenge, as Phoenix's era module runs it (modules/era/lua/globals/job_utils/ranger.lua :67-143): in a zone with no
+--   list it finds nothing and keeps no spot. Otherwise it keeps where you stand, X and Z floored to whole yalms, until
+--   you zone, and finds nothing when the last spot is 2 yalms or less from this one along the ground. That check is
+--   skipped when the last spot's X is 0 or less. It never refuses when the last spot's Z is below 0 either: the spot is
+--   kept in local variables, which hold a whole number from 0 up (src/map/lua/lua_base_entity.h :98-99), so a Z below 0
+--   wraps to a huge one that no spot is near. Then it finds something at 25% plus your gear's Scavenge bonus, one
+--   pick from the zone's four items and one of its supplies. A full inventory stops it being used
+--   (scripts/globals/job_utils/ranger.lua :72-78). It is Ranger's at level 10 (sql/abilities.sql).
+-- - A spell reaches its range plus the target's hitbox and the caster's, center to center with height counted
+--   (src/map/ai/states/magic_state.cpp :425 and :435). Cure, Raise and most other spells have a range of 20
+--   (sql/spell_list.sql :170 and :181, spell_range 200 read in tenths at src/map/spell.cpp :536). Ninjutsu has 16
+--   (:489) and some blue magic less, which the casting range doesn't fit. A player's hitbox goes by race, as above, and
+--   anything else's is its model's.
 local ranged = {};
 local DATA = require('data.ranged');
 local numbers = require('ui.numbers');
-local call = require('core.guard').call;
+local call, resource_name = require('core.guard').call, require('core.guard').resource_name;
 local bit = require('bit');
 local finite = numbers.finite;
 local floor, ceil, abs, sqrt, atan2, pi, max, min = math.floor, math.ceil, math.abs, math.sqrt, math.atan2, math.pi, math.max, math.min;
@@ -42,22 +58,27 @@ local MOVE = 0.3;
 -- Each race's hitbox, by race id: 5 and 6 are Tarutaru, 8 Galka.
 local SIZES = { [5] = 0.3, [6] = 0.3, [8] = 0.8 };
 local SIZE = 0.4;
+local CAST = 20;
 local SHARPSHOT = 72;
 local ARCHERY, MARKSMANSHIP, THROWING = 25, 26, 27;
 local RANGED_SLOT, AMMO_SLOT = 2, 3;
+local SCAVENGE, RANGER, SCAVENGE_LEVEL = DATA.scavenge, 11, 10;
+ranged.SCAVENGE_TICKS = { 'scavenge_move', 'scavenge_chance', 'scavenge_finds', 'scavenge_full' };
 -- The display's least width, for its tidy, its Width row and its drag.
 ranged.MIN_WIDTH = 220;
 
 function ranged.make()
     return { enabled = false, preview = false, x = 760, y = 560, width = 340, height = 0, locked = true, show_heading = true,
-        show_distance = true, show_loss = false, show_window = false, show_ammo = false, ammo_warn = 12, show_aim = false,
-        show_last = false, show_tp = false, show_facing = false, show_sharpshot = false, hide_no_target = true, compact = false,
+        show_distance = true, show_loss = false, show_window = false, show_ammo = false, show_ammo_name = false, ammo_warn = 12, show_aim = false,
+        show_last = false, show_count = false, show_tp = false, show_facing = false, show_sharpshot = false, hide_no_target = true, compact = false,
+        any_target = false, show_cast = false, scavenge_move = false, scavenge_chance = false, scavenge_finds = false, scavenge_full = false,
         good_color = { 0.42, 0.86, 0.48, 1 }, close_color = { 0.95, 0.82, 0.35, 1 }, far_color = { 0.9, 0.38, 0.36, 1 } };
 end
 
 local table_of, number, rgba = numbers.table_of, numbers.clamp_round, numbers.rgba;
-local SWITCHES = { 'enabled', 'locked', 'show_heading', 'show_distance', 'show_loss', 'show_window', 'show_ammo', 'show_aim',
-    'show_last', 'show_tp', 'show_facing', 'show_sharpshot', 'hide_no_target', 'compact' };
+local SWITCHES = { 'enabled', 'locked', 'show_heading', 'show_distance', 'show_loss', 'show_window', 'show_ammo', 'show_ammo_name', 'show_aim',
+    'show_last', 'show_count', 'show_tp', 'show_facing', 'show_sharpshot', 'hide_no_target', 'compact', 'any_target', 'show_cast',
+    'scavenge_move', 'scavenge_chance', 'scavenge_finds', 'scavenge_full' };
 ranged.COLORS = { 'good_color', 'close_color', 'far_color' };
 
 -- Keys this doesn't know are kept, as the rest of the settings keep them.
@@ -156,22 +177,34 @@ end
 -- How a shot's message reads, for Last shot.
 local RESULTS = { [577] = 'Pummels', [576] = 'Squarely', [352] = 'Hit', [353] = 'Critical hit', [354] = 'Miss', [31] = 'Shadows took it',
     [157] = 'Barrage hit', [77] = 'Sange hit', [382] = 'Absorbed' };
+-- The messages a shot's count takes: every one that landed, and a miss. Shadows and a stopped aim aren't counted.
+local LANDED = { [577] = true, [576] = true, [352] = true, [353] = true, [157] = true, [77] = true, [382] = true };
+local MISS = 354;
 
 local methods = {};
 methods.__index = methods;
 
 function ranged.new()
-    return setmetatable({ state = { gear = {} }, frame = {}, aim = nil, last = nil, longest = nil }, methods);
+    return setmetatable({ state = { gear = {} }, frame = {}, aim = nil, last = nil, longest = nil, count = nil }, methods);
 end
 
 function methods:clear()
-    self.aim, self.last, self.longest, self.aim_gear = nil, nil, nil, nil;
+    self.aim, self.last, self.longest, self.aim_gear, self.spot, self.count = nil, nil, nil, nil, nil, nil;
 end
+
+local function position(entities, index)
+    local x, y, z = call(entities, 'GetLocalPositionX', index), call(entities, 'GetLocalPositionY', index),
+        call(entities, 'GetLocalPositionZ', index);
+    if finite(x) and finite(y) and finite(z) then return x, y, z; end
+end
+
+local function entity_index(value) return finite(value) and value > 0 and value <= 0x8FF; end
 
 -- Your aim beginning or stopped, or your shot going off. A finished aim's length is kept, the longest since you last
 -- changed your ranged weapon or ammo, so the next aim's countdown goes by what Snapshot and the like left of it. Rapid
--- Shot only makes one shorter, so the longest isn't one it cut.
-function methods:observe(observation, now)
+-- Shot only makes one shorter, so the longest isn't one it cut. snapshot is the game's state now, for a Scavenge seen
+-- while the display is off and its own state isn't refreshed.
+function methods:observe(observation, now, snapshot)
     if observation.kind == 'ranged_start' then
         if observation.stopped then
             if self.aim then self.last = 'Stopped'; end
@@ -188,7 +221,38 @@ function methods:observe(observation, now)
         end
         self.aim = nil;
         self.last = RESULTS[observation.message] or 'Hit';
+        -- The count on the monster this shot was at, started over when it was at another, or at this one after it was
+        -- seen dead or gone.
+        local message, target = observation.message, observation.target;
+        if (LANDED[message] or message == MISS) and target then
+            local count = self.count;
+            if not count or count.target ~= target or count.ended then
+                count = { target = target, hits = 0, shots = 0 };
+                self.count = count;
+            end
+            count.shots = count.shots + 1;
+            if message ~= MISS then count.hits = count.hits + 1; end
+        end
+    elseif observation.kind == 'scavenge' then
+        -- The spot the server keeps: X and Y here run along the ground, as its X and Z. It is kept with the display and
+        -- the Scavenge ticks off too, so one turned on after a Scavenge knows it.
+        local state = self.state;
+        local zone, own = state.zone, state.own_index;
+        if snapshot then
+            local entity = snapshot.entities and snapshot.entities[snapshot.id];
+            zone, own = snapshot.zone, entity and entity.index;
+        end
+        local x, y;
+        if SCAVENGE.zones[zone or 0] and entity_index(own) then
+            x, y = position(call(call(AshitaCore, 'GetMemoryManager'), 'GetEntity'), own);
+        end
+        self.spot = x and { x = floor(x), y = floor(y), zone = zone } or nil;
     end
+end
+
+-- An item's name from your game, or nil.
+local function item_name(id)
+    return id and resource_name(call(call(AshitaCore, 'GetResourceManager'), 'GetItemById', id), 60) or nil;
 end
 
 local function item_in(inventory, slot)
@@ -201,14 +265,16 @@ local function item_in(inventory, slot)
     return id, finite(count) and count or 0;
 end
 
--- At each refresh: your gear, level, race and Sharpshot, and your target if it's a monster. The state is kept and
--- refilled, and read reads it each frame. Returns the watch, for the display to read.
+-- At each refresh: your gear, level, race and Sharpshot, your target if it's a monster, and any target while a tick
+-- measures it. The state is kept and refilled, and read reads it each frame. Returns the watch, for the display to read.
 function methods:refresh(now, settings, snapshot)
     local state = self.state;
     local inventory = call(call(AshitaCore, 'GetMemoryManager'), 'GetInventory');
     local ranged_id = item_in(inventory, RANGED_SLOT);
     local ammo_id, count = item_in(inventory, AMMO_SLOT);
     state.ammo = count;
+    -- The ammo's name is looked up again only when the ammo changes, or when the game had none for it.
+    if ammo_id ~= state.ammo_id or not state.ammo_name then state.ammo_id, state.ammo_name = ammo_id, item_name(ammo_id); end
     state.can = ranged.gear(ranged_id, ammo_id, state.gear) ~= nil;
     state.gear_key = (ranged_id or 0) * 65536 + (ammo_id or 0);
     if self.aim_gear and self.aim_gear ~= state.gear_key then self.longest, self.aim_gear = nil, nil; end
@@ -222,16 +288,108 @@ function methods:refresh(now, settings, snapshot)
     state.own_index = own and own.index or nil;
     state.target_id = target and target.kind == 'monster' and target.id or nil;
     state.target_index = state.target_id and target.index or nil;
+    local config = settings and settings.ranged;
+    state.any = type(config) == 'table' and config.any_target == true;
+    state.cast = type(config) == 'table' and config.show_cast == true;
+    state.near_id = (state.any or state.cast) and target and target.id or nil;
+    state.near_index = state.near_id and target.index or nil;
+    -- The hit count stays on its monster's corpse and ends with it: the next shot at it starts over, and the count goes
+    -- once the monster is seen back up. Another in its place ends it too, and one out of your spawn list leaves its
+    -- place empty and keeps it. A monster's place in the entity list is its id's low 12 bits, so this works for one
+    -- you shot at without targeting it.
+    local counted = self.count;
+    local index = counted and counted.target >= 0x1000000 and counted.target % 0x1000;
+    local entities = index and entity_index(index) and call(call(AshitaCore, 'GetMemoryManager'), 'GetEntity');
+    if entities then
+        local id = call(entities, 'GetServerId', index);
+        if id == counted.target then
+            if call(entities, 'GetHPPercent', index) == 0 then counted.ended = true;
+            elseif counted.ended then self.count = nil; end
+        elseif finite(id) and id ~= 0 then
+            counted.ended = true;
+        end
+    end
+    self:scavenge(settings and settings.ranged, snapshot, inventory);
     return self;
 end
 
-local function position(entities, index)
-    local x, y, z = call(entities, 'GetLocalPositionX', index), call(entities, 'GetLocalPositionY', index),
-        call(entities, 'GetLocalPositionZ', index);
-    if finite(x) and finite(y) and finite(z) then return x, y, z; end
+-- The zone's Scavenge items into list, each with its share of what a find gives. Returns whether the game had no name
+-- for one.
+local function fill_finds(list, zone)
+    local missing, at = false, 0;
+    local item_share = 1 / (#zone.items + 1);
+    for group = 1, 2 do
+        local ids = group == 1 and zone.items or zone.supplies;
+        local share = group == 1 and item_share or item_share / #ids;
+        for _, id in ipairs(ids) do
+            at = at + 1;
+            local name = item_name(id);
+            missing = missing or name == nil;
+            list[at] = list[at] or {};
+            list[at].name, list[at].share = name or ('Item ' .. id), share;
+        end
+    end
+    for index = at + 1, #list do list[index] = nil; end
+    return missing;
 end
 
-local function entity_index(value) return finite(value) and value > 0 and value <= 0x8FF; end
+-- Whether you have Scavenge, and with a Scavenge tick on: your chance, whether your inventory is full and what this
+-- zone gives. A zone change drops the spot the server kept.
+function methods:scavenge(config, snapshot, inventory)
+    local state = self.state;
+    local sub_level = snapshot and snapshot.sub_level;
+    state.zone = snapshot and snapshot.zone or nil;
+    if self.spot and self.spot.zone ~= state.zone then self.spot = nil; end
+    local has = snapshot and (snapshot.job == RANGER and state.level >= SCAVENGE_LEVEL
+        or snapshot.sub_job == RANGER and finite(sub_level) and sub_level >= SCAVENGE_LEVEL);
+    local wanted = false;
+    if has and type(config) == 'table' then
+        for _, key in ipairs(ranged.SCAVENGE_TICKS) do wanted = wanted or config[key] == true; end
+    end
+    state.scavenge = wanted;
+    if not wanted then return; end
+    local bonus = 0;
+    for slot = 0, 15 do
+        local id = item_in(inventory, slot);
+        bonus = bonus + (id and SCAVENGE.gear[id] or 0);
+    end
+    state.scavenge_chance = min(100, SCAVENGE.chance + bonus);
+    local count, most = call(inventory, 'GetContainerCount', 0), call(inventory, 'GetContainerCountMax', 0);
+    state.bag_full = finite(count) and finite(most) and most > 0 and count >= most;
+    -- The zone's names are looked up once a zone, and again while the game had none for one.
+    if state.finds_zone ~= state.zone or state.finds_missing then
+        local zone = SCAVENGE.zones[state.zone or 0];
+        state.finds_zone, state.finds_missing = state.zone, false;
+        state.finds_list = state.finds_list or {};
+        state.finds = zone and state.finds_list or false;
+        if zone then state.finds_missing = fill_finds(state.finds_list, zone); end
+    end
+end
+
+-- Any target's distance this frame, with Show the distance without a ranged weapon or the casting range on:
+-- frame.near (nil with no target in view) and frame.cast_out (yalms past a 20 yalm spell's reach, 0 or less in it, nil
+-- with the casting range off).
+function methods:read_near(frame)
+    local state = self.state;
+    frame.near, frame.cast_out = nil, nil;
+    local own, at = state.own_index, state.near_index;
+    if not (state.near_id and entity_index(own) and entity_index(at)) then return; end
+    local entities = call(call(AshitaCore, 'GetMemoryManager'), 'GetEntity');
+    if call(entities, 'GetServerId', at) ~= state.near_id then return; end
+    local x, y, z = position(entities, own);
+    local tx, ty, tz = position(entities, at);
+    if not (x and tx) then return; end
+    local dx, dy, dz = tx - x, ty - y, tz - z;
+    frame.near = sqrt(dx * dx + dy * dy + dz * dz);
+    if not state.cast then return; end
+    local size;
+    if state.near_id < 0x1000000 then size = SIZES[call(entities, 'GetRace', at) or 0] or SIZE;
+    else
+        size = call(entities, 'GetModelHitboxSize', at);
+        size = finite(size) and size >= 0 and size or 0;
+    end
+    frame.cast_out = frame.near - (CAST + (SIZES[call(entities, 'GetRace', own) or 0] or SIZE) + size);
+end
 
 -- Where you stand against your target this frame, from the state a refresh made: frame.shown says you can shoot,
 -- frame.distance (nil with no target in view), frame.start and frame.finish (the sweet spot, hitboxes in), frame.attack and frame.accuracy (what the distance costs), frame.band ('pummel', 'squarely', 'plain' or 'out'),
@@ -240,10 +398,13 @@ function methods:read(now)
     local state, frame = self.state, self.frame;
     frame.shown, frame.distance, frame.facing, frame.moved = state.can, nil, nil, nil;
     frame.attack, frame.accuracy, frame.band = nil, nil, nil;
+    self:read_scavenge(frame);
+    self:read_near(frame);
     if not state.can then return frame; end
     local gear = state.gear;
     -- A throwing weapon in the ranged slot has no ammo count to show.
     frame.kind, frame.ammo, frame.level, frame.sharpshot = gear.kind, gear.uses_ammo and state.ammo or nil, state.level, state.sharpshot;
+    frame.ammo_name = gear.uses_ammo and state.ammo_name or nil;
     frame.tp = ranged.tp(gear.tp_delay);
     -- An aim that never ended, as one the game cut with no word, is dropped once it's well past its time.
     local estimate = self.longest or gear.aim_delay / 120;
@@ -251,6 +412,9 @@ function methods:read(now)
     frame.aim_time, frame.aiming = estimate, self.aim ~= nil;
     frame.aim_left = self.aim and max(0, estimate - (now - self.aim.started)) or nil;
     frame.last = self.last;
+    local count = self.count;
+    if count and count.target == state.target_id then frame.hits, frame.shots = count.hits, count.shots;
+    else frame.hits, frame.shots = nil, nil; end
     local entities = call(call(AshitaCore, 'GetMemoryManager'), 'GetEntity');
     local own, at = state.own_index, state.target_index;
     local own_size = SIZES[entity_index(own) and call(entities, 'GetRace', own) or 0] or SIZE;
@@ -287,6 +451,25 @@ function methods:read(now)
     return frame;
 end
 
+-- Scavenge this frame, with a Scavenge tick on and the ability yours: frame.scavenge, frame.finds (the zone's items, each
+-- with its share of what a find gives, or false with none here), frame.scavenge_chance, frame.bag_full and
+-- frame.scavenge_left (nil when this spot is far enough from the last one, else about how far is left to move).
+function methods:read_scavenge(frame)
+    local state = self.state;
+    frame.scavenge, frame.scavenge_left = state.scavenge, nil;
+    if not state.scavenge then return; end
+    frame.finds, frame.scavenge_chance, frame.bag_full = state.finds, state.scavenge_chance, state.bag_full;
+    local spot = self.spot;
+    if not (state.finds and spot and spot.x > 0 and spot.y >= 0 and entity_index(state.own_index)) then return; end
+    local x, y = position(call(call(AshitaCore, 'GetMemoryManager'), 'GetEntity'), state.own_index);
+    if not x then return; end
+    local dx, dy = floor(x) - spot.x, floor(y) - spot.y;
+    if dx * dx + dy * dy > SCAVENGE.move * SCAVENGE.move then return; end
+    -- To the far edge of the yalm past the limit, from the middle of the last spot's yalm.
+    dx, dy = x - spot.x - 0.5, y - spot.y - 0.5;
+    frame.scavenge_left = max(0.1, SCAVENGE.move + 0.5 - sqrt(dx * dx + dy * dy));
+end
+
 -- What Sample displays shows: a level 75 Hume with a longbow and arrows, 9.2 yalms from a monster with a hitbox of 1.2,
 -- aiming.
 local sample = {};
@@ -294,6 +477,8 @@ function ranged.sample(now)
     local gear = ranged.gear(17160, 17318, sample.gear or {});
     sample.gear = gear;
     sample.shown, sample.kind, sample.ammo, sample.level, sample.sharpshot = true, gear.kind, 87, 75, false;
+    -- Looked up once a name is found, as a draw makes nothing.
+    sample.ammo_name = sample.ammo_name or item_name(17318);
     sample.start, sample.finish = gear.start + SIZE + 1.2, gear.finish + SIZE + 1.2;
     sample.base_start, sample.base_finish = gear.start, gear.finish;
     sample.distance = 9.2 + 0.6 * math.sin(now / 2);
@@ -303,6 +488,14 @@ function ranged.sample(now)
     local cycle = now % 6;
     sample.aim_time, sample.aiming, sample.aim_left = 4.5, cycle < 4.5, cycle < 4.5 and 4.5 - cycle or nil;
     sample.last = 'Pummels';
+    sample.hits, sample.shots = 14, 16;
+    sample.near, sample.cast_out = sample.distance, sample.distance - (CAST + SIZE + 1.2);
+    -- Scavenge as a Ranger with Hunter's Socks in West Ronfaure, 1.4 yalms short of the next spot, inventory full.
+    sample.scavenge, sample.scavenge_chance, sample.bag_full, sample.scavenge_left = true, SCAVENGE.chance + SCAVENGE.gear[14099], true, 1.4;
+    if not sample.finds or sample.finds_missing then
+        sample.finds = sample.finds or {};
+        sample.finds_missing = fill_finds(sample.finds, SCAVENGE.zones[100]);
+    end
     return sample;
 end
 

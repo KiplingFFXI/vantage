@@ -13,6 +13,7 @@ local wanted = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6]
 local starts = { [7] = true, [8] = true };
 local finishes = { [2] = true, [3] = true, [4] = true, [11] = true, [13] = true };
 local STOPPED = 0x7073;
+local SCAVENGE = 56;
 local own_pet;
 -- Set by vantage.lua while the Ranged display is on. Your own ranged attack start (12) is read then, as it begins and
 -- as it is stopped (Phoenix src/map/ai/states/range_state.cpp :127-138, src/map/action/interrupts.cpp :172-191), and
@@ -907,9 +908,17 @@ local function action_events(action, snapshot, now)
     end
     -- Your ranged attack's result, for the Ranged display: its first row's message, as a hit (352), a critical hit (353),
     -- a miss (354), hits squarely (576), pummels (577) or shadows taking it (31) (src/map/entities/battle_entity.cpp
-    -- :3179-3362).
+    -- :3179-3362), and the monster it was at.
     if observer.ranged and action.actor == snapshot.id and action.category == 2 then
-        out[#out + 1] = { kind = 'ranged_shot', message = action.rows[1].message };
+        out[#out + 1] = { kind = 'ranged_shot', message = action.rows[1].message, target = action.rows[1].target };
+    end
+    -- Your Scavenge (ability 56) going off, for the Ranged display's Scavenge lines: found nothing (139) or found an
+    -- item (140, 674) (Phoenix modules/era/lua/globals/job_utils/ranger.lua :67-143). The Fire and Brimstone earring
+    -- says neither, and the server keeps no spot for it. It is read with the display off too, so the display knows the
+    -- spot when it is turned on.
+    if action.actor == snapshot.id and action.category == 6 and action.id == SCAVENGE then
+        local message = action.rows[1] and action.rows[1].message;
+        if message == 139 or message == 140 or message == 674 then out[#out + 1] = { kind = 'scavenge' }; end
     end
     -- Your avatar's pact going off is a use of it too. Phoenix starts a pact's cooldown when the move goes off, not
     -- when you use the pact (scripts/globals/job_utils/summoner.lua onUseBloodPact), and the move has the pact's own id

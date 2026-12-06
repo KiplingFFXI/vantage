@@ -139,9 +139,12 @@ local function chain_title(chain, letters, tagged, named)
         if tagged then return join(name, letters and join(' (', chains.letters(chain.chain), ')') or nil); end
         return join(name, ', level ', tostring(chain.tier), letters and join(' (', chains.letters(chain.chain), ')') or nil);
     end
-    local names = {};
-    for _, property in ipairs(chain.properties or EMPTY) do names[#names + 1] = TYPES[property].name; end
-    return join(named and '' or 'Opened: ', table.concat(names, ', '));
+    -- Joined a name at a time, so a line drawn before makes nothing.
+    local names;
+    for _, property in ipairs(chain.properties or EMPTY) do
+        names = names and join(names, ', ', TYPES[property].name) or TYPES[property].name;
+    end
+    return join(named and '' or 'Opened: ', names);
 end
 
 -- The wait or the time left, and its color.
@@ -258,9 +261,10 @@ local function fill_skillchain(view, config, s, now, sample, settings)
     end
     if config.show_timer and not chain.over then add('skillchain', nil, nil, nil, nil, nil, 'bar'); end
     if config.show_route and chain.route and #chain.route > 1 then
-        local parts = {};
-        for _, step in ipairs(chain.route) do parts[#parts + 1] = step.skill; end
-        add('skillchain', table.concat(parts, ARROW), detail_ink);
+        -- Joined a skill at a time, so a route drawn before makes nothing.
+        local route = chain.route[1].skill;
+        for index = 2, #chain.route do route = join(route, ARROW, chain.route[index].skill); end
+        add('skillchain', route, detail_ink);
     end
     if config.show_reason and chain.reason then add('skillchain', join('Started over: ', chain.reason), warn_ink); end
     if config.show_damage and chain.tier > 0 and chain.damage then

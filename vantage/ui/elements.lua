@@ -164,22 +164,44 @@ function elements.loop(settings)
     end
 end
 
+-- Where each display's anchor last found the display it follows, and which one, for Stay put while it's gone. Kept
+-- only while the game runs and forgotten when the layout changes as a whole, so after a reload, a character switch, a
+-- profile load, an import, Quick setup or a reset of everything or of the displays, a display waits at its fallback spot
+-- until what it follows is back. A place drawn before the
+-- Present after forget came from the old settings, so it isn't kept.
+local last, since = {}, 0;
+function elements.forget()
+    for id in pairs(last) do last[id] = nil; end
+    since = frame + 1;
+end
+
 -- Where id's anchor puts a width x height display, beside a target drawn this Present or the one before, which can be
--- past the screen's edge. Returns x, y, or nothing when it has no anchor or the target isn't there.
+-- past the screen's edge. One that follows another display with Stay put while it's gone on goes beside where that
+-- one last was while it is away, so a move in Arrange on screen shows at once. Returns x, y, or nothing when it has no
+-- anchor or the target isn't there.
 function elements.spot(settings, id, width, height, screen_width, screen_height, target)
     local anchor = elements.anchor(settings, id);
     if not anchors.active(anchor) then return; end
     if anchor.to == 'element' then
         if elements.circular(settings, id) then return; end
         target = target or elements.drawn(anchor.element);
+        local kept = last[id];
+        if target then
+            if (target.frame or frame) >= since then
+                if not kept then kept = {}; last[id] = kept; end
+                kept.x, kept.y, kept.width, kept.height, kept.element = target.x, target.y, target.width, target.height, anchor.element;
+            end
+        elseif anchor.stay and kept and kept.element == anchor.element then
+            target = kept;
+        end
     elseif anchor.to == 'party' then target = elements.party_list;
     elseif anchor.to == 'chat' then target = elements.chat; end
     return anchors.position(anchor, width, height, target, screen_width, screen_height);
 end
 
--- Puts rect where id's anchor puts it, beside a target drawn this Present or the one before. Returns true when the
--- anchor placed it; otherwise rect keeps its fallback spot. The caller keeps it on the screen, then off the chat log
--- with layout.off_chat.
+-- Puts rect where id's anchor puts it, beside a target drawn this Present or the one before, or where Stay put while
+-- it's gone keeps it. Returns true when the anchor placed it; otherwise rect keeps its fallback spot. The caller keeps
+-- it on the screen, then off the chat log with layout.off_chat.
 function elements.place(settings, id, rect, screen_width, screen_height, target)
     local x, y = elements.spot(settings, id, rect.width, rect.height, screen_width, screen_height, target);
     if not x then return false; end

@@ -85,6 +85,24 @@ end
 
 -- cache, when given, keeps the last text read and its decoded value, so reading the same text again skips
 -- decoding it. The value is then shared, so only a caller that never changes it may pass one.
+-- Deeper than any settings, profiles or shared layout go. A file nested deeper was damaged: it reads, but writing it back
+-- goes table by table and runs out of room far down, so every save after would fail.
+local MAX_DEPTH = 100;
+-- Whether value has tables nested deeper than that, walked with a list of its own, so a deep file can't run out of room
+-- here either.
+local function too_deep(value)
+    local tables, depths, count = { value }, { 1 }, 1;
+    while count > 0 do
+        local current, depth = tables[count], depths[count];
+        tables[count], depths[count], count = nil, nil, count - 1;
+        if depth > MAX_DEPTH then return true; end
+        for _, child in pairs(current) do
+            if type(child) == 'table' then count = count + 1; tables[count], depths[count] = child, depth + 1; end
+        end
+    end
+    return false;
+end
+
 function store.read(path, cache)
     local file, _, code = io.open(path, 'rb');
     if (file == nil) then
@@ -107,6 +125,9 @@ function store.read(path, cache)
     local ok, value = pcall(json.decode, text);
     if (not ok or type(value) ~= 'table') then
         return nil, store.name(path) .. ' contains invalid settings. It must be JSON saved as UTF-8. It was kept unchanged.';
+    end
+    if (too_deep(value)) then
+        return nil, store.name(path) .. ' contains settings nested deeper than Vantage saves them. It was kept unchanged.';
     end
     if (cache) then cache.text, cache.value = text, value; end
     return value;

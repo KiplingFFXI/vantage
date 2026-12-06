@@ -8,11 +8,11 @@ local starters = {};
 -- turned on. Item recasts, the party list's Countdowns and distance, and the overhead Other players, Other players'
 -- pets and You ticks aren't here, as they're the player's own picks whatever the role. Nor are the parts of the Pet
 -- display, the icon lights or the party list's strip: a starter turns those on, and the next one leaves them. No
--- starter turns on Only effects from job abilities, Include me or One row for a cast on several members, but each
--- turns them off, so the party displays show what the role's table says.
+-- starter turns on Only effects from job abilities, Include me, One row for a cast on several members or Show my
+-- debuffs here too, but each turns them off, so the party and self displays show what the role's table says.
 local BASE = {
     panels = {
-        self_buffs = { enabled = true },
+        self_buffs = { enabled = true, with_debuffs = false },
         self_debuffs = { enabled = true, dispel_light = false },
         target = { enabled = false, dispel_light = false },
         party = { enabled = false, mine_only = false, dispel_light = false, abilities_only = false, include_self = false,

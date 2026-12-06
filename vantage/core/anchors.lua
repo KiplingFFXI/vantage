@@ -16,8 +16,10 @@ anchors.aligns = { 'start', 'center', 'end' };
 local across = { top_left = 0, top = 0.5, top_right = 1, left = 0, center = 0.5, right = 1, bottom_left = 0, bottom = 0.5, bottom_right = 1 };
 local down = { top_left = 0, top = 0, top_right = 0, left = 0.5, center = 0.5, right = 0.5, bottom_left = 1, bottom = 1, bottom_right = 1 };
 
+-- stay keeps a display that follows another display where it last sat while that one isn't on the screen.
 function anchors.make()
-    return { to = 'none', point = 'top_left', dx = 0, dy = 0, element = '', side = 'below', align = 'start', gap = 4, offset = 0 };
+    return { to = 'none', point = 'top_left', dx = 0, dy = 0, element = '', side = 'below', align = 'start', gap = 4, offset = 0,
+        stay = false };
 end
 
 -- Snap while moving starts off. While it's on every display snaps but the ones in grid_skip, a list of ids, so a
@@ -45,6 +47,7 @@ function anchors.tidy(value, own, ids)
     out.align = choice(value.align, anchors.aligns, fresh.align);
     out.gap = number(value.gap, -300, 300, fresh.gap);
     out.offset = number(value.offset, -2000, 2000, 0);
+    out.stay = value.stay == true;
     return require('core.store').keep_unknown(out, value);
 end
 

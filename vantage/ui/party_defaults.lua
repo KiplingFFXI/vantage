@@ -83,7 +83,8 @@ function party.make()
     };
 end
 
--- Saved numbers keep this rounding: numeric text counts, and whole-number keys round down.
+-- Saved numbers keep this rounding, and whole-number keys round down. Text saved in place of a number never gets here:
+-- merge, below, puts the default in its place first.
 local numbers = require('ui.numbers');
 local function number(value, low, high, fallback, integer)
     return (integer and numbers.clamp_floor or numbers.clamp)(tonumber(value), low, high, fallback);

@@ -109,6 +109,33 @@ for _, draw in ipairs(images) do
 end
 assert(fonts.measure('Original FFXI', 'AiW\ni', 14.2) == width,
     'Fractional UI scale chooses a stable whole-pixel bitmap size.')
+-- Every pass of a text comes from one walk: the same pieces at the same corners as a draw for each pass, in pass order,
+-- with the text read only as often as one draw reads it.
+local pass_x, pass_y, pass_ink = { 1, -1, 1, 0, 0, 0 }, { 1, 0, 0, -1, 1, 0 }, { 11, 22, 22, 22, 22, 33 }
+local bytes, byte = 0, string.byte
+local function counted(...) bytes = bytes + 1; return byte(...) end
+images = {}
+string.byte = counted
+assert(fonts.draw(list, 'Original FFXI', 'AiW\ni', 10.3, 20.7, 14, 0xffffffff))
+string.byte = byte
+local one_draw = bytes
+images = {}
+for pass = 1, 6 do assert(fonts.draw(list, 'Original FFXI', 'AiW\ni', 10.3 + pass_x[pass], 20.7 + pass_y[pass], 14, pass_ink[pass])) end
+local apart = images
+images, bytes = {}, 0
+string.byte = counted
+local drawn = fonts.draw_passes(list, 'Original FFXI', 'AiW\ni', 10.3, 20.7, 14, 6, pass_x, pass_y, pass_ink)
+string.byte = byte
+assert(drawn and one_draw > 0 and bytes == one_draw, 'The text is read once for all six passes: ' .. bytes .. ' reads, one draw ' .. one_draw)
+assert(#images == #apart and #images == 24, 'Six passes of four pieces: ' .. #images)
+for index, draw in ipairs(images) do
+    local other = apart[index]
+    assert(draw[1] == other[1] and draw[10] == other[10], 'Same picture and ink, in pass order: piece ' .. index)
+    for point = 2, 9 do
+        assert(draw[point][1] == other[point][1] and draw[point][2] == other[point][2], 'Same corners and UVs: piece ' .. index)
+    end
+end
+assert(not fonts.draw_passes(list, 'Agave', 'A', 0, 0, 16, 1, pass_x, pass_y, pass_ink), 'Not a bitmap font: nothing drawn.')
 local old_reads, old_textures = reads, textures
 fonts.prepare(); fonts.measure('Original FFXI', 'Haste', 16); fonts.draw(list, 'Original FFXI', 'Haste', 0, 0, 16, 0xffffffff)
 assert(prepares == 1 and reads == old_reads and textures == old_textures and retries > 0,
