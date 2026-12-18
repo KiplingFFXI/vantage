@@ -53,6 +53,26 @@ app.state.settings.watch_ids = { CRAB };
 assert(wakes(sleep(STRANGER, CRAB)), 'An effect on a unit you watch wakes one.');
 app.state.settings.watch_ids = {};
 
+-- A heal on an alliance member only takes a sleep off, so it waits too, as a hit does.
+local function queued(e)
+    app.state.wake, app.state.queue = false, {};
+    MOCK.fire('packet_in', e);
+    return app.state.queue[1] and app.state.queue[1].kind, app.state.wake == true;
+end
+local cure = MOCK.packet(0x028, MOCK.action_bytes(BOB, 4, 1, { { id = ALLY, rows = { { message = 7, param = 120 } } } }));
+local kind, woke = queued(cure);
+assert(kind == 'healed' and not woke, 'A Cure on an alliance member waits for the next refresh: ' .. tostring(kind));
+
+-- With no frame drawn for a while, hits and heals fill only half the queue, so a wear-off behind them still fits.
+local hit = MOCK.packet(0x028, MOCK.action_bytes(STRANGER, 1, 0, { { id = MOB, rows = { { message = 1, param = 40 } } } }));
+for name, packet in pairs({ hits = hit, heals = cure }) do
+    app.state.queue = {};
+    for _ = 1, 300 do MOCK.fire('packet_in', packet); end
+    local held = #app.state.queue;
+    MOCK.fire('packet_in', sleep(STRANGER, OTHER));
+    assert(held == 128 and app.state.queue[129].kind == 'apply', '300 ' .. name .. ' take half the queue: ' .. held);
+end
+
 -- What waited is on the next refresh all the same.
 local function sleeping(id)
     for _, row in ipairs(app.state.view.rows) do if row.entity_id == id and row.effect == 2 then return true; end end

@@ -3,13 +3,13 @@
 local W = require('overhead_fixture');
 local client, overhead = require('core.client'), require('core.overhead');
 local entities = AshitaCore:GetMemoryManager():GetEntity();
-local JUG, CHARMED, WILD, STRAY = 0x1000801, 0x1000303, 0x1000802, 0x1000803;
+local JUG, CHARMED, WILD, STRAY = 0x1000801, 0x1000303, 0x1000302, 0x1000803;
 W.unit(0x401, 1002, 'player', 1, -3, { name = 'Bob', pet = 0x701 });
 W.unit(0x402, 1003, 'player', 2, -4, { name = 'Dave', pet = 0x303 });
 W.unit(0x403, 1500, 'player', 3, -5, { name = 'Stranger', pet = 0x703 });
 W.unit(0x701, JUG, 'pet', 1, -2, { name = 'CourierCarrie' });
 W.unit(0x303, CHARMED, 'mob', 2, -6, { name = 'Hare' });
-W.unit(0x702, WILD, 'mob', 4, -7, { name = 'Wild' });
+W.unit(0x302, WILD, 'mob', 4, -7, { name = 'Wild' });
 W.unit(0x703, STRAY, 'pet', 3, -6, { name = 'Stray' });
 local asked = 0;
 local pet_index = entities.GetPetTargetIndex;
@@ -38,16 +38,23 @@ end
 asked = 0;
 assert(client.pet_owner(WILD, 10.2) == nil and asked == 0, 'A unit with no owner isn\'t looked for again at once: ' .. asked);
 assert(client.pet_owner(WILD, 15) == nil and asked == 0, 'Nor at its next move seconds later: ' .. asked);
-client.accept(update(WILD, 0x702, false), 15.5);
+client.accept(update(WILD, 0x302, false), 15.5);
 assert(client.pet_owner(WILD, 16) == nil and asked == 0, 'An update with no master keeps that: ' .. asked);
-W.entities[0x403].pet = 0x702;
-client.accept(update(WILD, 0x702, true), 16.5);
+W.entities[0x403].pet = 0x302;
+client.accept(update(WILD, 0x302, true), 16.5);
 assert(client.pet_owner(WILD, 17) == 1500, 'Charmed, its update ends that, and its next move finds its new owner.');
 W.entities[0x403].pet = 0x703;
 assert(client.pet_owner(WILD, 18) == nil, 'Fixture: let go again, it has none.');
 asked = 0;
 assert(client.pet_owner(WILD, 47.9) == nil and asked == 0, 'That holds for half a minute: ' .. asked);
 assert(client.pet_owner(WILD, 48) == nil and asked > 100, 'Then it is looked for again: ' .. asked);
+-- A pet the game made always has an owner, here one out of view, so it is looked for again after 3 seconds.
+local owner = W.entities[0x403];
+W.entities[0x403] = nil;
+assert(client.pet_owner(STRAY, 60) == nil, 'Fixture: its owner is out of view.');
+W.entities[0x403], asked = owner, 0;
+assert(client.pet_owner(STRAY, 62.9) == nil and asked == 0, 'Not at once: ' .. asked);
+assert(client.pet_owner(STRAY, 63) == 1500, 'Three seconds on its owner is found.');
 -- A pet let go has no owner. A pet that comes out with the same id has a new owner, found once its update says it has
 -- one.
 W.entities[0x401].pet = 0;

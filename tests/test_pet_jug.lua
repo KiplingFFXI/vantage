@@ -222,6 +222,12 @@ for _, case in ipairs({ { sheep, 'CrabFamiliar' }, { sheep, 'SheepFamiliar', 100
     view = watch:refresh(5, settings, snapshot(case[1], case[2], case[3]));
     assert(view and not view.jug, 'Another pet or another character has no clock: ' .. case[2]);
 end
+-- It keeps the level you called it at, through a reload and with a record from before it had one.
+written = table.concat({ '1', '1001', 'SheepFamiliar', tostring(os.time() + 600), '3600', '0', '', '', '', '', '', '0', '', '30' }, ';');
+assert(pet.new(store):refresh(5, settings, snapshot(sheep, 'SheepFamiliar')).jug.level == 30, 'A reload keeps the level.');
+written = written:sub(1, -4);
+view = pet.new(store):refresh(5, settings, snapshot(sheep, 'SheepFamiliar'));
+assert(view.jug and view.jug.level == nil, 'A record with no level still gives the clock.');
 -- A clock that ran out while the addon was away is gone with it.
 written = kept;
 clock = clock + 4000;

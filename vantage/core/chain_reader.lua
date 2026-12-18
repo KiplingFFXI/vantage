@@ -27,38 +27,46 @@ reader.formed = formed;
 -- kills leaves it alone too (the same lines check hp > 0). An interrupted skill is a Miss
 -- (src/map/action/interrupts.cpp :99).
 local MISS, PARRY, DEFEATED = 1, 3, 1;
--- Messages a player's category 3 finish carries when it was a job ability, not a weapon skill: Jump, Steal and the
--- like finish as category 3 too (core/observer.lua guess_kind).
-local ABILITY_MESSAGES = { [100] = true, [110] = true, [127] = true, [277] = true, [317] = true, [319] = true, [320] = true };
--- The burst messages: a damage spell 252, an enfeeble 268 or 271 (scripts/globals/spells/enfeebling_spell.lua :520),
--- an avatar's or a wyvern's 379, a pet's breath 747 (scripts/globals/mobskills.lua :1175-1204, :1379-1390,
--- scripts/globals/job_utils/dragoon.lua :696-745).
-local BURSTS = { [252] = true, [268] = true, [271] = true, [379] = true, [747] = true };
+-- The only messages a weapon skill gives its own target: a hit 185, a miss 188, shadows 31, a target it healed 238, MP
+-- gained 224 or drained 225 (scripts/globals/weaponskills.lua takeWeaponskillDamage :947-982, char_entity.cpp :1774,
+-- scripts/actions/weaponskills/energy_drain.lua), and Tartarus Torpor's and Final Paradise's 189, 242 and 791. Jump,
+-- Steal and some other job abilities finish as category 3 too, by an id a weapon skill can have, with other messages.
+local WEAPONSKILL_MESSAGES = { [31] = true, [185] = true, [188] = true, [189] = true, [224] = true, [225] = true, [238] = true,
+    [242] = true, [791] = true };
+reader.WEAPONSKILL_MESSAGES = WEAPONSKILL_MESSAGES;
+-- The burst messages: a damage spell 252, Drain 274 and Aspir 275 (scripts/globals/spells/absorb_spell.lua :233-238), an
+-- enfeeble 268 or 271 (scripts/globals/spells/enfeebling_spell.lua :520), an avatar's or a wyvern's 379, a pet's breath
+-- 747 (scripts/globals/mobskills.lua :1175-1204, :1379-1390, scripts/globals/job_utils/dragoon.lua :696-745). An
+-- enfeeble's number is the effect it put on, and the others' is what they did or drained.
+local BURSTS = { [252] = 'amount', [268] = 'effect', [271] = 'effect', [274] = 'amount', [275] = 'amount', [379] = 'amount', [747] = 'amount' };
 -- A start's action id is a four letter code whose low half is "sp" when it was stopped (src/map/enums/four_cc.h).
 local STOPPED = 0x7073;
 -- "readies" for a weapon skill or a monster's move, and for a pet's own skill (src/map/ai/states/weaponskill_state.cpp
--- :70-87, mobskill_state.cpp :112-127, petskill_state.cpp :83-99).
+-- :70-87, mobskill_state.cpp :112-127, petskill_state.cpp :83-99). A blood pact is readied with 326 and its own id, a
+-- monster's move with 43, an automaton's included.
 local READIES = { [43] = true, [326] = true };
+local READIES_PACT = 326;
 local AB = DATA.abilities;
 local AFFINITY_SECONDS = AB.seconds;
 
--- Who has Chain Affinity or Azure Lore up, by id: until when, and whether it's Chain Affinity, which the first blue
--- spell that deals damage takes off (char_entity.cpp :1545-1558). At most 32, past that all forgotten.
+-- Who has Chain Affinity up, by id, and until when. The first blue spell that deals damage takes it off (char_entity.cpp
+-- :1545-1558). Azure Lore doesn't count: the era module empties what it adds (modules/era/lua/globals/job_utils/
+-- blue_mage.lua). At most 32, past that all forgotten.
 local affinity, affinity_count = {}, 0;
 function reader.reset() affinity, affinity_count = {}, 0; end
 
-local function note_affinity(actor, chain, now)
+local function note_affinity(actor, now)
     if not affinity[actor] then
         if affinity_count >= 32 then affinity, affinity_count = {}, 0; end
         affinity_count = affinity_count + 1;
     end
-    affinity[actor] = { until_at = now + AFFINITY_SECONDS, chain = chain };
+    affinity[actor] = now + AFFINITY_SECONDS;
 end
--- Your own Chain Affinity or Azure Lore, from your listing, for one used before the addon saw it.
+-- Your own Chain Affinity, from your listing, for one used before the addon saw it.
 local function own_affinity(snapshot, actor)
     if actor ~= snapshot.id then return false; end
     for _, row in ipairs(snapshot.self_effects or {}) do
-        if row.effect == 164 or row.effect == 163 then return true; end
+        if row.effect == 164 then return true; end
     end
     return false;
 end
@@ -68,21 +76,21 @@ local function owned(actor, now)
     return actor >= 0x1000000 and (actor % 0x1000 >= 0x800 or client.pet_owner(actor, now) ~= nil);
 end
 
--- Pet skills by the id a packet carries: the monster skill's for a jug pet's Ready move, the pet skill's own for a
--- blood pact (src/map/entities/pet_entity.cpp :422-432).
-local PET_BY_ID = {};
-for ident, row in pairs(DATA.pet_skills) do
-    PET_BY_ID[row.mob_skill or ident] = row;
+-- An automaton's weapon skills, the monster moves its frames use.
+local AUTOMATON = {};
+for _, frame in pairs(DATA.automaton) do
+    for id in pairs(frame.moves) do AUTOMATON[id] = true; end
 end
 
--- A skill's properties and where they came from, or nil when it has none. source is 'weaponskill', 'pet', 'mob' or
+-- A skill's properties and where they came from, or nil when it has none. source is 'weaponskill', 'pet' (a blood
+-- pact, which a packet carries by its pet skill id, src/map/entities/pet_entity.cpp :422-432), 'automaton', 'mob' or
 -- 'blue'. A monster's copy of a weapon skill can have other properties than the player's, so a monster's category 3
 -- reads the monster table.
 local function properties(action, now)
     local category, id, actor = action.category, action.id, action.actor;
     if category == 3 then
         if actor < 0x1000000 then
-            if ABILITY_MESSAGES[action.rows[1].message] then return nil; end
+            if not WEAPONSKILL_MESSAGES[action.rows[1].message] then return nil; end
             local row = DATA.weaponskills[id];
             return row and row.properties, 'weaponskill';
         end
@@ -90,10 +98,12 @@ local function properties(action, now)
     elseif category == 11 or category == 13 then
         if actor < 0x1000000 then return nil; end
         if owned(actor, now) then
-            local row = PET_BY_ID[id];
+            -- Every blood pact finishes as category 13 (sql/pet_skills.sql), so a monster move with a pact's id isn't
+            -- one.
+            local row = category == 13 and DATA.pet_skills[id];
             if row then return row.properties, 'pet'; end
             -- An automaton's weapon skill goes the monster way (battle_entity.cpp :2997-2999).
-            if category == 11 then return DATA.mob_skills[id], 'mob'; end
+            if category == 11 then return DATA.mob_skills[id], AUTOMATON[id] and 'automaton' or 'mob'; end
             return nil;
         end
         return DATA.mob_skills[id], 'mob';
@@ -121,14 +131,15 @@ function reader.read(action, snapshot, now, out)
         local stopped = action.id % 0x10000 == STOPPED;
         if category == 7 and (READIES[first.message] or stopped) or category == 8 then
             out[#out + 1] = { kind = 'chain_ready', actor = actor, actor_name = name_of(snapshot, actor), target = first.target,
-                id = first.param, spell = category == 8, stopped = stopped or nil, pet = actor >= 0x1000000 and owned(actor, now) or nil,
+                id = first.param, spell = category == 8, stopped = stopped or nil,
+                pet = first.message == READIES_PACT and actor >= 0x1000000 and owned(actor, now) or nil,
                 message = first.message };
         end
         return out;
     end
-    -- Chain Affinity or Azure Lore used.
-    if category == 6 and actor < 0x1000000 and (action.id == AB.chain_affinity or action.id == AB.azure_lore) then
-        note_affinity(actor, action.id == AB.chain_affinity, now);
+    -- Chain Affinity used.
+    if category == 6 and actor < 0x1000000 and action.id == AB.chain_affinity then
+        note_affinity(actor, now);
         return out;
     end
     -- Magic bursts, on any row.
@@ -136,7 +147,8 @@ function reader.read(action, snapshot, now, out)
         for _, row in ipairs(action.rows) do
             if BURSTS[row.message] then
                 out[#out + 1] = { kind = 'chain_burst', actor = actor, actor_name = name_of(snapshot, actor), target = row.target,
-                    id = action.id, category = category, message = row.message, amount = row.param };
+                    id = action.id, category = category, message = row.message,
+                    amount = BURSTS[row.message] == 'amount' and row.param or nil };
             end
         end
     end
@@ -145,13 +157,13 @@ function reader.read(action, snapshot, now, out)
     if not props and not chain then return out; end
     local landed = first.resolution ~= MISS and first.resolution ~= PARRY and (first.info or 0) % 2 ~= DEFEATED;
     if source == 'blue' then
-        -- Blue magic touches a chain only under Chain Affinity or Azure Lore and only when it dealt damage, with no
-        -- check of the target's HP (char_entity.cpp :1532-1543).
+        -- Blue magic touches a chain only under Chain Affinity and only when it dealt damage, with no check of the
+        -- target's HP (char_entity.cpp :1532-1543).
         local held = affinity[actor];
-        if held and held.until_at < now then affinity[actor], affinity_count, held = nil, affinity_count - 1, nil; end
+        if held and held < now then affinity[actor], affinity_count, held = nil, affinity_count - 1, nil; end
         if not chain and not held and not own_affinity(snapshot, actor) then return out; end
         landed = first.param > 0;
-        if held and held.chain and landed then affinity[actor], affinity_count = nil, affinity_count - 1; end
+        if held and landed then affinity[actor], affinity_count = nil, affinity_count - 1; end
     end
     out[#out + 1] = { kind = 'chain_skill', actor = actor, actor_name = name_of(snapshot, actor), target = first.target,
         target_name = name_of(snapshot, first.target), id = action.id, category = category, source = source,

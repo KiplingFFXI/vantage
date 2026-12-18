@@ -8,8 +8,8 @@ dispel.buffs = require('data.dispelable');
 local DEBUFFS = require('data.cleansable');
 
 -- Dispel, Magic Finale and Blank Gaze are spells you have to learn (src/map/spell.cpp:759 and :807, hasSpell in
--- src/map/entities/char_entity.cpp:1440). Their job levels are the jobs bytes of sql/spell_list.sql: Dispel RDM 32
--- (:429), Magic Finale BRD 33 (:632), Blank Gaze BLU 38 (:759). Dispel and Finale work from the sub job at that sub
+-- src/map/entities/char_entity.cpp:1440). Their job levels are in data/spells.yaml: Dispel RDM 32,
+-- Magic Finale BRD 33 and Blank Gaze BLU 38. Dispel and Finale work from the sub job at that sub
 -- level, so at 64 and 66 with Phoenix's usual half-level sub job. Dark Shot is COR 40 (sql/abilities.sql:152) and
 -- learned with the level.
 local RDM, BRD, BLU, COR = 5, 10, 16, 17;
@@ -102,9 +102,9 @@ function dispel.ready(now)
     return ready;
 end
 
--- The White Mage levels of the spells in data/cleansable.lua, by spell id: the jobs bytes of sql/spell_list.sql:183-189
--- and :312 at phoenix/live (ed41f351f6). No other job that's open on Phoenix has them. They work from the sub job at
--- that sub level, which stops Stona at 37. Like Dispel they have to be learned.
+-- The White Mage levels of the spells in data/cleansable.lua, by spell id, from data/spells.yaml. No other job that's
+-- open on Phoenix has them. They work from the sub job at that sub level, which stops Stona at 37. Like Dispel they
+-- have to be learned.
 local WHM, ERASE = 3, 143;
 local CLEANSE_LEVEL = { [14] = 6, [15] = 9, [16] = 14, [17] = 19, [20] = 29, [143] = 32, [19] = 34, [18] = 39 };
 

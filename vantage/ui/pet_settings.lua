@@ -12,6 +12,7 @@ local function root(c) return c.p; end;
 local function vitals_on(c) return c.p.show_vitals; end;
 local function effects_on(c) return c.p.show_effects; end;
 local function recasts_on(c) return c.p.show_recasts; end;
+local function reward_on(c) return c.p.show_reward; end;
 
 local header = {
     frame.line(nil, nil, {
@@ -78,6 +79,14 @@ local show_rows = {
         only = vitals_on, shown_by = 'Show HP, MP and TP', alias = 'Sic TP 1000' }),
     frame.tick('Show what Reward would heal', 'show_reward', 'As a BST, main or support, with a pet out: what Reward would heal with the pet food in your ammo slot, your MND and your gear.', {
         alias = 'Reward heal pet food' }),
+    frame.tick('Show Reward\'s heal as a percent too', 'reward_percent', 'For a jug pet, the share of its max HP beside the number. A charmed mob\'s max HP isn\'t known, so it shows the number alone.', {
+        only = reward_on, shown_by = 'Show what Reward would heal', alias = 'Reward percent max HP' }),
+    frame.tick('Show what Reward\'s Regen heals', 'reward_regen', 'What the Regen from this pet food heals over its 3 minutes, after the heal itself.', {
+        only = reward_on, shown_by = 'Show what Reward would heal', alias = 'Reward Regen total' }),
+    frame.tick('Mark where Reward heals in full', 'reward_mark', 'As a BST, main or support, with a jug pet out and pet food in your ammo slot: a mark on the HP bar. Once its HP is under it, none of Reward\'s heal is wasted.', {
+        only = vitals_on, shown_by = 'Show HP, MP and TP', alias = 'Reward HP mark' }),
+    frame.tick('Show when Stay heals next', 'show_rest', 'As a BST, main or support: while your pet rests on Stay, the time to its next heal and how much HP that gives.', {
+        alias = 'Stay rest healing tick timer' }),
     frame.heading('Avatar and wyvern', 'For a SMN and a DRG. They start off.'),
     frame.tick('Show what my avatar costs', 'show_upkeep', 'As a SMN: what your MP goes down by each 3 seconds with your avatar out, measured from your own MP, and how long your MP lasts at that rate.', {
         alias = 'Avatar perpetuation MP cost upkeep' }),

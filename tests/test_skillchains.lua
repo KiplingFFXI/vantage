@@ -72,8 +72,37 @@ assert(seen.chain == FUSION and seen.absorbed, '390 is Fusion the mob absorbed.'
 assert(skill(1, self_id, SAVAGE_BLADE, { added = 288 }).chain == LIGHT, '288 is Light.');
 seen = skill(1, mob, 300, { id = self_id });
 assert(seen == nil or seen.source == 'mob', 'A mob\'s skill reads the monster table.');
+-- A job ability can finish as category 3 with an id some weapon skill has, Steal's 41 being Swift Blade's. Each of these
+-- goes by its message, hit or miss.
+local ABILITIES = {
+    { 'Steal', SWIFT_BLADE, { 125, 153 } }, { 'Eagle Eye Shot', MERCY_STROKE, { 110, 324 } }, { 'Shadowbind', 57, { 277, 158 } },
+    { 'Jump', 66, { 317, 324 } }, { 'High Jump', 67, { 317, 324 } }, { 'Super Jump', 68, { 100 } },
+    { 'Tomahawk', 150, { 100 } }, { 'Blade Bash', 168, { 110 } }, { 'Angon', 170, { 127, 75 } } };
+for _, row in ipairs(ABILITIES) do
+    assert(DATA.weaponskills[row[2]], row[1] .. ' shares its id with a weapon skill.');
+    for _, message in ipairs(row[3]) do
+        assert(not skill(1, self_id, row[2], { message = message }), row[1] .. ' isn\'t a weapon skill, message ' .. message .. '.');
+    end
+end
+-- And everything Phoenix has a weapon skill say is one.
+for _, message in ipairs({ 31, 185, 188, 189, 224, 225, 238, 242, 791 }) do
+    seen = skill(1, self_id, SWIFT_BLADE, { message = message });
+    assert(seen and seen.source == 'weaponskill', 'Message ' .. message .. ' is a weapon skill\'s.');
+end
 local burst = chain_rows(observer.read(action(self_id, 4, 146, { { id = mob, message = 252, param = 880 } }), 1, snapshot), 'chain_burst')[1];
 assert(burst and burst.id == 146 and burst.amount == 880 and burst.target == mob, 'Message 252 is a burst.');
+-- Drain's burst is 274 and Aspir's 275. Every one the list shows is a spell some job has.
+for message, spell in pairs({ [274] = 245, [275] = 247 }) do
+    burst = chain_rows(observer.read(action(self_id, 4, spell, { { id = mob, message = message, param = 90 } }), 1, snapshot), 'chain_burst')[1];
+    assert(burst and burst.id == spell and burst.amount == 90, 'Message ' .. message .. ' is a burst too.');
+    assert(DATA.bursts[spell].element == 8 and DATA.bursts[spell].kind == 'damage', 'And the spell can burst on a dark chain.');
+end
+-- An enfeeble's, 268 or 271, has the effect it put on where those have an amount.
+for _, message in ipairs({ 268, 271 }) do
+    burst = chain_rows(observer.read(action(self_id, 4, 56, { { id = mob, message = message, param = 13 } }), 1, snapshot), 'chain_burst')[1];
+    assert(burst and burst.id == 56 and burst.amount == nil, 'Message ' .. message .. ' is a burst with no amount.');
+end
+assert(DATA.bursts[246] and not DATA.bursts[248] and not DATA.bursts[266] and not DATA.bursts[865], 'Drain II too, not Aspir II, the Absorb spells or Fira III.');
 local ready = chain_rows(observer.read(action(mob, 7, 0x65746163, { { id = self_id, message = 43, param = 300 } }), 1, snapshot), 'chain_ready')[1];
 assert(ready and ready.id == 300 and ready.actor == mob and not ready.spell, 'A mob readying a move.');
 ready = chain_rows(observer.read(action(mob, 7, 0x65747073, { { id = mob, message = 0, param = 0 } }), 1, snapshot), 'chain_ready')[1];
@@ -118,6 +147,14 @@ local logged = #view.log;
 watch:observe(skill(106.5, ally, FAST_BLADE, { resolution = 1, message = 188, param = 0 }), 106.5, snapshot, s.skillchain);
 view = watch:refresh(106.5, s, snapshot);
 assert(#view.log == logged and view.log[1].kind ~= 'missed' and view.chain.step == 1, 'A miss takes no line in the log: ' .. #view.log);
+-- Nor does a member's Steal or missed Jump, and neither teaches a weapon skill.
+for _, event in ipairs({ observer.read(action(ally, 3, 41, { { id = mob, message = 125, param = 4509 } }), 106.5, snapshot),
+    observer.read(action(ally, 3, 66, { { id = mob, message = 324, resolution = 1 } }), 106.5, snapshot) }) do
+    for _, observation in ipairs(event) do watch:observe(observation, 106.5, snapshot, s.skillchain); end
+end
+view = watch:refresh(106.5, s, snapshot);
+assert(#view.log == logged and view.chain.step == 1 and view.chain.chain == FUSION, 'Steal leaves the chain alone.');
+assert(not watch.learned[ally][41] and not watch.learned[ally][66], 'Nor is a member taken to have Swift Blade or Gale Axe.');
 -- A party member readying a weapon skill on the mob that doesn't combine is a warning. A mob's own move lands on a
 -- player, so it touches that player's chain, not its own.
 watch:observe({ kind = 'chain_ready', actor = mob, actor_name = 'Crab', target = self_id, id = 300 }, 107, snapshot);
@@ -229,8 +266,6 @@ MOCK.imgui_calls, iconed = {}, {};
 display.draw({ skillchains = { chain = sample.chain, yours = { { source = 'pet', id = 546, name = 'Burning Strike', result = 11, ready = true } },
     party = {}, incoming = {}, spells = {}, on_players = {} } }, s, 13, callbacks, moving);
 assert(iconed[1] == 'ability:1058', 'Burning Strike\'s icon is ability 1058: ' .. tostring(iconed[1]));
-assert(chains.pet_ability(3875) == 707 and chains.pet_ability(546) == 546 and chains.pet_ability(-1) == nil,
-    'A pet move the packet gives as its monster skill is found as its pet skill.');
 
 -- The second round: the best closer's mark, the flash as the window opens, the level's tag, the damage floating up,
 -- the ring on the big badge, the badge over the mob and the log's and list's icons and shapes.
@@ -425,6 +460,30 @@ do
     assert((with_shapes['draw:AddRectFilled'] or 0) - (without_shapes['draw:AddRectFilled'] or 0) == 1, 'Scission shows its earth block.');
     s.skillchain.show_symbols, s.skillchain.show_steps, s.skillchain.show_timer = true, true, true;
 end
+-- In the log, a burst that did damage ends in the damage, and an enfeeble's ends at its spell.
+do
+    local bursting = chains.new();
+    bursting:observe(skill(100, self_id, BURNING_BLADE, {}), 100, snapshot, s.skillchain);
+    bursting:observe(skill(105.5, self_id, SHOULDER_TACKLE, { added = 293, added_param = 412 }), 105.5, snapshot, s.skillchain);
+    for _, cast in ipairs({ { 146, 252, 880 }, { 56, 268, 13 } }) do
+        local packet = action(self_id, 4, cast[1], { { id = mob, message = cast[2], param = cast[3] } });
+        bursting:observe(chain_rows(observer.read(packet, 107, snapshot), 'chain_burst')[1], 107, snapshot, s.skillchain);
+    end
+    s.skillchain.show_log, s.chain_log.enabled, s.chain_log.show_bursts = false, true, true;
+    texts = {};
+    display.draw({ skillchains = bursting:refresh(107, s, snapshot) }, s, 107, callbacks, moving);
+    -- A name the client doesn't have yet isn't kept as a number.
+    local resources = AshitaCore.GetResourceManager;
+    AshitaCore.GetResourceManager = function() return {}; end;
+    assert(chains.skill_name('spell', 999) == 'Skill 999', 'With no name it goes by its number.');
+    AshitaCore.GetResourceManager = function() return { GetSpellById = function(_, id) return id == 999 and { Name = { 'Late Spell' } } or nil; end }; end;
+    assert(chains.skill_name('spell', 999) == 'Late Spell', 'Once the client has the name, that shows: ' .. chains.skill_name('spell', 999));
+    AshitaCore.GetResourceManager = resources;
+    local fire, slow = chains.skill_name('spell', 146), chains.skill_name('spell', 56);
+    assert(wrote('Tester bursts ' .. fire .. ' 880'), 'Fire III has its damage: ' .. table.concat(texts, ' | '));
+    assert(wrote('Tester bursts ' .. slow), 'Slow has no number: ' .. table.concat(texts, ' | '));
+    s.skillchain.show_log, s.chain_log.enabled = true, false;
+end
 -- A plain line too long for the box wraps at spaces onto rows that each fit, and the box grows a row for each.
 do
     local elements, metrics = require('ui.elements'), require('ui.text_metrics');
@@ -547,7 +606,7 @@ local BURNING_STRIKE, DOUBLE_PUNCH, ROCK_THROW, RAGE_TIMER = 546, 547, 560, 173;
 assert(DATA.pet_skills[BURNING_STRIKE].avatar == 'Ifrit' and DATA.pet_skills[BURNING_STRIKE].level == 23
     and DATA.pet_skills[BURNING_STRIKE].timer == RAGE_TIMER, 'Burning Strike is Ifrit\'s, from level 23, on the Rage timer.');
 assert(DATA.pet_skills[ROCK_THROW].avatar == 'Titan', 'Rock Throw is Titan\'s.');
-assert(DATA.pet_skills[521] == nil or DATA.pet_skills[521].avatar == nil, 'Cait Sith\'s pacts are past the era.');
+assert(DATA.pet_skills[521] == nil, 'Cait Sith\'s pacts are past the era.');
 local saved_memory = AshitaCore.GetMemoryManager;
 local smn_level, rage_left, learned = 30, 0, {};
 local fake_player = { HasWeaponSkill = function() return false; end, HasSpell = function(_, id) return learned[id] == true; end,
@@ -580,8 +639,8 @@ view = own:refresh(216, s, snapshot);
 assert(#view.yours == 0, 'With no avatar out, no pacts.');
 own:forget_all();
 -- The spells you can burst with are asked about once for each step of the chain, not on each refresh. Only whether each
--- fits the time left changes in between. Fire is 0.5 seconds to cast, Fire III 3. Blue magic is asked about for your
--- closers every 5 seconds apart from this, so it isn't counted.
+-- fits the time left changes in between. Fire is 2.25 seconds to cast on Phoenix, Fire III 6. Blue magic is asked about
+-- for your closers every 5 seconds apart from this, so it isn't counted.
 local asked, has_spell = 0, fake_player.HasSpell;
 fake_player.HasSpell = function(player, id) if not DATA.blue[id] then asked = asked + 1; end return has_spell(player, id); end;
 local bursting, spells_shown = chains.new(), s.burst.show_spells;
@@ -596,8 +655,8 @@ view = bursting:refresh(304, s, snapshot);
 view = bursting:refresh(305, s, snapshot);
 assert(asked == first and spell_named(144) and #view.spells == 2, 'The same step asks nothing again: ' .. (asked - first));
 local left = view.chain.burst;
-view = bursting:refresh(303.5 + left - 2 + 1.5, s, snapshot);
-assert(asked == first and spell_named(144).fits and not spell_named(146).fits, 'With 2 seconds left Fire still fits and Fire III doesn\'t.');
+view = bursting:refresh(305 + left - 3, s, snapshot);
+assert(asked == first and spell_named(144).fits and not spell_named(146).fits, 'With 3 seconds left Fire still fits and Fire III doesn\'t.');
 bursting:observe(skill(306, ally, BURNING_BLADE, { added = 288, added_param = 500 }), 306, snapshot, s.skillchain);
 view = bursting:refresh(306, s, snapshot);
 assert(asked > first, 'The next step asks again.');
@@ -625,6 +684,43 @@ bytes[0x04], bytes[0x05], bytes[0x08] = 16, 0, closers[1] - 0x200;
 require('core.dispel').packet(MOCK.packet(0x044, bytes));
 view = own:refresh(224.5, s, snapshot);
 assert(count_blue(view.yours) == 1, 'Once the game sends the set, the set one alone.');
+-- Azure Lore neither lets blue magic close a chain nor burst on Phoenix.
+snapshot.self_effects = { { effect = 163 } };
+view = own:refresh(224.6, s, snapshot);
+assert(count_blue(view.yours) == 0, 'Under Azure Lore alone, none.');
+local blue_burst;
+for id, info in pairs(DATA.bursts) do if info.kind == 'blue' and info.element == 1 and (not blue_burst or id < blue_burst) then blue_burst = id; end end
+learned[blue_burst], s.burst.show_spells = true, true;
+own:observe(skill(225, self_id, SHOULDER_TACKLE, { added = 293, added_param = 412 }), 225, snapshot, s.skillchain);
+view = own:refresh(225.1, s, snapshot);
+assert(view.chain.burst and not spell_named(blue_burst), 'Nor can one burst under it.');
+snapshot.self_effects = { { effect = 165 } };
+view = own:refresh(225.2, s, snapshot);
+assert(spell_named(blue_burst), 'Under Burst Affinity it can.');
+learned[blue_burst], s.burst.show_spells = nil, spells_shown;
+-- Another player's blue magic is read the same way: Azure Lore (93) lets nothing through, Chain Affinity (94) one spell.
+local function blue_cast(t) return chain_rows(observer.read(action(ally, 4, closers[1], { { id = mob, message = 2, param = 200 } }), t, snapshot), 'chain_skill')[1]; end
+observer.read(action(ally, 6, 93, { { id = ally, message = 100, param = 163 } }), 226, snapshot);
+assert(blue_cast(227) == nil, 'A member\'s blue magic under Azure Lore touches no chain.');
+observer.read(action(ally, 6, 94, { { id = ally, message = 100, param = 164 } }), 228, snapshot);
+assert(blue_cast(229) and blue_cast(230) == nil, 'Under Chain Affinity the first one does, and takes it off.');
+-- Yours goes by your listing, and Azure Lore there lets nothing through either.
+local function own_cast(t) return chain_rows(observer.read(action(self_id, 4, closers[1], { { id = mob, message = 2, param = 200 } }), t, snapshot), 'chain_skill')[1]; end
+snapshot.self_effects = { { effect = 163 } };
+assert(own_cast(231) == nil, 'Your blue magic under Azure Lore touches no chain.');
+snapshot.self_effects = { { effect = 164 } };
+assert(own_cast(232), 'Under Chain Affinity it does.');
+snapshot.self_effects = {};
+-- It lasts 30 seconds, and one that did no damage touches no chain and leaves it on.
+observer.read(action(ally, 6, 94, { { id = ally, message = 100, param = 164 } }), 240, snapshot);
+assert(blue_cast(272) == nil, 'Chain Affinity runs out.');
+observer.read(action(ally, 6, 94, { { id = ally, message = 100, param = 164 } }), 280, snapshot);
+local missed = chain_rows(observer.read(action(ally, 4, closers[1], { { id = mob, message = 2, param = 0 } }), 281, snapshot), 'chain_skill')[1];
+assert(missed and not missed.landed and blue_cast(282).landed, 'Blue magic for 0 touches no chain, and the next one still counts.');
+-- It's kept for 32 players at most: past that they're all forgotten, so a crowd's never piles up.
+for id = 2001, 2033 do observer.read(action(id, 6, 94, { { id = id, message = 100, param = 164 } }), 290, snapshot); end
+local function crowd_cast(id) return chain_rows(observer.read(action(id, 4, closers[1], { { id = mob, message = 2, param = 200 } }), 291, snapshot), 'chain_skill')[1]; end
+assert(not crowd_cast(2001) and crowd_cast(2033), 'The 33rd starts the list over.');
 -- Only party and alliance members' weapon skills are kept: a player passing by isn't.
 local passing, stranger, member = chains.new(), 1003, 1004;
 snapshot.party[2] = { id = member, name = 'Rowan', scope = 'alliance', zone = 102, slot = 6 };

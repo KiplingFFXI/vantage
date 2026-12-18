@@ -121,11 +121,12 @@ page(build);
 maneuvers({});
 assert(left('Ranged attack') == 34, 'Another head shoots every 36 seconds: ' .. tostring(left('Ranged attack')));
 -- A Stormwaker frame casts by its head's era cooldowns: 25 seconds between any two spells with a Soulsoother head,
--- 15 between cures and 15 between status removals.
+-- 15 between cures, 25 between its Regens and 15 between status removals.
 build.head, build.frame, build.attachments = 5, 0x23, { 33, 195 };
 page(build);
 fx.step();
-assert(line('Next spell').value == 'Not seen yet' and line('Healing') and line('Enfeebling') and line('Status removal') and not line('Elemental'),
+assert(line('Next spell').value == 'Not seen yet' and line('Healing') and line('Enfeebling') and line('Enhancing') and line('Status removal')
+    and not line('Elemental'),
     'A Soulsoother head has its kinds of spell, and no elemental one.');
 -- A spell's start carries a four letter code for its kind of magic: "cawh" for white, "cabk" for black, and "spwh"
 -- when a white one is stopped, which names the automaton itself with the spell (src/map/enums/four_cc.h,
@@ -140,6 +141,9 @@ maneuvers({ ICE, ICE, ICE });
 assert(left('Next spell') == 17, 'Three Ice maneuvers make Mana Booster take 8 off.');
 maneuvers({ ICE, OVERDRIVE });
 assert(left('Next spell') == 17, 'Under Overdrive one maneuver counts as three.');
+fx.action(PUPPET, 8, WHITE, { { game.id, 0, 108 } });
+fx.step();
+assert(left('Enhancing') == 25 and line('Enfeebling').value == 'Not seen yet', 'Regen starts the 25 second enhancing wait: ' .. tostring(left('Enhancing')));
 -- A spell stopped part way through: its wait counts from when it started, as the server's does.
 config.show_action = true;
 fx.action(PUPPET, 8, WHITE, { { CRAB, 0, 58 } });
@@ -154,7 +158,8 @@ config.show_action = false;
 build.head, build.frame, build.attachments = 6, 0x20, {};
 page(build);
 maneuvers({});
-assert(line('Elemental') and line('Enfeebling') and not line('Healing') and not line('Status removal'), 'A Spiritreaver head doesn\'t cure.');
+assert(line('Elemental') and line('Enfeebling') and not line('Healing') and not line('Enhancing') and not line('Status removal'),
+    'A Spiritreaver head doesn\'t cure.');
 -- Drain and Aspir start the enfeebling wait: Phoenix casts them from the same check as the enfeebling spells
 -- (src/map/ai/controllers/automaton_controller.cpp :406-411, :905-916).
 fx.action(PUPPET, 8, BLACK, { { CRAB, 0, 245 } });

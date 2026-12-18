@@ -87,13 +87,17 @@ Both start off. **Phantom Roll** shows a roll's total, what it gives you, its lu
 
 ![Phantom Roll display](https://raw.githubusercontent.com/KiplingFFXI/vantage/main/docs/images/phantom-roll.png)
 
-**Pet** shows your pet's HP, MP and TP, its effects, your pet command recasts, a charm's estimated time, a jug's time left and a PUP's maneuvers. More ticks on its page, all off at first, add what your pet is fighting and doing, how far off it is and how long it has been out. For an automaton they add attachment timers, its own cooldowns, its build and its MP as a number. They also add what an avatar costs you in MP, when Healing Breath would fire, a mark where Sic is ready, what Reward would heal, and notices for low pet HP, 1000 TP and a charm or a jug pet about to end. **Replace the game's pet bar**, under **While playing** on the main page and off at first, hides the pet's name, HP bar and TP that the game draws above the party list, so the Pet display is the only one.
+**Pet** shows your pet's HP, MP and TP, its effects, your pet command recasts, a charm's estimated time, a jug's time left and a PUP's maneuvers. More ticks on its page, all off at first, add what your pet is fighting and doing, how far off it is and how long it has been out. For an automaton they add attachment timers, its own cooldowns, its build and its MP as a number. They also add what an avatar costs you in MP, when Healing Breath would fire, a mark where Sic is ready, what Reward would heal, when Stay heals your pet next, and notices for low pet HP, 1000 TP and a charm or a jug pet about to end. **Replace the game's pet bar**, under **While playing** on the main page and off at first, hides the pet's name, HP bar and TP that the game draws above the party list, so the Pet display is the only one.
 
 ![Pet display](https://raw.githubusercontent.com/KiplingFFXI/vantage/main/docs/images/pet.png)
 
 ### Ranged
 
 Ranged starts off. It shows how far you are from your target on a bar with your sweet spot marked, as you move, so you never have to guess. A compact tick cuts it to one line that says whether you're in the sweet spot. Ticks add what you lose where you stand, the sweet spot's numbers, your ammo and its name, your aim, your last shot, how many of your shots at the target landed, the TP a hit gives, a warning to face your target and Sharpshot. Others measure any target with no ranged weapon, say whether a spell reaches it, and tell you when you can Scavenge again and what the zone gives.
+
+### Skillchains
+
+**Skillchain** and **Magic burst** start on. They show the chain on your target, when the next step counts, the time left to make it and what your skills, your party's and the pets' would make, then which of your spells burst on it. By default the two share one display. **Chain list** adds the chains on other mobs and **Chain log** what each one did, and both start off. **Plan a chain**, on their page, works out a chain of up to four skills before you pull.
 
 ### Overhead icons
 
@@ -149,4 +153,4 @@ With **Replace the game's buff icons** on, Vantage changes how the game draws it
 
 ## Source and license
 
-The mechanics data follows [Phoenix's source](https://github.com/phoenixffxi/Phoenix) at revision [`9785020970`](https://github.com/phoenixffxi/Phoenix/commit/978502097031e587dbc618392cc8b868e3cbe3ab). `docs/SOURCE_MANIFEST.json` lists the Phoenix files the generated effect data is built from, with their hashes. Vantage uses the [GNU GPL v3](LICENSE) for its source and data, except the addon's `core/json.lua`. That file is rxi's json.lua 0.1.2, under the MIT license in its header. Vantage's copy adds stricter decoding (surrogate pairs, number syntax and trailing commas) and reads strings with escapes in one pass. The icons, window art and game font in the example images belong to Square Enix. Vantage reads them from your installed client, and its zip holds no game artwork, fonts or sounds.
+The mechanics data follows [Phoenix's source](https://github.com/phoenixffxi/Phoenix) at revision [`197a6cf309`](https://github.com/phoenixffxi/Phoenix/commit/197a6cf3092fa21bb08c41b8a24c1358b875bed0). `docs/SOURCE_MANIFEST.json` lists the Phoenix files the generated effect data is built from, with their hashes. Vantage uses the [GNU GPL v3](LICENSE) for its source and data, except the addon's `core/json.lua`. That file is rxi's json.lua 0.1.2, under the MIT license in its header. Vantage's copy adds stricter decoding (surrogate pairs, number syntax and trailing commas) and reads strings with escapes in one pass. The icons, window art and game font in the example images belong to Square Enix. Vantage reads them from your installed client, and its zip holds no game artwork, fonts or sounds.

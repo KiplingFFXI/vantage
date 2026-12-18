@@ -25,7 +25,7 @@ return {
     timers = {
         { timer = 0, ability = 24, name = 'Familiar', job = 9, recast = 7200, special = true },        -- abyssea revert_two_hours.sql :7-30
         { timer = 97, ability = 52, name = 'Charm', job = 9, recast = 15 },                            -- abilities.sql :72
-        { timer = 100, ability = 69, name = 'Fight', job = 9, recast = 5 },                            -- :89
+        { timer = 100, ability = 69, name = 'Fight', job = 9, recast = 10 },                           -- rov job_adjustments.sql :37
         { timer = 102, ability = 72, name = 'Sic', job = 9, recast = 120, merit = 902, per_rank = 4 }, -- soa job_adjustments.sql :28; era merits.yaml :233-234
         { timer = 103, ability = 78, name = 'Reward', job = 9, recast = 180, merit = 898, per_rank = 6 }, -- wotg job_adjustments.sql :21; era merits.yaml :231-232
         { timer = 104, ability = 85, name = 'Call Beast', job = 9, recast = 300, merit = 900, per_rank = 10 }, -- abilities.sql :105; data/merits.yaml :848-851
@@ -52,10 +52,10 @@ return {
         -- Repair is a flat 180 s in era (modules/era/lua/globals/job_utils/puppetmaster.lua :22-31), less its merit
         -- (ability_state.cpp :125, :296; char_entity.cpp :1889-1891).
         { timer = 206, ability = 137, name = 'Repair', job = 18, recast = 180, merit = 1480, per_rank = 3 }, -- data/merits.yaml :1313-1316
-        { timer = 207, ability = 138, name = 'Deploy', job = 18, recast = 5 },                         -- abilities.sql :157
-        { timer = 208, ability = 139, name = 'Deactivate', job = 18, recast = 60 },                    -- :158
-        { timer = 209, ability = 140, name = 'Retrieve', job = 18, recast = 5 },                       -- :159
-        { timer = 210, ability = 141, name = 'Maneuvers', job = 18, recast = 10 },                     -- :160-167
+        { timer = 207, ability = 138, name = 'Deploy', job = 18, recast = 10 },                        -- rov job_adjustments.sql :323
+        { timer = 208, ability = 139, name = 'Deactivate', job = 18, recast = 60 },                    -- abilities.sql :158
+        { timer = 209, ability = 140, name = 'Retrieve', job = 18, recast = 10 },                      -- rov job_adjustments.sql :326
+        { timer = 210, ability = 141, name = 'Maneuvers', job = 18, recast = 10 },                     -- abilities.sql :160-167
         { timer = 211, ability = 179, name = 'Role Reversal', job = 18, recast = 120 },                -- :198
         { timer = 212, ability = 180, name = 'Ventriloquy', job = 18, recast = 60 },                   -- :199
     },
@@ -158,7 +158,7 @@ return {
     summoning_caps = { 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96, 99,
         102, 105, 108, 111, 114, 117, 120, 123, 126, 129, 132, 135, 138, 141, 144, 147, 150, 153, 158, 163, 168, 173, 178, 183, 188, 193, 198, 203,
         207, 211, 215, 219, 223, 227, 231, 235, 239, 244, 249, 254, 259, 264, 269 },
-    -- Automaton attachment skills as Phoenix plays them, by mob skill id (scripts/enum/mob_skill.lua :1242-1244, :1295, :1313).
+    -- Automaton attachment skills as Phoenix plays them, by mob skill id (data/mob_skills.yaml).
     attachments = {
         [1946] = { effect = 37, seconds = 180 }, -- shock_absorber: modules/era/lua/actions/abilities/pets/automaton/attachments.lua :213
         [1947] = { effect = 156, seconds = 12 }, -- flashbulb: scripts/actions/abilities/pets/automaton/flashbulb.lua :16
@@ -168,7 +168,7 @@ return {
     },
     -- An automaton's attachments that fire a skill of their own, by the byte the 0x044 holds for one: its item id less
     -- 0x2100 (src/map/utils/puppetutils.cpp :298, sql/item_puppet.sql :35-150). skill is the mob skill it fires
-    -- (scripts/enum/mob_skill.lua :1241-1244, :1284, :1295, :1300, :1313, :1402-1404, :1462), element the maneuver it
+    -- (data/mob_skills.yaml), element the maneuver it
     -- needs, 1 fire to 8 dark as in elements, and recast its seconds, set at each use
     -- (scripts/actions/abilities/pets/automaton/<name>.lua addRecast; the era file keeps 180 for Shock Absorber :211, 60
     -- for Replicator :183, 30 for Eraser :458 and 180 for Economizer :536). spawn is the recast it starts with when the
@@ -215,11 +215,12 @@ return {
             [2] = { global = 45, healing = 30 },
             [3] = { global = 45, healing = 30, enfeebling = 30 },
             [4] = { global = 25, healing = 15, enfeebling = 30, elemental = 30 },
-            [5] = { global = 25, healing = 15, enfeebling = 30, status = 15 },
+            [5] = { global = 25, healing = 15, enfeebling = 30, enhancing = 25, status = 15 },
             [6] = { global = 25, enfeebling = 45, elemental = 15 },
         },
-        kinds = { 'healing', 'enfeebling', 'elemental', 'status' },
-        kind_names = { global = 'Next spell', healing = 'Healing', enfeebling = 'Enfeebling', elemental = 'Elemental', status = 'Status removal' },
+        kinds = { 'healing', 'enfeebling', 'enhancing', 'elemental', 'status' },
+        kind_names = { global = 'Next spell', healing = 'Healing', enfeebling = 'Enfeebling', enhancing = 'Enhancing', elemental = 'Elemental',
+            status = 'Status removal' },
         ranged_frame = 0x22, ranged = { [3] = 20, [1] = 25 }, ranged_other = 36, ranged_skill = 1949,
         bash_frame = 0x21, bash = 180, bash_skill = 1944,
         -- Shield Bash's Slow (effect 13). The era script puts it on only with a Hammermill on the automaton, the byte 103
@@ -228,11 +229,12 @@ return {
         -- and 70 for any under Overdrive (modules/era/lua/actions/abilities/pets/automaton/attachments.lua :225-245, :265,
         -- :285-287; scripts/globals/automaton.lua :104, :531-545). A resist can shorten it.
         bash_slow = { effect = 13, hammermill = 103, maneuver = 303, seconds = { 30, 50, 70 } },
-        -- Its spells by kind (sql/automaton_spells.sql :36-117): the cures, the spells that take a status off, the ones
-        -- with an enfeebling effect, and the rest that hurt. Drain and Aspir go with the enfeebling ones: a Spiritreaver
-        -- head casts them from the same check, and they start that wait (:406-411, :905-916).
+        -- Its spells by kind (sql/automaton_spells.sql :36-117): the cures, the spells that take a status off, Regen I to
+        -- III (the era SQL puts every other enhancing one out of reach, modules/era/sql/wotg/automaton.sql :18-48), the
+        -- ones with an enfeebling effect, and the rest that hurt. Drain and Aspir go with the enfeebling ones: a
+        -- Spiritreaver head casts them from the same check, and they start that wait (:406-411, :905-916).
         spells = {
-            healing = { 1, 2, 3, 4, 5, 6 }, status = { 14, 15, 16, 17, 18, 19, 20 },
+            healing = { 1, 2, 3, 4, 5, 6 }, status = { 14, 15, 16, 17, 18, 19, 20 }, enhancing = { 108, 110, 111 },
             enfeebling = { 23, 24, 56, 58, 59, 220, 221, 230, 231, 245, 247, 248, 254, 270, 286 },
             elemental = { 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168,
                 169, 170, 171, 172, 173 },
@@ -263,14 +265,32 @@ return {
     -- Reward's heal by the pet food in your ammo slot as era plays it (modules/era/lua/globals/job_utils/beastmaster.lua
     -- :10-24): least + per * (MND - from), rounded down, then more by the percent your REWARD_HP_BONUS gear adds
     -- (scripts/globals/job_utils/beastmaster.lua :526-617; sql/item_mods.sql :17980, :20004, :20238, :27194, :26004,
-    -- :28780, :30918, :35983). It can't heal more than the pet has lost.
+    -- :28780, :30918, :35983). It can't heal more than the pet has lost. regen is what its Regen then heals every 3
+    -- seconds (src/map/zone_entities.cpp :2219-2221), for the 180 seconds of own's entry.
     reward = {
         foods = {
-            [17016] = { least = 25, per = 2, from = 10 }, [17017] = { least = 50, per = 1, from = 33 }, [17018] = { least = 100, per = 1, from = 35 },
-            [17019] = { least = 150, per = 2, from = 40 }, [17020] = { least = 300, per = 2, from = 45 }, [17021] = { least = 350, per = 3, from = 45 },
+            [17016] = { least = 25, per = 2, from = 10, regen = 1 }, [17017] = { least = 50, per = 1, from = 33, regen = 2 },
+            [17018] = { least = 100, per = 1, from = 35, regen = 3 }, [17019] = { least = 150, per = 2, from = 40, regen = 4 },
+            [17020] = { least = 300, per = 2, from = 45, regen = 5 }, [17021] = { least = 350, per = 3, from = 45, regen = 6 },
         },
         bonus = { [13706] = 10, [14057] = 11, [14097] = 10, [15360] = 11, [15140] = 20, [15673] = 20, [16173] = 5, [17953] = 10 },
     },
+    -- A jug pet's level and max HP. Its level is the jug's cap here (sql/pet_list.sql :54-80), raised by your Beast
+    -- Affinity, or your main level when that is lower, less 0 to 2 at random (src/map/utils/petutils.cpp :1064-1077). Its
+    -- max HP is 17 times that level to a power (:265-305, with an HP scale of 1 in petutils.h :261). powers are read from
+    -- the top: the first whose level is under the pet's. monks are the jugs with Monk as their job (sql/mob_pools.sql :717,
+    -- :718, :731), whose Max HP Boost (data/traits.yaml max_hp_boost, with the levels of modules/era/data/rov/traits.yaml)
+    -- adds the first of boosts whose level it has reached.
+    -- It counts from the first effect put on the pet, as only then does Phoenix work its HP out again (petutils.cpp
+    -- :1208-1215, status_effect_container.cpp :536). The other jobs' ranks of it aren't in era.
+    jug_levels = { SheepFamiliar = 35, HareFamiliar = 35, CrabFamiliar = 55, CourierCarrie = 75, Homunculus = 75, FlytrapFamiliar = 40,
+        TigerFamiliar = 40, FlowerpotBill = 40, EftFamiliar = 45, LizardFamiliar = 45, MayflyFamiliar = 45, FunguarFamiliar = 65,
+        BeetleFamiliar = 45, AntlionFamiliar = 50, MiteFamiliar = 55, LullabyMelodia = 55, KeenearedSteffi = 55, FlowerpotBen = 63,
+        SaberSiravarde = 63, ColdbloodComo = 65, ShellbusterOrob = 65, VoraciousAudrey = 75, AmbusherAllie = 75, LifedrinkerLars = 75,
+        PanzerGalahad = 75, ChopsueyChucky = 85, AmigoSabotender = 85 },
+    jug_hp = { base = 17, powers = { { 75, 1.22 }, { 65, 1.2 }, { 55, 1.18 }, { 50, 1.16 }, { 45, 1.12 }, { 35, 1.09 }, { 25, 1.07 }, { 0, 1 } },
+        monks = { 'Homunculus', 'FlowerpotBill', 'FlowerpotBen' }, boosts = { { 70, 180 }, { 55, 120 }, { 35, 60 }, { 15, 30 } } },
+    beast_affinity = { merit = 2564, per_rank = 2 }, -- data/merits.yaml :876-879
     -- The pets that take MP from you while they are out: the spirits and the avatars a SMN calls, by name in
     -- sql/pet_list.sql :33-49. The ones listed after them came after the era.
     summons = { 'FireSpirit', 'IceSpirit', 'AirSpirit', 'EarthSpirit', 'ThunderSpirit', 'WaterSpirit', 'LightSpirit', 'DarkSpirit',
@@ -287,8 +307,9 @@ return {
     -- :856-864); your avatar's (tier 4) is. Mob skill ids.
     deep_sleeps = { 558, 1908 },
     -- Diabolos's Nightmare, pact 658: where its sleep lands, Phoenix takes Dia and Bio off with no word of it and puts on a
-    -- Bio of its own at tier 11 for the sleep's time (scripts/actions/abilities/pets/nightmare.lua :47-54). No Dia or Bio
-    -- cast goes on over that tier (modules/era/lua/actions/spells/spell_adjustments.lua :19-27, :80-88,
-    -- data/status_effects.yaml :1313), and its ticks wake no one (scripts/effects/bio.lua :9-27).
-    nightmare = { pact = 658, effect = 135, tier = 11 },
+    -- Bio of its own at tier 11 for the sleep's time (scripts/actions/abilities/pets/nightmare.lua :47-54). A mob's,
+    -- moves, does the same to everyone it reaches, asleep or not, for 90 seconds (scripts/actions/mobskills/nightmare.lua
+    -- :35-46). No Dia or Bio cast goes on over that tier (modules/era/lua/actions/spells/spell_adjustments.lua :19-27,
+    -- :80-88, data/status_effects.yaml :1313), and its ticks wake no one (scripts/effects/bio.lua :9-27).
+    nightmare = { pact = 658, moves = { [558] = true, [1908] = true }, seconds = 90, effect = 135, tier = 11 },
 }

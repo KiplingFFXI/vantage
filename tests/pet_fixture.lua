@@ -79,10 +79,10 @@ return function(setup)
         MOCK.now = MOCK.now + (seconds or 0.1);
         app.refresh(MOCK.now);
     end
-    -- A 0x028: its actor, category and id, and for each target { id, message, param }.
+    -- A 0x028: its actor, category and id, and for each target { id, message, param }, then any added effect's pair.
     function fx.action(actor, category, id, targets)
         local rows = {};
-        for i, row in ipairs(targets) do rows[i] = { id = row[1], rows = { { message = row[2], param = row[3] } } }; end
+        for i, row in ipairs(targets) do rows[i] = { id = row[1], rows = { { message = row[2], param = row[3], added = row[4], added_param = row[5] } } }; end
         MOCK.fire('packet_in', MOCK.packet(0x028, MOCK.action_bytes(actor, category, id, rows)));
     end
     -- A 0x029 battle message: actor, target, param and message.

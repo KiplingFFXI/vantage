@@ -37,6 +37,12 @@ for _, name in ipairs({ 'Show charm and jug time', 'Mark where Sic is ready', 'S
 end;
 before('Avatar and wyvern', 'Show what my avatar costs');
 before('Show when Healing Breath would fire', 'Pet alerts');
+-- Reward's percent shows under Reward's line alone, and its mark with the HP bar it's drawn on.
+local PERCENT, MARK = 'Show Reward\'s heal as a percent too', 'Mark where Reward heals in full';
+assert(not at(PERCENT) and at(MARK), 'The percent waits for Show what Reward would heal.');
+h.fresh(function(s) s.pet.enabled, s.pet.show_reward, s.pet.show_vitals = true, true, false; end);
+h.on('pet', 'show');
+assert(at(PERCENT) and not at(MARK), 'The mark waits for Show HP, MP and TP.');
 assert(h.drawn()['Size and place'] and not h.drawn().Look, 'Pet has no Look tab.');
 MOCK.fire('unload');
 return 'Pet groups its Show tab by pet job';

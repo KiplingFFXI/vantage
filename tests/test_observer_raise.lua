@@ -20,7 +20,7 @@ out = observer.read(action(12, ally, self_id, 309, 1), 1, snapshot);
 assert(#out == 1 and out[1].entity_id == ally and out[1].source == self_id, 'A raise on someone else names them.');
 
 -- Reraise, Reraise II and Reraise III have no message of their own, so they finish with 0 and name Reraise (113), which
--- they put on for an hour (Phoenix sql/spell_list.sql :304, :310, :311, actions/spells/white/reraise.lua).
+-- they put on for an hour (Phoenix data/spells.yaml, actions/spells/white/reraise.lua).
 local function reraise(events)
     for _, event in ipairs(events) do if event.kind == 'apply' then return event; end end
 end

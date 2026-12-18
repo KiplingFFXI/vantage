@@ -1,7 +1,7 @@
 -- A player's bar-element spell lasts 150 seconds and 0.8 more for each point of the caster's Enhancing Magic skill past
 -- 180 (Phoenix modules/phoenix/lua/globals/spells/enhancing_spell.lua :49-66). Vantage reads only your own skill, so
 -- anyone else's counts from 150 up to a level 75 RDM's skill cap. Barfira to Barwatera are WHM spells, but a RDM with
--- WHM as support job casts them with the RDM's skill (sql/spell_list.sql :235-240, src/map/spell.cpp :809,
+-- WHM as support job casts them with the RDM's skill (data/spells.yaml, src/map/spell.cpp :809,
 -- src/map/utils/charutils.cpp :3608-3655), so the top for every bar spell is a RDM's B+ 256, 210.8 (data/skills.yaml
 -- :30, :118). Merits and gear can take a caster past it. Through vantage.lua as the game drives it (live_fixture.lua).
 local L = require('live_fixture');

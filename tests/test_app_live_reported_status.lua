@@ -1,7 +1,7 @@
--- Through vantage.lua as the game drives it: two monster moves name another status than the one they put on. A
--- Seether's Occultation reports Blink and puts on Copy Image for 300 s, and Promathia's Seal of Quiescence reports Mute
--- and puts on Silence for 75 s (Phoenix scripts/actions/mobskills/occultation.lua :21-22, seal_of_quiescence.lua
--- :12-14). Each shows as what it put on, with that one's time.
+-- Through vantage.lua as the game drives it: a Seether's Occultation names another status than the one it puts on. It
+-- reports Blink and puts on Copy Image for 300 s (Phoenix scripts/actions/mobskills/occultation.lua :21-22), so it shows
+-- as Copy Image, with that one's time. Promathia's Seal of Quiescence names the Silence it puts on, for 75 s
+-- (seal_of_quiescence.lua :12-14).
 local L = require('live_fixture');
 local W = L.W;
 local SEETHER, PROMATHIA = 0x1000100, 0x1000101;
@@ -24,11 +24,10 @@ L.action(1, 0, 1002, { { id = SEETHER, rows = { { message = 1, param = 40 } } } 
 L.frame();
 assert(not L.row(SEETHER, 66) and not L.row(SEETHER, 36), 'A hit that got through takes it off.');
 
--- Seal of Quiescence on Bob: message 242 with Mute, 29, and 277 on the next target.
-L.action(11, 1507, PROMATHIA, { { id = 1002, rows = { { message = 242, param = 29 } } }, { id = 1003, rows = { { message = 277, param = 29 } } } });
+-- Seal of Quiescence on Bob: message 242 with Silence, 6, and 277 on the next target.
+L.action(11, 1507, PROMATHIA, { { id = 1002, rows = { { message = 242, param = 6 } } }, { id = 1003, rows = { { message = 277, param = 6 } } } });
 L.frame();
 local silence = L.row(1002, 6);
-assert(not L.row(1002, 29) and not L.row(1003, 29), 'No Mute row.');
 assert(silence and silence.source == PROMATHIA and type(silence.remaining) == 'number' and silence.remaining > 70 and silence.remaining <= 75,
     'Silence for 75 s: ' .. tostring(silence and silence.remaining));
 assert(L.row(1003, 6), 'on each target.');

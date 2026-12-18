@@ -102,10 +102,11 @@ local function combined(settings, id)
 end
 
 -- A skill's icon as recast_icons draws a recast's: a weapon skill's resource is its own id, a blood pact's 512 plus its
--- Phoenix id and a spell's its own id. Monster skills have none. Made once for each skill.
+-- Phoenix id and a spell's its own id. Monster skills, an automaton's weapon skills among them, have none. Made once for
+-- each skill.
 local icon_rows = {};
 local function skill_icon(source, id)
-    if type(id) ~= 'number' or source == 'mob' or not source then return nil; end
+    if type(id) ~= 'number' or source == 'mob' or source == 'automaton' or not source then return nil; end
     local spell = source == 'spell' or source == 'blue';
     local kind, resource = spell and 'spell' or 'ability', source == 'pet' and 512 + id or id;
     local key = kind .. resource;
@@ -289,8 +290,9 @@ local function fill_skillchain(view, config, s, now, sample, settings)
                     result_shapes(row, config));
                 line.faded = not row.ready;
                 if config.show_icons then line.icon = skill_icon(row.source, row.id); end
-                -- The list is highest level first, so the first ready one is the best to use.
-                if not marked and row.ready then line.best, marked = true, true; end
+                -- The list is highest level first, so the first ready one is the best to use. Your automaton picks its
+                -- own weapon skills, so none of them is marked.
+                if not marked and row.ready and row.source ~= 'automaton' then line.best, marked = true, true; end
             end
         end
         if others and config.show_party then
@@ -299,7 +301,7 @@ local function fill_skillchain(view, config, s, now, sample, settings)
                 local line = add('skillchain', join(row.who, ': ', result_text(row, config)), row.ready and text_ink or dim_ink, nil, nil,
                     result_shapes(row, config));
                 line.faded = not row.ready;
-                if config.show_icons then line.icon = skill_icon('weaponskill', row.id); end
+                if config.show_icons then line.icon = skill_icon(row.source, row.id); end
             end
         end
         if others and config.show_incoming then

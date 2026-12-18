@@ -47,7 +47,14 @@ assert(only_used(action(56, { { self_id, 100, 17298 } }), 56), 'An item ID is no
 assert(only_used(action(46, { { 0x1000001, 100, 56 } }), 46), '\'uses\' on another target is no application.');
 assert(only_used(action(35, { { 0x1000001, 119, 56 } }), 35), 'Provoke gives no buff.');
 -- Jump finishes as category 3, as a weapon skill does. Someone else's ability, and your spell, are no use of yours.
-assert(used(observer.read(action(66, { { 0x1000001, 110, 120 } }, 3), 1, snapshot), 66), 'Jump is your use.');
+assert(used(observer.read(action(66, { { 0x1000001, 317, 120 } }, 3), 1, snapshot), 66), 'Jump is your use.');
+-- Gale Axe has Jump's id and Swift Blade has Steal's.
+for _, id in ipairs({ 66, 41 }) do
+    for _, seen in ipairs(observer.read(action(id, { { 0x1000001, 185, 120 } }, 3), 1, snapshot)) do
+        assert(seen.kind ~= 'used', 'Weapon skill ' .. id .. ' is no ability use.');
+    end
+end
+assert(used(observer.read(action(41, { { 0x1000001, 153, 0 } }, 3), 1, snapshot), 41), 'A Steal that fails is your use.');
 local others = observer.read(action(35, { { 0x1000001, 119, 0 } }, 6, ally), 1, snapshot);
 assert(#others == 1 and others[1].kind == 'cooldown', 'Someone else\'s Provoke is no use of yours, only their cooldown.');
 for _, seen in ipairs(observer.read(action(144, { { 0x1000001, 2, 100 } }, 4), 1, snapshot)) do

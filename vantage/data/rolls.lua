@@ -1,11 +1,11 @@
--- The Phantom Rolls in era (content tag TOAU, sql/abilities.sql :118-135) as Phoenix 9785020970 plays them, by ability
+-- The Phantom Rolls in era (content tag TOAU, sql/abilities.sql :118-135) as Phoenix 197a6cf309 plays them, by ability
 -- id: the power at each total from 1 to 11 (scripts/globals/job_utils/corsair.lua rollData :16-357, where the era tables
 -- of modules/era/lua/globals/job_utils/corsair.lua :25-96 replace them), the job whose main job in the party adds the
 -- bonus, the power of a bust, and the lucky and unlucky numbers, where the table spikes and dips. Phoenix has no code
 -- for lucky and unlucky numbers; they are only what the table says. Evoker's Roll's table ties at 1 and 3, so its
 -- numbers are the script header's (scripts/actions/abilities/evokers_roll.lua :5-6). gives is what the roll's effect
 -- adds at its power (scripts/effects/<name>_roll.lua :8-9; the era Healer's, Gallant's, Drachen and Puppet Roll
--- effects are in the era corsair.lua :235-297), and busts what a bust takes from the Corsair (scripts/effects/bust.lua
+-- effects are in the era corsair.lua :235-306), and busts what a bust takes from the Corsair (scripts/effects/bust.lua
 -- :7-23, which also lowers ranged accuracy with accuracy and ranged attack with attack). Drachen, Beast and Puppet Roll
 -- bust with no penalty (bustMod NONE). The era tables and effects are Lua overrides, which Phoenix applies only with
 -- RESTRICT_CONTENT on (modules/module_utils.lua :79-95); with it off it plays the base tables, and Dancer's and
@@ -42,7 +42,7 @@ return {
     [98] = { name = "Fighter's Roll", job = 1, powers = { 2, 2, 3, 4, 12, 5, 6, 7, 1, 9, 18 }, bonus = 6, bust = 6,
         lucky = 5, unlucky = 9, gives = 'Double Attack +%d%%', busts = 'Double Attack -%d%%' },                         -- :172
     [115] = { name = 'Puppet Roll', job = 18, powers = { 10, 13, 15, 40, 18, 20, 25, 5, 28, 30, 50 }, bonus = 15, bust = 8,
-        lucky = 4, unlucky = 8, gives = 'Pet accuracy and ranged accuracy +%d' },                                       -- era :92-96
+        lucky = 4, unlucky = 8, gives = 'Pet accuracy +%d' },                                                           -- era :92-96
     [104] = { name = "Gallant's Roll", job = 7, powers = { 4, 5, 15, 6, 7, 8, 3, 9, 10, 12, 20 }, bonus = 10, bust = 11,
         lucky = 3, unlucky = 7, gives = 'Returns %d%% of physical damage taken', busts = 'Defense -%d%%' },             -- era :80-84
     [101] = { name = "Wizard's Roll", job = 4, powers = { 2, 3, 4, 4, 10, 5, 6, 7, 1, 7, 12 }, bonus = 4, bust = 10,

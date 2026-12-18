@@ -50,6 +50,7 @@ local function more_words(when)
         { 'Customize', 'Home', 'What to show' },
         -- The pet panel's rows.
         { 'Show charm time', 'Display', 'Show charm and jug time' }, { 'Show charm and jug time', 'Display', 'Show charm and jug time' },
+        { 'healing tick', 'Display', 'Show when Stay heals next' }, { 'Reward percent', 'Display', 'Show Reward\'s heal as a percent too', 'Show what Reward would heal' },
         { 'Show effects as', 'Display', 'Show effects as' }, { 'List with names', 'Display', 'Show effects as' },
         { 'Show maneuvers and overload risk', 'Display', 'Show maneuvers and overload risk' },
         -- What a display's tabs do.

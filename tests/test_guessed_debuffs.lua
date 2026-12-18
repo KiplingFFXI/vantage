@@ -100,7 +100,7 @@ assert(applies(action(ME, 3, 1, { { MOB, 185, 90 } })) == '', 'A weapon skill wi
 -- weapon skill's too, which has no status.
 said, by = applies(action(ME, 3, 77, { { MOB, 110, 12 } }));
 assert(said == STUN .. on_mob and by[said].guessed and by[said].action_kind == 'abilities', 'Weapon Bash stuns: ' .. said);
-assert(by[said].duration == 8 and by[said].duration_min == 2, 'For 2 to 8 seconds: ' .. tostring(by[said].duration_min) .. ' to ' .. tostring(by[said].duration));
+assert(by[said].duration == 6 and by[said].duration_min == 4, 'For 4 to 6 seconds: ' .. tostring(by[said].duration_min) .. ' to ' .. tostring(by[said].duration));
 assert(applies(action(ME, 3, 77, { { MOB, 158, 0 } })) == '', 'A Weapon Bash that misses doesn\'t.');
 -- Shield Bash, ability 46, the same way. Its stun is 4.2 to 6.2 seconds on Phoenix, so it counts down 4 to 6, in whole
 -- seconds.
@@ -118,7 +118,7 @@ applies(action(CRAB, 11, 2, { { ME, 185, 40 }, { MOB, 185, 40 } }));
 assert(lookups == 1, 'One that reaches a monster does, once: ' .. lookups);
 client.pet_owner = owner_of;
 -- Angon's own message names its Defense Down, so it is put on once, as reported.
-said, by = applies(action(ME, 6, 170, { { MOB, 127, DEFENSE_DOWN } }));
+said, by = applies(action(ME, 3, 170, { { MOB, 127, DEFENSE_DOWN } }));
 assert(said == DEFENSE_DOWN .. on_mob and not by[said].guessed, 'An effect the result names is not guessed again: ' .. said);
 -- Chi Blast, ability 82, inhibits TP only with Penance merits, which only your own can be checked for.
 local ranks;
@@ -370,6 +370,10 @@ assert(applies(action(CRAB, 11, 2, { { MOB, 185, 40 } })) == '', 'Nor is a wild 
 -- Your avatar's Poison Nails, pact 513, with its message.
 said, by = applies(action(MY_JUG, 13, 513, { { MOB, 317, 70 } }));
 assert(said == POISON .. on_mob and by[said].guessed and by[said].action_kind == 'pacts', 'Poison Nails poisons: ' .. said);
+-- Titan's Mountain Buster, pact 566, binds for 13 to 60 seconds.
+said, by = applies(action(MY_JUG, 13, 566, { { MOB, 317, 400 } }));
+assert(said == '11' .. on_mob and by[said].guessed and by[said].duration_min == 13 and by[said].duration == 60,
+    'Mountain Buster binds: ' .. said .. ' for ' .. tostring(by[said] and by[said].duration_min) .. ' to ' .. tostring(by[said] and by[said].duration));
 -- An item used on a monster.
 said, by = applies(action(ME, 5, 5268, { { MOB, 0, 0 } }));
 assert(said == '16' .. on_mob and by[said].guessed and by[said].action_kind == 'items', 'A polymer pump: ' .. said);
@@ -491,7 +495,7 @@ assert(row(POISON) == nil, 'And goes once it is too old.');
 feed(action(BOB, 3, 87, { { MOB, 185, 500 } }), 800);
 at(801);
 assert(row(DEFENSE_DOWN) ~= nil, 'Fixture: Full Break\'s guessed Defense Down.');
-feed(action(BOB, 6, 170, { { MOB, 127, DEFENSE_DOWN } }), 810);
+feed(action(BOB, 3, 170, { { MOB, 127, DEFENSE_DOWN } }), 810);
 at(811);
 local reported = row(DEFENSE_DOWN);
 assert(reported and reported.deadline and reported.deadline > 811, 'Fixture: a reported Defense Down over it, with its time.');
@@ -506,7 +510,7 @@ local t = over + 200;
 feed(action(BOB, 3, 87, { { MOB, 185, 500 } }), t);
 at(t + 1);
 assert(row(DEFENSE_DOWN) and row(DEFENSE_DOWN).source == BOB, 'Fixture: a member\'s guessed Defense Down.');
-feed(action(ALLY, 6, 170, { { MOB, 127, DEFENSE_DOWN } }), t + 10);
+feed(action(ALLY, 3, 170, { { MOB, 127, DEFENSE_DOWN } }), t + 10);
 at(t + 11);
 reported = row(DEFENSE_DOWN);
 assert(reported and reported.source == ALLY and reported.deadline and reported.deadline < t + 180,

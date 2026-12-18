@@ -44,11 +44,11 @@ for id, seconds in pairs(blue_buffs) do
 end
 -- Whether another player's cast of one of these was made under Diffusion: their party listing shows Diffusion (356), or
 -- with no listing to read, as for an alliance member, the cast reached more than one target. Eleven of them reach more
--- than the caster only under Diffusion (sql/spell_list.sql :687, :699, :707, :716, :778-780, :800, :806, :811, :819,
--- combat/basic/magic_aoe.lua :148-154, src/map/entities/battle_entity.cpp :2429-2451). Feather Barrier never does and
--- Diamondhide (632) can without it (spell_list.sql :741, :796), so only a listing tells for those two. Phoenix sends
--- the listing once the action is done (src/map/ai/states/magic_state.cpp :327, src/map/ai/ai_container.cpp :564,
--- src/map/entities/char_entity.cpp :1190-1200), so the one read with the cast still shows Diffusion.
+-- than the caster only under Diffusion (data/spells.yaml, combat/basic/magic_aoe.lua :148-154,
+-- src/map/entities/battle_entity.cpp :2429-2451). Feather Barrier never does and Diamondhide (632) can without it, so
+-- only a listing tells for those two. Phoenix sends the listing once the action is done
+-- (src/map/ai/states/magic_state.cpp :327, src/map/ai/ai_container.cpp :564, src/map/entities/char_entity.cpp
+-- :1190-1200), so the one read with the cast still shows Diffusion.
 function catalog.diffused(action, snapshot)
     if action.category ~= 4 or not blue_buffs[action.id] then return false; end
     local effects;
@@ -68,14 +68,16 @@ function catalog.diffused(action, snapshot)
     return false;
 end
 -- Bindga binds for 13 to 60 seconds, as Bind does (globals/spells/enfeebling_spell.lua :329-330, which
--- modules/phoenix/lua/globals/spells/enfeebling_spell.lua :117 keeps for both), and Charm binds a monster it can't
--- charm for 1 to 5 (globals/job_utils/beastmaster.lua :172). The exported data gives each only its longest.
+-- modules/phoenix/lua/globals/spells/enfeebling_spell.lua :117 keeps for both), so does Titan's Mountain Buster
+-- (modules/era/lua/actions/abilities/pets/bloodpact_rage.lua :232), and Charm binds a monster it can't charm for 1 to 5
+-- (globals/job_utils/beastmaster.lua :172). The exported data gives each only its longest.
 durations.spells[362].seconds, durations.spells[362].top = 13, 60;
+durations.pacts[566].seconds, durations.pacts[566].top = 13, 60;
 durations.abilities[52].seconds, durations.abilities[52].top = 1, 5;
 -- A player's bar-element spell lasts 150 seconds and 0.8 more for each point of the caster's Enhancing Magic skill past
 -- 180 (modules/phoenix/lua/globals/spells/enhancing_spell.lua :49-66). Vantage reads only your own skill, so anyone
 -- else's counts from 150 up to a level 75 RDM's skill cap. Barfira to Barwatera are WHM spells, but a RDM with WHM as
--- support job casts them with the RDM's skill (sql/spell_list.sql :235-240, src/map/spell.cpp :809,
+-- support job casts them with the RDM's skill (data/spells.yaml, src/map/spell.cpp :809,
 -- src/map/utils/charutils.cpp :3608-3655), so the top for every bar spell is a RDM's B+ 256, 210.8, counted as 211
 -- (data/skills.yaml :30, :118). Enhancing Magic Skill merits (data/merits.yaml :234-239) and gear can take a caster
 -- past it. A mob's stays 150 (globals/spells/enhancing_spell.lua :449-456), the low end. The
@@ -86,10 +88,11 @@ end
 -- These roll their length, and the exported data gives the longest for both ends: a Bottle of Psychoanima's Intimidate
 -- and a Bottle of Hysteroanima's Hysteria 25 to 32 seconds (items/bottle_of_psychoanima.lua :22,
 -- items/bottle_of_hysteroanima.lua :24), Shield Bash's stun 4.2 to 6.2 (modules/era/lua/globals/job_utils/paladin.lua
--- :156), Weapon Bash's 2 to 8 (globals/job_utils/dark_knight.lua :163), and Head Butt's 2 to 7, a time from 2 up to 8
--- with the part of a second dropped (actions/spells/blue/head_butt.lua :52, globals/bluemagic.lua :1361).
+-- :156), Weapon Bash's 4 to 6, as its 4.2 and 6.2 are rounded (globals/job_utils/dark_knight.lua :169), and Head Butt's
+-- 2 to 7, a time from 2 up to 8 with the part of a second dropped (actions/spells/blue/head_butt.lua :52,
+-- globals/bluemagic.lua :1361).
 durations.items[5261].seconds, durations.items[5262].seconds = 25, 25;
-durations.abilities[46].seconds, durations.abilities[77].seconds = 4.2, 2;
+durations.abilities[46].seconds, durations.abilities[77].seconds = 4.2, 4;
 durations.spells[623].seconds, durations.spells[623].top = 2, 7;
 -- Light of Penance puts Blindness and Bind on before it checks that the caster and the target face each other, and when
 -- they don't, its message is 75, that it had no effect (actions/spells/blue/light_of_penance.lua :41-45, :58). Both are
@@ -447,10 +450,9 @@ function catalog.source(kind, action, effect)
     return info;
 end
 
--- Occultation and Seal of Quiescence name another status in their result than the one they put on: Blink (36) for Copy
--- Image and Mute (29) for Silence (scripts/actions/mobskills/occultation.lua :21-22, seal_of_quiescence.lua :12-14).
--- Their rows hold what they put on.
-local named_as = { [1255] = { [36] = 66 }, [1507] = { [29] = 6 } };
+-- Occultation names another status in its result than the one it puts on: Blink (36) for Copy Image
+-- (scripts/actions/mobskills/occultation.lua :21-22). Its row holds what it puts on.
+local named_as = { [1255] = { [36] = 66 } };
 -- The status a monster's move put on, for the one its result names.
 function catalog.applied(kind, action, effect)
     local put_on = kind == 'skills' and named_as[action];
@@ -476,14 +478,14 @@ durations.abilities[42].range_basis = 'Duration range by the user\'s gear';
 
 -- The monster moves that take every erasable effect off: Depuration (1381), Rapid Molt (1368) and Voidsong (649) off
 -- their user, and Benediction (689) off each mob it reaches (actions/mobskills/depuration.lua :25, rapid_molt.lua :24,
--- voidsong.lua :21, benediction.lua :12, sql/mob_skills.sql :720). Benediction's other ids are Maat's, a fight for one,
+-- voidsong.lua :21, benediction.lua :12, data/mob_skills.yaml). Benediction's other ids are Maat's, a fight for one,
 -- and Prishe's, who fights beside you, so neither has the party's effects to take. Erasable is what data/cleansable.lua
 -- gives to Erase (143), and only an effect with a time goes (src/map/status_effect_container.cpp :930-945).
 -- Wild Carrot (1570), which a Nightmare Bunny in Dynamis - Buburimu uses, erases its user too, then takes off
 -- Petrification, Plague, Disease, Poison, both Curses, Silence, Paralysis and Blindness (mobskills/wild_carrot_dynamis.lua
--- :24-41, sql/mob_skills.sql :1601, zones/Dynamis-Buburimu/mobs/Nightmare_Bunny.lua :15-25, which Phoenix's Dynamis
+-- :24-41, data/mob_skills.yaml, zones/Dynamis-Buburimu/mobs/Nightmare_Bunny.lua :15-25, which Phoenix's Dynamis
 -- module leaves as it is, modules/phoenix/dynamis/lua/dynamis_overrides.lua :1229-1239). No monster on Phoenix uses
--- Daybreak's only row (sql/mob_skills.sql :3684), and qn_aern_whm.lua and whispers_of_ire_self.lua have no row there at
+-- Daybreak's only row (data/mob_skills.yaml), and qn_aern_whm.lua and whispers_of_ire_self.lua have no row there at
 -- all, so nothing uses them (a move's script goes by its name there, src/map/utils/battleutils.cpp :247-248).
 local erases = { [1381] = 'user', [1368] = 'user', [649] = 'user', [689] = 'targets', [1570] = 'user' };
 local erasable, carrot = {}, { 7, 31, 8, 3, 9, 20, 6, 4, 5 };

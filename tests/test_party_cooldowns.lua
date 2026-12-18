@@ -188,9 +188,13 @@ assert(berserk:find('less with merits', 1, true) and not tip:find('merits', 1, t
 local merited = {};
 for _, info in ipairs(cooldowns.list) do if info.merits then merited[#merited + 1] = info.id; end end
 table.sort(merited);
-assert(table.concat(merited, ',') == '31,32,44,48,62,63,74,75,76,83,85,92,133,136,153,154,157,158',
-    'Merits shorten Berserk, Warcry, Sneak Attack, Trick Attack, the seals, Convert, Sentinel, Rampart, Call Beast, Third Eye, Meditate, Random Deal, Activate, Martyr, Devotion, Fealty and Chivalry: '
+assert(table.concat(merited, ',') == '31,32,44,48,62,63,74,75,76,83,85,92,133,136,153,154,157,158,163,164',
+    'Merits shorten Berserk, Warcry, Sneak Attack, Trick Attack, the seals, Convert, Sentinel, Rampart, Call Beast, Third Eye, Meditate, Random Deal, Activate, Martyr, Devotion, Fealty, Chivalry, Nightingale and Troubadour: '
     .. table.concat(merited, ','));
+-- Nightingale and Troubadour take 20 minutes in era (Phoenix modules/era/sql/abyssea/job_adjustments.sql).
+for _, info in ipairs(cooldowns.list) do
+    assert(info.id ~= 163 and info.id ~= 164 or info.recast == 1200, info.name .. ' takes 20 minutes: ' .. info.recast);
+end
 -- Third Eye: SAM's, 60 seconds (Phoenix sql/abilities.sql :82), counted for a /SAM too, as the job only groups it.
 do
     local w = cooldowns.new();

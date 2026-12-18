@@ -38,7 +38,7 @@ local CRAB = 0x1000301;
 local crab = { id = CRAB, index = 0x301, name = 'Land Crab' };
 local function snapshot(job, sub, mine)
     mine.target_id, mine.since = CRAB, 40;
-    return { valid = true, id = 1001, job = job, sub_job = sub, mp = 479, ammo = worn[3], self_effects = { { effect = 300 } },
+    return { valid = true, id = 1001, job = job, level = 75, sub_job = sub, mp = 479, ammo = worn[3], self_effects = { { effect = 300 } },
         entities = { [CRAB] = crab }, pet = mine };
 end
 
@@ -91,10 +91,12 @@ local cases = {
     { 'a jug pet', snapshot(9, 0, { id = 80, index = 0x708, name = 'SheepFamiliar' }),
         { kind = 'pet_action', entity_id = 80, category = 4, id = 144, amount = 212 }, 4 },
 };
+-- The jug pet rests on Stay, so it fights nothing.
+cases[4][2].pet.target_id = nil;
 local measured = {};
 for _, case in ipairs(cases) do
     local state, action = case[2], case[3];
-    local watch, shown = lines.new(), { name = 'Pet', hpp = 60, tp = 500 };
+    local watch, shown = lines.new(), { name = 'Pet', hpp = 60, tp = 500, effects = {} };
     watch:track(1, state);
     -- An avatar's MP goes down by 7 at each of the game's ticks before the counting.
     for step = 0, 3 do
@@ -103,6 +105,7 @@ for _, case in ipairs(cases) do
         watch:fill(shown, 88 + step * 3, every, state, announce);
     end
     watch:observe(action, 95);
+    watch:used(73, 95, state);
     local each = per_fill(watch, shown, 100, every, state, 600);
     local lookups, slots_read = one_fill(watch, shown, 100, every, state);
     case.each, case.lookups, case.slots_read, case.watch, case.shown = each, lookups, slots_read, watch, shown;
@@ -122,9 +125,10 @@ local function line_of(shown, name)
 end
 local function value(shown, name) local line = line_of(shown, name); return line and line.value; end
 local function filled(case)
-    local watch, shown = lines.new(), { name = 'Pet', hpp = 60, tp = 500 };
+    local watch, shown = lines.new(), { name = 'Pet', hpp = 60, tp = 500, effects = {} };
     watch:track(100, case[2]);
     watch:observe(case[3], 99);
+    watch:used(73, 99, case[2]);
     watch:fill(shown, 100, every, case[2], announce);
     return shown;
 end
@@ -135,7 +139,7 @@ assert(value(automaton, 'Fighting') == 'Land Crab 63%' and value(automaton, 'Las
     and line_of(automaton, 'STR 65  DEX 55  VIT 60  AGI 50'), 'Fixture: the automaton\'s lines: ' .. names(automaton));
 assert(value(avatar, 'Casting') == 'Fire' and value(avatar, 'MP cost'), 'Fixture: the avatar\'s lines: ' .. names(avatar));
 assert(value(wyvern, 'Breath') == 'At 50% HP' and value(wyvern, 'Last move') == 'Cure IV', 'Fixture: the wyvern\'s lines: ' .. names(wyvern));
-assert(value(jug, 'Reward') == 'Heals 162' and value(jug, 'Last move') == 'Fire 212', 'Fixture: the jug pet\'s lines: ' .. names(jug));
+assert(value(jug, 'Reward') == 'Heals 162 (22%), then 60' and line_of(jug, 'Next heal +10') and jug.reward_mark and value(jug, 'Last move') == 'Fire 212', 'Fixture: the jug pet\'s lines: ' .. names(jug));
 
 -- The build lines follow the build: a page in new tables, or the same tables refilled, makes them again, and they read
 -- as a fresh set of lines made from that build does.

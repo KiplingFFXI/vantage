@@ -38,8 +38,8 @@ local function hits(events)
 end
 
 -- Every damage path's message wakes, at more than 0 damage only (scripts/enum/msg.lua; Sange 77 and Barrage 157 in
--- src/map/enums/msg_basic.h).
-for _, message in ipairs({ 1, 2, 67, 77, 110, 157, 163, 185, 187, 227, 229, 252, 264, 317, 352, 353, 379, 576, 577, 747 }) do
+-- data/enums/msg_basic.yaml).
+for _, message in ipairs({ 1, 2, 67, 77, 110, 157, 163, 185, 187, 227, 229, 252, 264, 274, 281, 317, 352, 353, 379, 576, 577, 747 }) do
     local events = observer.read(action(ALLY, 1, 0, { { MOB, message, 25 } }), 1, snapshot());
     assert(hits(events) == 1, 'Message ' .. message .. ' for 25 is a hit.');
     local event = events[#events];
@@ -81,7 +81,7 @@ assert(hits(countered) == 1 and countered[1].entity_id == MOB and countered[1].s
 assert(hits(observer.read(action(MOB, 1, 0, { { ALLY, 15, 0, nil, nil, 33, 0 } }), 1, snapshot())) == 0, 'A counter for 0 is no hit.');
 local BLAZE = { { effect = 34, slot = 0 } };
 local spiked = observer.read(action(MOB, 1, 0, { { ALLY, 1, 30, nil, nil, 44, 20 } }), 1, snapshot(BLAZE));
-assert(hits(spiked) == 1 and spiked[1].entity_id == MOB and spiked[1].spikes_only, 'Spikes are no hit.');
+assert(hits(spiked) == 1 and spiked[1].entity_id == MOB and spiked[1].gentle, 'Spikes are no hit.');
 assert(hits(observer.read(action(SELF, 1, 0, { { MOB, 15, 0, nil, nil, 33, 20 } }), 1, snapshot())) == 0, "A mob's counter on you is not counted.");
 
 -- The tracker: your Sleep II, Paralyze and Bind on the mob, then the hits.

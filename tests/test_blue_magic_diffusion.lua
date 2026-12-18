@@ -51,12 +51,12 @@ local seen = copies(cast(ALLY, REFUELING, { { ALLY, 230, HASTE }, { MEMBER, 266,
 assert(seen[ALLY] and seen[ALLY].duration == nil and seen[ALLY].duration_min == nil and seen[ALLY].basis == NO_DURATION,
     'A party BLU\'s own Refueling under Diffusion gets no time: ' .. seconds(seen[ALLY]));
 assert(seen[MEMBER] and seen[MEMBER].duration == 300, 'The member\'s copy is the base 300: ' .. seconds(seen[MEMBER]));
--- Feather Barrier never spreads (sql/spell_list.sql :741), so only the listing tells it was cast under Diffusion.
+-- Feather Barrier never spreads (data/spells.yaml), so only the listing tells it was cast under Diffusion.
 seen = copies(cast(ALLY, FEATHER_BARRIER, { { ALLY, 230, EVASION_BOOST } }), snapshot(DIFFUSED));
 assert(seen[ALLY] and seen[ALLY].duration == nil, 'Their own Feather Barrier under Diffusion gets no time: ' .. seconds(seen[ALLY]));
 
 -- The same BLU with no Diffusion: Refueling reaches only them, for the base. Diamondhide reaches the party all the same
--- (sql/spell_list.sql :699, :796), and their listing says Diffusion wasn't up, so every copy gets the base.
+-- (data/spells.yaml), and their listing says Diffusion wasn't up, so every copy gets the base.
 seen = copies(cast(ALLY, REFUELING, { { ALLY, 230, HASTE } }), snapshot());
 assert(seen[ALLY] and seen[ALLY].duration == 300, 'Their own Refueling with no Diffusion is the base 300: ' .. seconds(seen[ALLY]));
 seen = copies(cast(ALLY, DIAMONDHIDE, { { ALLY, 230, STONESKIN }, { MEMBER, 266, STONESKIN } }), snapshot());

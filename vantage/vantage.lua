@@ -1,6 +1,6 @@
 addon.name = 'vantage';
 addon.author = 'Kipling';
-addon.version = '1.8.0';
+addon.version = '1.9.0';
 addon.desc = 'Customizable buff, debuff and recast timers, with buffs beside the game party list, for Phoenix.';
 addon.link = 'https://github.com/KiplingFFXI/vantage';
 
@@ -2111,7 +2111,9 @@ ashita.events.register('packet_in','vantage_packet_in',function(e)
             woken=true;
         elseif observation.kind=='used' then
             -- Your job ability, or your avatar's pact going off, goes to the recast reader for the cooldown it starts.
+            -- The pet display follows your Stay, Heel and Reward.
             recasts:used(observation.ability,now());
+            pet_watch:used(observation.ability,now(),state.snapshot);
         elseif observation.kind=='paralyzed' then
             -- So does one paralysis stopped: its cooldown still starts, and your request says which it is.
             recasts:paralyzed(now());
@@ -2120,18 +2122,19 @@ ashita.events.register('packet_in','vantage_packet_in',function(e)
             ranged_watch:observe(observation,now(),state.snapshot);
         elseif pet_watch.takes[observation.kind] then
             pet_watch:observe(observation,now(),state.snapshot);
-        -- Hits stop taking room once the queue is half full, so the wear-offs and despawns behind them still fit.
-        elseif #state.queue<(observation.kind=='damage' and 128 or 256) then
+        -- Hits and heals stop taking room once the queue is half full, so the wear-offs and despawns behind them still fit.
+        elseif #state.queue<((observation.kind=='damage' or observation.kind=='healed') and 128 or 256) then
             state.queue[#state.queue+1]=observation;
         end
-        -- A hit only takes effects off, and a fight sends many, so it waits for the next refresh, as does an entity
-        -- leaving view that no display shows and an effect the player has no hand in (shows_at_once). A party cooldown
-        -- wakes it only while the watch keeps them. Your use of an ability waits too, paralyzed or not: the client's
-        -- recast list shows its cooldown.
+        -- A hit or a heal only takes effects off, and a fight sends many, so it waits for the next refresh, as does an
+        -- entity leaving view that no display shows and an effect the player has no hand in (shows_at_once). A party
+        -- cooldown wakes it only while the watch keeps them. Your use of an ability waits too, paralyzed or not: the
+        -- client's recast list shows its cooldown.
         local kind=observation.kind;
+        if kind=='damage' then pet_watch:hit(observation.entity_id,now(),observation.scripted); end
         if kind=='cooldown' or kind=='cooldown_reset' then woken=woken or state.settings.party_cooldowns.enabled;
         elseif kind=='despawn' then woken=woken or shown_or_watched(observation.entity_id);
-        elseif kind~='damage' and kind~='used' and kind~='paralyzed' and kind~='ranged_start' and kind~='ranged_shot' and kind~='scavenge' then
+        elseif kind~='damage' and kind~='healed' and kind~='used' and kind~='paralyzed' and kind~='ranged_start' and kind~='ranged_shot' and kind~='scavenge' and kind~='pet_swing' then
             woken=woken or shows_at_once(observation);
         end
     end

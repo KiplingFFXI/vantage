@@ -378,8 +378,9 @@ end
 -- as a mob fighting a pet, isn't looked for again for half a minute, or until an update of it marks a player as its
 -- master (client.accept). A charm sends that update: it gives the mob's HP part (src/map/utils/battleutils.cpp :4217),
 -- which marks a mob a player is master of (src/map/packets/entity_update.cpp :406-410), so one charmed since is found
--- by its next move. now is the caller's clock.
-local OWNER_RETRY = 30;
+-- by its next move. A pet the game made always has an owner, only out of view, so it is looked for again after 3 seconds.
+-- now is the caller's clock.
+local OWNER_RETRY, PET_RETRY = 30, 3;
 local owners, owner_count = {}, 0;
 function client.pet_owner(id, now, entities)
     if not positive(id) or id < 0x1000000 then return nil; end
@@ -391,7 +392,7 @@ function client.pet_owner(id, now, entities)
     if kept then
         if kept.at then
             if call(entities, 'GetServerId', kept.at) == kept.owner and call(entities, 'GetPetTargetIndex', kept.at) == index then return kept.owner; end
-        elseif finite(now) and finite(kept.missed) and now >= kept.missed and now - kept.missed < OWNER_RETRY then return nil; end
+        elseif finite(now) and finite(kept.missed) and now >= kept.missed and now - kept.missed < (id % 0x1000 >= 0x800 and PET_RETRY or OWNER_RETRY) then return nil; end
     else
         if owner_count >= 128 then owners, owner_count = {}, 0; end
         owner_count = owner_count + 1;
@@ -407,6 +408,16 @@ function client.pet_owner(id, now, entities)
     end
     owners[id] = { missed = now };
     return nil;
+end
+
+-- Whether a player in view has another pet than this one, or none. A player out of view says nothing of their pet, so the
+-- answer is no.
+function client.pet_left(owner, at, id)
+    local entities = call(memory(), 'GetEntity');
+    if not positive(at) or at > 0x8FF or call(entities, 'GetServerId', at) ~= owner then return false; end
+    local index = id % 0x1000;
+    if index >= 0x800 then index = index - 0x100; end
+    return call(entities, 'GetPetTargetIndex', at) ~= index;
 end
 
 function client.resolve(id, index, entities)

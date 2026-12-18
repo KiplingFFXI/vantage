@@ -50,15 +50,45 @@ local damage = { [1] = true, [2] = true, [67] = true, [110] = true, [163] = true
 -- :2196), weapon and monster skills (TakeWeaponskillDamage :2358), damaging spells and Drain (TakeSpellDamage
 -- :2451), and abilities, blood pacts and HP drains through Lua takeDamage (lua_base_entity.cpp :10803). These are
 -- their messages in scripts/enum/msg.lua: hit 1, magic 2, critical 67, ability 110 and 317, skill 185, skill and
--- magic HP drain 187 and 227, magic burst 252, area 264, ranged 352, 353, 576 and 577, and the pet magic bursts
--- 379 and 747; added damage 163 and 229 too. Barrage and Sange shots are ranged hits whose rows take the ability's
--- message (battle_entity.cpp :3393-3398, :3485-3490): Sange 77 and Barrage 157 (src/map/enums/msg_basic.h :83, :113).
+-- magic HP drain 187 and 227, magic burst 252 and a drain's 274, area 264 and an area drain's 281
+-- (src/map/utils/messageutils.h :42), ranged 352, 353, 576 and 577, and the pet magic bursts 379 and 747; added damage
+-- 163 and 229 too. Barrage and Sange shots are ranged hits whose rows take the ability's message (battle_entity.cpp
+-- :3393-3398, :3485-3490): Sange 77 and Barrage 157 (data/enums/msg_basic.yaml).
 local wakes = { [1] = true, [2] = true, [67] = true, [77] = true, [110] = true, [157] = true, [163] = true, [185] = true,
-    [187] = true, [227] = true, [229] = true, [252] = true, [264] = true, [317] = true, [352] = true, [353] = true,
-    [379] = true, [576] = true, [577] = true, [747] = true };
+    [187] = true, [227] = true, [229] = true, [252] = true, [264] = true, [274] = true, [281] = true, [317] = true, [352] = true,
+    [353] = true, [379] = true, [576] = true, [577] = true, [747] = true };
 -- Added effects that deal damage, each through takeDamage: damage 163 and 229, and the HP, MP and TP drains 161, 162
 -- and 165 (combat/action_additional_effect_damage.lua :212, globals/additional_effects.lua :101).
 local added_wakes = { [161] = true, [162] = true, [163] = true, [165] = true, [229] = true };
+-- Heals that wake whoever they heal in Phoenix. Each takes Sleep, Sleep II and Lullaby off, Nightmare too, after the heal
+-- (target:wakeUp(), status_effect_container.cpp WakeUp :2250-2255). By the category and id the action carries: the Cures
+-- and Curagas (spells/white/cure.lua :101, curaga.lua :40), Benediction (globals/job_utils/white_mage.lua :108), Reward
+-- and Repair on the pet they heal (globals/job_utils/beastmaster.lua :608,
+-- modules/era/lua/globals/job_utils/puppetmaster.lua onAbilityUseRepair), the blue magic heals
+-- (globals/bluemagic.lua useCuringSpell :1316), and the blood pacts and monster moves that heal through
+-- xi.mobskills.mobHealMove (globals/mobskills.lua :1718) or wake on their own (mobskills/benediction.lua :17,
+-- dice_heal.lua :19, regain_hp.lua :20). A pact carries its own id (src/map/entities/pet_entity.cpp :424-432). Cure VI
+-- and Curaga V are here as monsters cast them (sql/mob_spell_lists.sql). Dancer's waltzes, Cura, White Wind and Mending
+-- Halation can't come on Phoenix.
+local WAKE_HEALS = {
+    [4] = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true, [9] = true,
+        [10] = true, [11] = true, [549] = true, [578] = true, [581] = true, [593] = true, [645] = true },
+    [6] = { [18] = true, [78] = true, [137] = true },
+    [11] = { [287] = true, [295] = true, [323] = true, [335] = true, [440] = true, [689] = true, [861] = true, [869] = true,
+        [896] = true, [906] = true, [911] = true, [1010] = true, [1099] = true, [1124] = true, [1486] = true, [1566] = true,
+        [1570] = true, [1708] = true, [1724] = true, [1754] = true, [1757] = true, [1767] = true, [1770] = true,
+        [1955] = true, [2041] = true, [2052] = true, [2061] = true, [2062] = true, [2145] = true, [2197] = true,
+        [2337] = true, [3230] = true, [4232] = true, [4233] = true, [4234] = true, [4235] = true, [4236] = true,
+        [4237] = true },
+    [13] = { [512] = true, [517] = true, [579] = true, [594] = true },
+};
+-- What one of them shows on a target it healed: recovers HP 7, 24, 102, 103, 238, 263, 318 and 367
+-- (data/enums/msg_basic.yaml), and regains HP 357 and 539 (scripts/enum/msg.lua), with the area forms from
+-- src/map/utils/messageutils.h :32-55. A player's Cure that does nothing says 75 instead and wakes nothing
+-- (cure.lua :103-112). Era Repair heals nothing at once, only by its Regen, so it says it was used, 100.
+local REPAIR, USED = 137, 100;
+local RECOVERED = { [7] = true, [24] = true, [102] = true, [103] = true, [238] = true, [263] = true, [318] = true,
+    [357] = true, [367] = true, [539] = true };
 -- A skillchain wakes its target whatever it deals, even when absorbed (battleutils.cpp TakeSkillchainDamage :3567). Its
 -- message is 287 plus its kind, or 384 plus its kind when absorbed (action/action.cpp :27-42), kinds 1 to 16.
 local function skillchain(message) return message ~= nil and (message >= 288 and message <= 303 or message >= 385 and message <= 400); end
@@ -69,12 +99,13 @@ local COUNTERED = 33;
 -- On every path above, Phoenix takes Stoneskin's share out of the damage before the damage is shown (battleutils.cpp
 -- HandleStoneskin :4719, utils.handleStoneskin in utils/combat_utils.lua :243), so a hit for more than 0 says a Stoneskin
 -- had none left. Two kinds of hit say nothing about it. Weapon Bash, ability 77, deals its damage straight to HP
--- (globals/job_utils/dark_knight.lua :144), and an absorbed skillchain heals the mob (modules/era/lua/combat/skillchain.lua
+-- (globals/job_utils/dark_knight.lua :144) and finishes as category 3 (sql/abilities.sql :97), as a weapon skill does, though
+-- none on Phoenix has its id. An absorbed skillchain heals the mob (modules/era/lua/combat/skillchain.lua
 -- :110-121).
 local WEAPON_BASH = 77;
 -- Spikes from a spell, a roll or a mob's script show what's left of their damage after the attacker's Stoneskin took its
 -- share, message 44 in the reaction slot, or 132 when Dread Spikes drains it (battleutils.cpp HandleSpikesDamage
--- :895-919, :962, src/map/enums/msg_basic.h :69, :104), so spike damage says a Stoneskin is gone, as a hit does. Spikes
+-- :895-919, :962, data/enums/msg_basic.yaml), so spike damage says a Stoneskin is gone, as a hit does. Spikes
 -- from gear show the item's number from before Stoneskin (:1018, HandleSpikesEquip :1105-1119). Only a player's gear has
 -- them, and only while no spikes effect is on the player (:895, :1000-1002). So spikes on a mob or a pet count, and on
 -- you or a party member only while the listing shows Blaze, Ice or Shock Spikes (34, 35, 38), Dread Spikes (173) or
@@ -91,7 +122,8 @@ local SPIKE_EFFECTS = { [34] = true, [35] = true, [38] = true, [173] = true, [31
 -- ranged 352, 353, 576 and 577, Barrage 157 and Sange 77, a weapon skill 185, and a counter (battle_entity.cpp :3265-3270,
 -- :3686-3698, weaponskills.lua :150-158, :864). A deflected swing reads as a hit for nothing (battle_entity.cpp
 -- :3681-3683). A Sneak or Trick Attack round goes through shadows, as may a weapon skill's first hit (:3686-3698,
--- weaponskills.lua :677), until the user's next melee round drops both (battle_entity.cpp :3965-3969). A mob's or an
+-- weaponskills.lua :677), until the user's next melee round drops both (battle_entity.cpp :3965-3969). Some
+-- monster moves go past shadows too (globals/mobskills.lua shadowBehavior), so none is read for this. A mob's or an
 -- alliance member's Blink is counted too. It gives 2 (globals/spells/enhancing_spell.lua :70), or 4 from Zephyr Mantle
 -- (actions/spells/blue/zephyr_mantle.lua :24), and goes with the last one the same way (battleutils.cpp :3142-3143),
 -- but a fifth of hits get past it (:3106-3114), so one that lands says nothing of it.
@@ -270,8 +302,8 @@ local MERIT_JOBS = { tomahawk = 1, penance = 2 };
 -- A melee swing that connects.
 local CONNECTS = { [1] = true, [67] = true, [352] = true, [353] = true };
 -- A player's finishing move with one of these messages is a job ability, as Jump and Shield Bash are, and any other a
--- weapon skill: the two that say an ability did damage (Phoenix src/map/enums/msg_basic.h :101, :182) beside the ones
--- that name its effect, and the one that says only that an ability was used (:96), which an ability with no message of
+-- weapon skill: the two that say an ability did damage (Phoenix data/enums/msg_basic.yaml) beside the ones
+-- that name its effect, and the one that says only that an ability was used, which an ability with no message of
 -- its own gets (src/map/entities/char_entity.cpp :2099-2102), as Tomahawk does. A weapon skill's id can be an ability's
 -- too.
 local ABILITY_RESULT = { [100] = true, [110] = true, [317] = true };
@@ -308,13 +340,9 @@ local function fitted(snapshot, attachment)
     return false;
 end
 
--- The two forms of a drain's result that the damage list above leaves out: a draining spell's magic burst, and a
--- draining move on its targets after the first (Phoenix src/map/spell.cpp :218, src/map/utils/messageutils.h :42).
-local DRAINED = { [274] = true, [281] = true };
-
 -- Whether a result says the action's unreported status went on.
 local function unsaid(info, row)
-    if info.infer == 'damage' then return (wakes[row.message] == true or DRAINED[row.message] == true) and row.param > 0; end
+    if info.infer == 'damage' then return wakes[row.message] == true and row.param > 0; end
     if info.infer == 'success' then
         for _, message in ipairs(info.success_messages or NONE) do
             if row.message == message then return true; end
@@ -388,7 +416,11 @@ end
 -- snapshot, whether your pet did it, what it found (out), each unit it hit (struck) and your gear and merits, sampled once
 -- for it when a time needs them (sample). out and struck are made once and emptied at the start of each call. out is the
 -- list observer.read hands back for an action, so a caller reads it before the next packet and keeps only its entries.
-local reading = { out = {}, struck = {} };
+local reading = { out = {}, struck = {}, weaponskill = chain_reader.WEAPONSKILL_MESSAGES };
+-- Drain's messages, alone and as a magic burst. Its number is what the caster gained, which is 0 at full HP while the
+-- target still took the damage (Phoenix scripts/globals/spells/absorb_spell.lua displayCap).
+reading.drains = { [227] = true, [274] = true };
+reading.swing = { kind = 'pet_swing' };
 function reading.apply(row, effect, rule, action_id)
     if not status(effect) or row.target == 0 then return; end
     local action, snapshot, out = reading.action, reading.snapshot, reading.out;
@@ -451,8 +483,17 @@ end
 -- mob's and a pet's ids start at 0x1000000. The player's and the party's own effects are read from their listings, and
 -- a stranger's aren't followed. It comes before anything the same row puts on, as Phoenix deals the damage first, and
 -- once for each one an action hits, saying whether a hit got through their shadows, whether a melee swing landed,
--- whether damage that Stoneskin soaks first got through and whether spikes were all that hurt it.
-function reading.hit(id, from, through, melee, unsoaked, spikes)
+-- whether damage that Stoneskin soaks first got through and whether all that hurt it was gentle, waking no one and
+-- breaking no Bind, as spikes are and the moves in reading.gentle.
+-- Those deal their damage with breakBind off and no wakeUp given, which Phoenix reads as false
+-- (src/map/lua/lua_base_entity.cpp takeDamage :10724-10736): Netherspikes 241 and 249, Bad Breath 319 and 727, Cold
+-- Breath 349, Blastbomb 638, Ice Break 676, 1650 and 2128, Mountain Buster 855, Entangle Poison 930, Dragonfall 937, Pile
+-- Pitch 1235 and 1533, Hyper Pulse 1237, 1529 and 1535, Inertia Stream 2055, Drop Hammer 2083, Regurgitation 2153, Zephyr
+-- Arrow 2193 and Lethe Arrows 2194 (scripts/actions/mobskills).
+reading.gentle = { [241] = true, [249] = true, [319] = true, [349] = true, [638] = true, [676] = true, [727] = true, [855] = true,
+    [930] = true, [937] = true, [1235] = true, [1237] = true, [1529] = true, [1533] = true, [1535] = true, [1650] = true,
+    [2055] = true, [2083] = true, [2128] = true, [2153] = true, [2193] = true, [2194] = true };
+function reading.hit(id, from, through, melee, unsoaked, gentle)
     local struck = reading.struck;
     local entry = struck[id];
     if not entry then
@@ -461,9 +502,13 @@ function reading.hit(id, from, through, melee, unsoaked, spikes)
         entry = event(snapshot, 'damage', id, nil, from);
         if entry.scope ~= 'enemy' and entry.scope ~= 'pet' and entry.scope ~= 'alliance' then return; end
         struck[id], out[#out + 1] = entry, entry;
-        entry.spikes_only = spikes or nil;
-    elseif not spikes then
-        entry.spikes_only = nil;
+        entry.gentle = gentle or nil;
+        -- An ability, a monster's move or a blood pact deals its damage through Lua's takeDamage, which leaves a pet
+        -- resting on Stay (src/map/lua/lua_base_entity.cpp takeDamage).
+        local category = reading.action.category;
+        entry.scripted = (reading.move or category == 6 or category == 13) or nil;
+    elseif not gentle then
+        entry.gentle = nil;
     end
     if through then entry.through = true; end
     if melee then entry.melee = true; end
@@ -490,6 +535,33 @@ function reading.erase_all(action, snapshot)
     end
 end
 
+-- A heal Phoenix pairs with a wake-up (WAKE_HEALS), on each target it healed: a mob, a pet or an alliance member woke.
+-- You and your party go by your listings. A player outside your alliance is passed over before anything is made, as a
+-- heal between strangers tells nothing.
+-- Benediction takes these off each player it reaches before it heals, with no word of it to anyone else (Phoenix
+-- globals/job_utils/white_mage.lua removables :9-21, the three an era player never has left out). An alliance member has
+-- no listing, so it's all that says theirs are gone.
+reading.blessed = { 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 20, 31, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139,
+    140, 141, 142, 144, 145, 146, 147, 148, 149, 156, 167, 174, 175, 189 };
+function reading.woke(action)
+    local heals = WAKE_HEALS[action.category];
+    if not (heals and heals[action.id]) then return; end
+    local snapshot, out = reading.snapshot, reading.out;
+    local repair = action.category == 6 and action.id == REPAIR;
+    for _, row in ipairs(action.rows) do
+        local target = row.target;
+        if (RECOVERED[row.message] or repair and row.message == USED) and target ~= 0 and (target >= 0x1000000 or ally(snapshot, target)) then
+            local entry = event(snapshot, 'healed', target);
+            if entry.scope == 'enemy' or entry.scope == 'pet' or entry.scope == 'alliance' then out[#out + 1] = entry; end
+            if entry.scope == 'alliance' and action.category == 6 and action.id == 18 then
+                local cure = event(snapshot, 'cure', target);
+                cure.effects, cure.reason = reading.blessed, 'Benediction took it off.';
+                out[#out + 1] = cure;
+            end
+        end
+    end
+end
+
 local function action_events(action, snapshot, now)
     local out, struck = reading.out, reading.struck;
     for i = #out, 1, -1 do out[i] = nil; end
@@ -500,7 +572,12 @@ local function action_events(action, snapshot, now)
     local roll = action.category == 6 and catalog.roll(action.id);
     local pet = snapshot.pet;
     local from_pet = pet ~= nil and action.actor == pet.id;
+    -- A monster's Nightmare.
+    local nightmare = action.category == 11 and pets.nightmare.moves[action.id] == true;
     reading.action, reading.snapshot, reading.from_pet, reading.sample = action, snapshot, from_pet, nil;
+    -- A monster's move finishes as category 11, or as 3, a weapon skill's, when its id is under 256, as every Fomor's is
+    -- (src/map/entities/battle_entity.cpp OnMobSkillFinished :2878-2889).
+    reading.move = action.category == 11 or action.category == 3 and action.actor >= 0x1000000;
     -- What your pet starts and finishes, for the pet display. A start names the move or spell in its first result, and
     -- its own id says whether it began or was stopped (src/map/ai/states/magic_state.cpp, mobskill_state.cpp,
     -- src/map/action/interrupts.cpp). Nothing else is learned from a start.
@@ -519,6 +596,11 @@ local function action_events(action, snapshot, now)
         elseif finishes[action.category] then
             out[#out + 1] = { kind = 'pet_action', entity_id = pet.id, category = action.category, id = action.id, target = first.target,
                 amount = damage[first.message] and first.param or nil, message = first.message };
+        elseif action.category == 1 then
+            -- A swing, which ends its rest on Stay hit or miss (src/map/entities/battle_entity.cpp :2374-2381). One table
+            -- for them all, as a fight has many and core/pet_lines.lua only reads it.
+            reading.swing.entity_id = pet.id;
+            out[#out + 1] = reading.swing;
         end
     end
     -- A party or alliance member's use of a watched ability, for the party cooldown watch. Only players, whose ids are
@@ -598,18 +680,20 @@ local function action_events(action, snapshot, now)
     local sneak = sneaking[action.actor] == true;
     if action.category == 1 then sneaking[action.actor] = nil; end
     if action.category == 6 and (action.id == SNEAK_ATTACK or action.id == TRICK_ATTACK) then sneaking[action.actor] = true; end
-    local landing = not sneak and passed[action.category];
+    local landing = not sneak and not reading.move and passed[action.category];
+    reading.woke(action);
     for _, row in ipairs(action.rows) do
         local message, param = row.message, row.param;
         local hurt = wakes[message] == true and param > 0;
         -- Damage that went through Stoneskin first: the row's, unless it's Weapon Bash, added damage, or a skillchain the mob
         -- didn't absorb.
-        local unsoaked = hurt and not (action.category == 6 and action.id == WEAPON_BASH)
+        local unsoaked = hurt and not (action.category == 3 and action.id == WEAPON_BASH)
             or row.added and row.added_param > 0 and (added_wakes[row.added] == true or row.added >= 288 and row.added <= 303);
         if not hurt and row.added then hurt = added_wakes[row.added] == true and row.added_param > 0 or skillchain(row.added); end
+        hurt = hurt or action.category == 4 and reading.drains[message] == true;
         if hurt then
             hit(row.target, action.actor, param > 0 and landing and landing[message], action.category == 1 and param > 0 and passed[1][message],
-                unsoaked);
+                unsoaked, reading.move and reading.gentle[action.id]);
         end
         -- A mob whose attack was countered took the counter's damage, through any shadows it had. Stoneskin soaks it
         -- first, as it does a swing.
@@ -653,7 +737,7 @@ local function action_events(action, snapshot, now)
             for _, effect in ipairs(pets.ward_effects[action.id]) do apply(row, effect, source, action.id); end
         elseif landed[message] or message == 101 and action.category == 11 and row.target == action.actor
             -- Reraise, Reraise II and Reraise III have no message of their own, so they finish with 0 and name the Reraise
-            -- they put on (sql/spell_list.sql :304, :310, :311, actions/spells/white/reraise.lua). One weaker than the
+            -- they put on (data/spells.yaml, actions/spells/white/reraise.lua). One weaker than the
             -- Reraise already on says the same and changes nothing, which can't be told apart.
             or message == 0 and action.category == 4 and param > 0 and (catalog.action(source, action.id) or NONE).effect == param then
             -- A move whose result names another status than it put on shows as the one it put on (core/catalog.lua).
@@ -668,13 +752,14 @@ local function action_events(action, snapshot, now)
             if entry and row.target == action.actor and action.actor ~= snapshot.id and catalog.diffused(action, snapshot) then
                 entry.duration, entry.duration_min, entry.basis = nil, nil, 'No duration for this action';
             end
-            -- Nightmare's sleep comes with a Bio of its own (data/pets.lua), which takes the place of a Bio row and drops a
-            -- Dia, as any Bio does. At tier 11 it keeps out every Dia and Bio cast after it (core/tracker.lua).
+            -- The sleep of your avatar's Nightmare comes with a Bio of its own (data/pets.lua), which takes the place of
+            -- a Bio row and drops a Dia, as any Bio does. At tier 11 it keeps out every Dia and Bio cast after it
+            -- (core/tracker.lua).
             local bio = entry and action.category == 13 and action.id == pets.nightmare.pact
                 and apply(row, pets.nightmare.effect, source, action.id);
             if bio then
                 bio.duration, bio.duration_min, bio.tier = entry.duration, entry.duration_min, pets.nightmare.tier;
-                bio.basis = 'Nightmare put it on with its sleep, for the same time. A hit that ends the sleep leaves it on, and no Dia or Bio goes on over it.';
+                bio.basis = 'Nightmare put it on with its sleep, for the same time. It stays on if the sleep ends early, and no Dia or Bio goes on over it.';
             end
         elseif action.category == 6 and (ability_buffs[message] or (message == 100 or message == 0) and row.target == action.actor
             or message == 0 and (catalog.action(source, action.id) or NONE).everyone) and status(param) and catalog.get(param).kind == 'buff' then
@@ -689,6 +774,12 @@ local function action_events(action, snapshot, now)
                 local entry = apply(row, info.effect, source, action.id);
                 if entry then entry.inferred, entry.drops = true, { info.effect == 134 and 135 or 134 }; end
             end
+        end
+        -- A monster's Nightmare puts the same Bio on whether or not its sleep takes, for a time of its own.
+        local bio = nightmare and apply(row, pets.nightmare.effect, source, action.id);
+        if bio then
+            bio.duration, bio.duration_min, bio.tier = pets.nightmare.seconds, nil, pets.nightmare.tier;
+            bio.basis = 'Nightmare puts it on even when its sleep is resisted. It stays on if the sleep ends early, and no Dia or Bio goes on over it.';
         end
         if row.added == 160 or row.added == 164 then apply(row, row.added_param, 'procs', action.category);
         elseif removed[row.added] then remove(row, row.added_param); end
@@ -892,12 +983,12 @@ local function action_events(action, snapshot, now)
         out[#out + 1] = entry;
     end
     -- Your own job ability, which starts a cooldown the client didn't list before (core/recasts.lua). Jump, Steal, Shield
-    -- Bash and a few others finish as category 3, as weapon skills do. A weapon skill's id can match an ability's, but
-    -- it never starts a cooldown. A Double-Up comes with the id of the roll it doubles (Phoenix
+    -- Bash and a few others finish as category 3, as weapon skills do, and a weapon skill's id can match an ability's, so
+    -- the message tells them apart. A Double-Up comes with the id of the roll it doubles (Phoenix
     -- modules/era/lua/globals/job_utils/corsair.lua :349), and only a Double-Up gives your own row 424, or 426 on a
     -- bust. Its cooldown is Double-Up's own, timer 194 (src/map/entities/char_entity.cpp :2130,
     -- sql/abilities.sql :143), so it is a use of Double-Up, ability 123.
-    if action.actor == snapshot.id and (action.category == 6 or action.category == 3) then
+    if action.actor == snapshot.id and (action.category == 6 or action.category == 3 and not reading.weaponskill[action.rows[1].message]) then
         local ability = action.id;
         if action.category == 6 and in_era_rolls[ability] then
             for _, row in ipairs(action.rows) do
@@ -946,10 +1037,10 @@ end
 -- listing read after a later 0x063 already shows it, and a wear-off sent with a recast from one sent with
 -- the status packets of an expiry. Anyone else's carries the 0x076 count: a listing that came before it
 -- (another member's tick sends everyone's icons) can't show it yet.
--- The effects no unit can act under (the same list as STOPS in core/tracker.lua), and the mobs and pets seen to take
--- one, whose next finished action says it is over (acting, below). A unit that dies or leaves view is forgotten, and
--- a zone change forgets them all. At most 64: past that they are all forgotten, and the ones still under an effect keep
--- it on the displays until it is too old, as before this.
+-- The effects no unit can act under (the same list as STOPS in core/tracker.lua), and the mobs, pets and alliance members
+-- seen to take one, whose next finished action says it is over (acting, below). A unit that dies or leaves view is
+-- forgotten, and a zone change forgets them all. At most 64: past that they are all forgotten, and the ones still under
+-- an effect keep it on the displays until it is too old, as before this.
 local STOPS = { [2] = true, [19] = true, [193] = true, [7] = true, [10] = true, [28] = true };
 local halted, halted_count = {}, 0;
 local function stamp(out, snapshot)
@@ -959,7 +1050,8 @@ local function stamp(out, snapshot)
             if entry.entity_id == snapshot.id then entry.timer_revision = count;
             else entry.party_revision = listing; end
         end
-        if entry.kind == 'apply' and STOPS[entry.effect] and entry.entity_id >= 0x1000000 and not halted[entry.entity_id] then
+        if entry.kind == 'apply' and STOPS[entry.effect] and (entry.entity_id >= 0x1000000 or entry.scope == 'alliance')
+            and not halted[entry.entity_id] then
             if halted_count >= 64 then halted, halted_count = {}, 0; end
             halted[entry.entity_id], halted_count = true, halted_count + 1;
         end
@@ -967,12 +1059,12 @@ local function stamp(out, snapshot)
     return out;
 end
 
--- A mob or a pet that finishes an action has nothing on it that stops a unit acting (Phoenix HasPreventActionEffect,
--- src/map/status_effect_container.cpp :2176-2186), which core/tracker.lua takes off. The game sends no wear-off for
--- what a monster put on your pet, so its next swing, spell or move is the sign. A start isn't read for this: a unit
--- put to sleep in the middle of one sends the same packet as it is cut short. Players go by their listings.
--- Only a unit seen to take such an effect is read for it (halted, kept by stamp), so every other action costs one
--- lookup.
+-- A mob, a pet or an alliance member that finishes an action has nothing on it that stops a unit acting (Phoenix
+-- HasPreventActionEffect, src/map/status_effect_container.cpp :2176-2186), which core/tracker.lua takes off. The game
+-- sends no wear-off for what a monster put on your pet or an alliance member, so their next swing, spell or move is the
+-- sign. A start isn't read for this: a unit put to sleep in the middle of one sends the same packet as it is cut short.
+-- You and your party go by your listings. Only a unit seen to take such an effect is read for it (halted, kept by
+-- stamp), so every other action costs one lookup.
 local function unhalt(id)
     if halted[id] then halted[id], halted_count = nil, halted_count - 1; end
 end
@@ -984,9 +1076,9 @@ local STILL = { [0] = true, [84] = true, [106] = true };
 local function acting(action, snapshot)
     if not halted[action.actor] or not wanted[action.category] or STILL[action.rows[1].message] then return nil; end
     local entry = event(snapshot, 'acted', action.actor);
-    if entry.scope ~= 'enemy' and entry.scope ~= 'pet' then return nil; end
-    -- Forgotten only once the tracker is told.
+    -- Forgotten either way, as it acted: a player who has left the alliance since is no one the tracker follows.
     unhalt(action.actor);
+    if entry.scope ~= 'enemy' and entry.scope ~= 'pet' and entry.scope ~= 'alliance' then return nil; end
     return entry;
 end
 
@@ -1043,7 +1135,7 @@ function observer.read(e, now, snapshot, size, data)
             return stamp({ entry }, snapshot);
         elseif message >= 170 and message <= 178 and actor == snapshot.id and target >= 0x1000000 and param >= 1 and param <= 255 then
             -- Your /check of a mob gives its level (src/map/packets/c2s/0x0dd_equip_inspect.cpp :97, :133; 174 and the
-            -- messages either side, src/map/enums/msg_basic.h :118), for the charm estimate.
+            -- messages either side, data/enums/msg_basic.yaml), for the charm estimate.
             local entry = event(snapshot, 'check', target);
             entry.level = param;
             return { entry };

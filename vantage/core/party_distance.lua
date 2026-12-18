@@ -3,22 +3,21 @@
 -- number. It's worked out from the client's X, Y and Z positions, not the game's own distance value the Pet display
 -- reads (core/pet_lines.lua), so it counts height whatever that value does. Display only.
 --
--- Phoenix at revision 9785020970:
+-- Phoenix at revision 197a6cf309:
 -- - Range is the straight line between two positions, height included (src/common/utils.h :90-101).
 -- - A spell on one member reaches its range plus the target's hitbox and the caster's
 --   (src/map/ai/states/magic_state.cpp :425 and :435). Cure, Raise, Haste, Protect, Shell, Regen, Refresh and the
---   -na spells have a range of 20 (sql/spell_list.sql :170, :181, :226, :212, :217, :277, :278 and :183,
---   spell_range 200 read in tenths at src/map/spell.cpp :536).
+--   -na spells have a range of 20 (data/spells.yaml).
 -- - A player's hitbox comes from their race: 0.3 for a Tarutaru, 0.8 for a Galka and 0.4 for anyone else
---   (src/map/utils/charutils.cpp :1248-1263, races in src/map/entities/char_entity.h :300-310).
+--   (src/map/utils/charutils.cpp :1234-1249, races in src/map/entities/char_entity.h :306-316).
 -- - An area effect reaches a member within its radius (src/map/ai/helpers/targetfind.cpp :646-649), but not one 8 or
 --   more yalms above or below its center (:546-550). It takes your own party only, as nothing asks for the alliance
 --   (:155-166, FINDFLAGS_ALLIANCE is never passed). Songs, Protectra, Shellra and the Circles have a radius of 10
---   (sql/spell_list.sql :294, :299 and :548, sql/abilities.sql :67, :70, :84 and :85). Phantom Roll has 8
+--   (data/spells.yaml, sql/abilities.sql :67, :70, :84 and :85). Phantom Roll has 8
 --   (sql/abilities.sql :118), and Luzaf's Ring adds 8 more (sql/item_mods.sql :29481,
 --   scripts/combat/basic/ability_aoe.lua :35-41). A Bard with a string instrument stretches songs up to twice as far
 --   (scripts/combat/basic/magic_aoe.lua :13-43), which isn't counted here.
--- - The game shows another player within 50 yalms and 20 above or below you (src/map/zone_entities.cpp :78-96). A
+-- - The game shows another player within 50 yalms and 20 above or below you (src/map/zone_entities.cpp :79-97). A
 --   member it isn't showing gets no number, like one in another zone.
 local distance = {};
 local bit = require('bit');

@@ -347,6 +347,13 @@ lines.samples(sample, 100, pet.make(), 18);
 assert(sample.line_count == 0, 'With no tick on, the samples have no lines.');
 local every = pet.make();
 for _, key in ipairs(pet.extras) do every[key] = true; end
+local jug = pet.samples(100, 9, every);
+local said = {};
+for at = 1, jug.line_count do said[jug.lines[at].name] = jug.lines[at]; end
+assert(said['Reward'].value == 'Heals 412 (14%), then 360' and said['Next heal +12'].deadline == 104 and jug.reward_mark == 86,
+    'The jug pet\'s sample has Reward with its percent, its Regen and its mark, and the next heal of Stay.');
+local plain = pet.samples(100, 9, pet.make());
+assert(not plain.reward_mark and plain.line_count == 0, 'With the ticks off the sample has no mark and no line.');
 assert(pet.samples(100, 18, every).mp == 168 and pet.samples(100, 18, every).max_mp == 420, 'The automaton\'s sample has an MP number.');
 assert(pet.samples(100, 9, every).mp == nil and pet.samples(100, 15, every).mp == nil, 'No other sample has one.');
 

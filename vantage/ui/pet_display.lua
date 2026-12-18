@@ -2,14 +2,14 @@
 -- or for a jug the time until it leaves. Under that are its HP, MP once the client has given some, and TP as bars. An
 -- automaton's HP and MP show as numbers when Show automaton HP as a number and Show automaton MP as a number are on, and
 -- for a BST, main or support, with a jug pet or a charmed mob out, Mark where Sic is ready puts a mark on the TP bar at
--- 1000 TP. Then come the buffs and
--- debuffs Vantage saw on it, through the display's own filters and the shared hide rules, with their countdowns, as
--- icons that wrap and blink near their end or as a list with names. For a PUP your maneuvers and overload risk come
--- next. Then come the lines the Show tab's other ticks add (core/pet_lines.lua): what your pet is fighting, the spell
--- it is casting, the move it is readying or the last one it used, its distance, how long it has been out, an
--- automaton's attachment timers, own cooldowns and build, what your avatar costs, when Healing Breath would fire and
--- what Reward would heal. Last are the recasts of your pet commands, soonest first. It uses the timer panels' look,
--- and its countdown text follows Text effects on the main page. What doesn't fit, or is past a limit, is left out with
+-- 1000 TP, and Mark where Reward heals in full one on a jug pet's HP bar. Then come the buffs and debuffs Vantage saw
+-- on it, through the display's own filters and the shared hide rules, with their countdowns, as icons that wrap and
+-- blink near their end or as a list with names. For a PUP your maneuvers and overload risk come next. Then come the
+-- lines the Show tab's other ticks add (core/pet_lines.lua): what your pet is fighting, the spell it is casting, the
+-- move it is readying or the last one it used, its distance, how long it has been out, an automaton's attachment
+-- timers, own cooldowns and build, what your avatar costs, when Healing Breath would fire, what Reward would heal and
+-- when Stay heals next. Last are the recasts of your pet commands, soonest first. It uses the timer panels' look, and
+-- its countdown text follows Text effects on the main page. What doesn't fit, or is past a limit, is left out with
 -- nothing in its place. It moves and resizes like the party cooldown list (ui/element_box.lua) and takes no clicks
 -- otherwise.
 local display = {};
@@ -123,6 +123,21 @@ local function bar(list, x, y, width, height, fraction, fill, s, text, ink)
     box.text(list, look, text, x + 4, y + max(0, (height - look.size) / 2), look.size, ink, width - 6);
 end
 
+-- A mark part of the way along a bar. Where the bar's text reaches that far, it is a notch above the text and one
+-- below, so the text stays whole.
+local function bar_mark(list, x, y, width, height, fraction, text, scale, ink)
+    local at = x + floor(width * fraction + 0.5);
+    local thick = max(1, floor(scale + 0.5));
+    corner[1], corner[2], far[1], far[2] = at, y, at + thick, y + height;
+    if at < x + 4 + metrics.width(look.font, text, look.size, look.size) + 2 * scale then
+        local notch = max(2, floor(height / 6));
+        far[2] = y + notch;
+        list:AddRectFilled(corner, far, ink, 0);
+        corner[2], far[2] = y + height - notch, y + height;
+    end
+    list:AddRectFilled(corner, far, ink, 0);
+end
+
 local vitals_text = { hp = {}, mp = {}, tp = {} };
 -- 'HP 76%', 'MP 40%' and 'TP 1250', made once for each value.
 local function vital(kind, value)
@@ -161,7 +176,7 @@ local function percent_text(value)
     return text;
 end
 
--- Draws the display and returns what is under the mouse, for its tooltip: { kind = 'hp', 'mp', 'sic', 'effect',
+-- Draws the display and returns what is under the mouse, for its tooltip: { kind = 'hp', 'mp', 'sic', 'reward', 'effect',
 -- 'charm', 'jug', 'maneuver', 'line' or 'recast', item }, or nil. moving holds what hud.draw worked out, and
 -- callbacks.effect_filters is the frame's shared hide rules.
 function display.draw(view, settings, now, callbacks, moving)
@@ -229,9 +244,13 @@ function display.draw(view, settings, now, callbacks, moving)
             local bar_width = right - left;
             if top + line <= bottom then
                 local number = config.exact_hp and shown.hp;
-                bar(list, left, top, bar_width, line, (shown.hpp or 0) / 100, config.hp_color, s,
-                    number and hp_text(shown.hp, shown.max_hp) or shown.hpp and vital('hp', shown.hpp) or 'HP', text_ink);
-                if number and box.over(moving, movable, left, top, bar_width, line) then hovered.kind, hovered.item = 'hp', shown; end
+                local label_text = number and hp_text(shown.hp, shown.max_hp) or shown.hpp and vital('hp', shown.hpp) or 'HP';
+                bar(list, left, top, bar_width, line, (shown.hpp or 0) / 100, config.hp_color, s, label_text, text_ink);
+                -- Where Reward stops being wasted. Only a jug pet has it, and only an automaton has the number.
+                if shown.reward_mark then bar_mark(list, left, top, bar_width, line, shown.reward_mark / 100, label_text, scale, text_ink); end
+                if (number or shown.reward_mark) and box.over(moving, movable, left, top, bar_width, line) then
+                    hovered.kind, hovered.item = number and 'hp' or 'reward', shown;
+                end
                 top = top + line + 2 * scale;
             end
             if shown.has_mp and top + line <= bottom then
@@ -244,21 +263,9 @@ function display.draw(view, settings, now, callbacks, moving)
             if top + line <= bottom then
                 local tp_text = shown.tp and vital('tp', shown.tp) or 'TP';
                 bar(list, left, top, bar_width, line, (shown.tp or 0) / 3000, config.tp_color, s, tp_text, text_ink);
-                -- Where Sic is ready: a line a third of the way along, at 1000 TP. Where the TP number reaches that
-                -- far, it is a notch above the number and one below, so the number stays whole.
+                -- Where Sic is ready: a third of the way along, at 1000 TP.
                 if shown.sic_mark then
-                    local at = left + floor(bar_width / 3 + 0.5);
-                    local thick = max(1, floor(scale + 0.5));
-                    if at < left + 4 + metrics.width(look.font, tp_text, look.size, look.size) + 2 * scale then
-                        local notch = max(2, floor(line / 6));
-                        corner[1], corner[2], far[1], far[2] = at, top, at + thick, top + notch;
-                        list:AddRectFilled(corner, far, text_ink, 0);
-                        corner[2], far[2] = top + line - notch, top + line;
-                        list:AddRectFilled(corner, far, text_ink, 0);
-                    else
-                        corner[1], corner[2], far[1], far[2] = at, top, at + thick, top + line;
-                        list:AddRectFilled(corner, far, text_ink, 0);
-                    end
+                    bar_mark(list, left, top, bar_width, line, 1 / 3, tp_text, scale, text_ink);
                     if box.over(moving, movable, left, top, bar_width, line) then hovered.kind, hovered.item = 'sic', shown; end
                 end
                 top = top + line + 2 * scale;
@@ -390,6 +397,7 @@ function display.details(found, now)
     if found.kind == 'hp' then return pet.hp_details(); end
     if found.kind == 'mp' then return pet.mp_details(); end
     if found.kind == 'sic' then return pet.sic_details(); end
+    if found.kind == 'reward' then return pet.reward_details(); end
     if found.kind == 'line' then return found.item.details; end
     if found.kind == 'charm' then return pet.charm_details(found.item, now); end
     if found.kind == 'jug' then return pet.jug_details(found.item); end

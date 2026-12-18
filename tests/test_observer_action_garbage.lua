@@ -41,6 +41,13 @@ assert(#struck == 1 and struck[1].kind == 'damage' and struck[1].entity_id == MO
 local decoded = garbage(function() observer.decode(miss, miss_size); end);
 local read = garbage(function() observer.read(miss, 1, snapshot, miss_size, miss_data); end);
 assert(read - decoded < 48, ('A round that tells nothing makes %.0f bytes, %.0f past its decode; none expected'):format(read, read - decoded));
+-- A stranger's Cure on another stranger heals someone outside your alliance, so it makes nothing either.
+local cure = action(STRANGER, 4, 1, 1600, { { 7, 120 } });
+local cure_size, cure_data = client.packet_size(cure);
+assert(#observer.read(cure, 1, snapshot, cure_size, cure_data) == 0, 'Fixture: a stranger\'s Cure tells nothing.');
+local cure_decoded = garbage(function() observer.decode(cure, cure_size); end);
+local cure_read = garbage(function() observer.read(cure, 1, snapshot, cure_size, cure_data); end);
+assert(cure_read - cure_decoded < 48, ('A stranger\'s Cure makes %.0f bytes past its decode; none expected'):format(cure_read - cure_decoded));
 -- The count sees what a round makes: the two hits make their hit on the mob.
 local hit = garbage(function() observer.read(hits, 1, snapshot, hits_size, hits_data); end);
 assert(hit - read > 64, ('Two hits make %.0f bytes, two misses %.0f: the hit on the mob shows'):format(hit, read));

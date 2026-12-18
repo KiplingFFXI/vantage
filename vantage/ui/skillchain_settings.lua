@@ -50,15 +50,13 @@ local function skill_list()
     all_skills, by_id = {}, {};
     for id, row in pairs(DATA.weaponskills) do all_skills[#all_skills + 1] = { id = id, name = row.name, properties = row.properties }; end;
     for id, row in pairs(DATA.pet_skills) do
-        if row.avatar and row.level then
-            all_skills[#all_skills + 1] = { id = id, name = row.name .. ' (' .. row.avatar .. ')', properties = row.properties,
-                avatar = row.avatar, level = row.level };
-        end;
+        all_skills[#all_skills + 1] = { id = id, name = row.name .. ' (' .. row.avatar .. ')', properties = row.properties,
+            avatar = row.avatar, level = row.level };
     end;
     for _, id in ipairs(AUTOMATON) do
         local properties = DATA.mob_skills[id];
         if properties then
-            all_skills[#all_skills + 1] = { id = id, name = chains.skill_name('mob', id) .. ' (automaton)', properties = properties,
+            all_skills[#all_skills + 1] = { id = id, name = chains.skill_name('automaton', id), properties = properties,
                 automaton = true };
         end;
     end;
@@ -149,9 +147,9 @@ local skillchain_rows = {
     frame.tick('Show why it started over', 'show_reason', 'When a skill lands too early or doesn\'t combine, it starts a new chain. This says which it was, for a few seconds.'),
     frame.tick('Show the chain\'s damage', 'show_damage', 'The damage the last chain did, or that the mob absorbed it.'),
     frame.tick('Only show mine', 'only_mine', 'Only what you can add to the chain: your closers and your spells that burst. The party\'s closers, the skills others ready and the chains on players are left out, whatever their own ticks say. It starts off.'),
-    frame.tick('Show what my weapon skills make', 'show_yours', 'Your weapon skills that continue the chain and what each makes, the best first. Dimmed under 1000 TP. Blue magic you have set shows under Chain Affinity or Azure Lore. Your avatar\'s blood pacts show while it\'s out, dimmed while Blood Pact: Rage is on its recast.'),
+    frame.tick('Show what my weapon skills make', 'show_yours', 'Your weapon skills that continue the chain and what each makes, the best first. Dimmed under 1000 TP. Blue magic you have set shows under Chain Affinity. Your avatar\'s blood pacts show while it\'s out, dimmed while Blood Pact: Rage is on its recast, and the weapon skill your automaton will use, dimmed under 1000 TP of its own.'),
     frame.number('Most of mine shown', 'max_yours', 1, 12, 'What is past this, or past the display\'s room, is not shown.', { only = function(c) return c.p.show_yours; end, shown_by = 'Show what my weapon skills make' }),
-    frame.tick('Show what my party can make', 'show_party', 'Weapon skills each party member was seen using this session that continue the chain, dimmed under 1000 TP. A member shows once they have used one.'),
+    frame.tick('Show what my party can make', 'show_party', 'Weapon skills each party member was seen using this session that continue the chain, dimmed under 1000 TP. A member shows once they have used one. Their pet\'s pacts and automaton weapon skills show the same way and are never dimmed, as the game doesn\'t send their TP or recast.'),
     frame.number('Most party lines shown', 'max_party', 1, 12, 'What is past this, or past the display\'s room, is not shown.', { only = function(c) return c.p.show_party; end, shown_by = 'Show what my party can make' }),
     frame.tick('Warn me about skills being readied', 'show_incoming', 'A mob\'s move, a pet\'s or a player\'s weapon skill being readied on the mob, and what it would do to the chain. A player\'s weapon skill lands right after it readies, so its warning is brief.'),
     frame.heading('In this display', 'These start on. Each puts the lines of another display here and hides that display. Each needs that display on.'),
@@ -199,7 +197,7 @@ local burst_rows = {
     frame.tick('Show the burst elements', 'show_elements', 'The elements a magic burst takes on this chain, each in its own color.'),
     frame.tick('Show the burst bonus', 'show_bonus', 'Burst damage goes up with each step of the chain.'),
     frame.tick('Show how many burst', 'show_count', 'Bursts that landed on this chain so far.'),
-    frame.tick('Show my spells that burst', 'show_spells', 'Your spells of the chain\'s elements, damage first. Blue magic shows under Burst Affinity or Azure Lore.'),
+    frame.tick('Show my spells that burst', 'show_spells', 'Your spells of the chain\'s elements, damage first. Blue magic shows under Burst Affinity.'),
     frame.number('Most spells shown', 'max_spells', 1, 12, 'What is past this, or past the display\'s room, is not shown.', { only = function(c) return c.p.show_spells; end, shown_by = 'Show my spells that burst' }),
     frame.heading('Look', 'These start on.'),
     frame.tick('Show spell icons', 'show_icons', 'The game\'s own icon in front of each spell, as the recast panels draw them.'),

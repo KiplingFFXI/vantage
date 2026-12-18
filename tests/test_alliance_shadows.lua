@@ -76,6 +76,11 @@ assert(hit(observer.read(action(MOB, 1, 0, { { FRIEND, 67, 90 } }), 1, snapshot(
 assert(hit(observer.read(action(FRIEND, 1, 0, { { MOB, 0, 0, nil, nil, 33, 20 } }), 1, snapshot())).through, 'A counter that hit them.');
 local spell = hit(observer.read(action(MOB, 4, 144, { { FRIEND, 2, 300 } }), 1, snapshot()));
 assert(spell and not spell.through and not spell.melee, 'A spell can go past shadows.');
+-- So can a monster's move, also one that finishes as a weapon skill does, as Alsha's Seraph Strike 161.
+for _, move in ipairs({ { 11, 500 }, { 3, 161 } }) do
+    local hurt = hit(observer.read(action(MOB, move[1], move[2], { { FRIEND, 185, 90 } }), 1, snapshot()));
+    assert(hurt and not hurt.through, 'Move ' .. move[2] .. ' says nothing of shadows.');
+end;
 for _, who in ipairs({ SELF, ALLY, STRANGER }) do
     assert(first(observer.read(action(MOB, 1, 0, { { who, 1, 40 } }), 1, snapshot()), 'damage') == nil, 'No hit is followed on ' .. who .. '.');
 end;

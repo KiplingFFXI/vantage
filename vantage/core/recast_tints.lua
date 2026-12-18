@@ -24,9 +24,9 @@ local SILENCE, MUTE, AMNESIA, MANAFONT, IMPAIRMENT, OMERTA = 6, 29, 16, 47, 261,
 -- Zhayolm, Arrapago, Bhaflau and Silver Sea Remnants (Phoenix docs/ZoneIDs.txt :79-82).
 local SALVAGE = { [73] = true, [74] = true, [75] = true, [76] = true };
 
--- The spell costs era SQL changes, which the client's spell data doesn't know: the elemental nukes
--- (modules/era/sql/soa/spell_adjustments.sql :13-76) and Raise II and III and Reraise II and III
--- (modules/era/sql/wotg/spell_adjustments.sql :23-35). The others are the client's ManaCost.
+-- The spell costs the era modules change, which the client's spell data doesn't know: the elemental nukes
+-- (modules/era/data/soa/spells.yaml) and Raise II and III and Reraise II and III (modules/era/data/wotg/spells.yaml).
+-- The others are the client's ManaCost.
 tints.era_costs = {
     [13] = 200, [140] = 250, [141] = 175, [142] = 200,
     [144] = 24, [145] = 68, [146] = 113, [147] = 157, [149] = 30, [150] = 77, [151] = 120, [152] = 164,

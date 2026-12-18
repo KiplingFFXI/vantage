@@ -1,5 +1,55 @@
 # Changelog
 
+## 1.9.0
+
+This update tells a Beastmaster when Stay heals next and how much of the pet Reward heals, puts your automaton's and your party's pets' moves in Skillchain, takes Sleep off alliance members once something wakes them, and follows Phoenix's newest updates.
+
+### Pet
+
+These four are for a BST, main or support, and start off. A charmed monster's max HP isn't known, so it gets no percent and no mark.
+
+- **Show when Stay heals next** adds the time to your resting pet's next heal and the HP it gives, like **Next heal +12**. The game says nothing when a heal lands, so the time starts out up to 2 seconds off and lines up once you see your pet's HP go up.
+- **Show Reward's heal as a percent too** adds the share of a jug pet's max HP, like **Heals 412 (14%)**. A jug pet can come out up to 2 levels under its best, so it can be a few points off.
+- **Show what Reward's Regen heals** adds what the pet food's Regen heals over its 3 minutes, like **Heals 412, then 360**.
+- **Mark where Reward heals in full** draws a mark on a jug pet's HP bar. Once its HP is under the mark, none of Reward's heal is wasted.
+
+**Show the automaton's own cooldowns** has an **Enhancing** line too, for a Soulsoother head's Regens.
+
+### Skillchains
+
+- Steal no longer starts the chain over as Swift Blade, and neither does a Shadowbind that misses or an Angon with no effect. A party member's missed Jump no longer adds Gale Axe to what your party can make.
+- **Show what my weapon skills make** lists the weapon skill your automaton will use next when it continues the chain, dimmed until the automaton has 1000 TP. It goes by its skill, your maneuvers and whether it has an Inhibitor.
+- **Show what my party can make** lists your party's blood pacts and automaton weapon skills, under the member's name, once Vantage sees the pet use one.
+- **Dim spells too slow to land** goes by Phoenix's era cast times. Before, it counted shorter ones, so it left slow spells like Fire IV bright.
+- A Beetle Familiar's or Panzer Galahad's Sic move no longer shows as the start of a chain, as a jug pet's moves can't make one on Phoenix.
+- The Chain log no longer puts a number after a burst that deals no damage, like Slow.
+
+### Sleep and other debuffs
+
+- An alliance member's Sleep leaves when a heal, a hit or a damage over time like Drown wakes them, or when they act. Before, it stayed until its time ran out, as the game tells nobody outside their party.
+- A heal takes Sleep off a monster or a pet too, like a monster's Healing Breeze, or Reward and Repair on another player's pet.
+- Benediction takes Poison, Paralysis, Slow, Silence and most other ailments off each alliance member it reaches.
+- An alliance member's Stoneskin leaves at the first hit that gets through it.
+- Weapon Bash leaves a monster's Stoneskin on, as Phoenix deals it straight to HP.
+- An alliance member keeps their shadow count when a monster's weapon skill goes past their shadows, like Alsha's Seraph Strike.
+- Cold Breath, Ice Break and the other monster moves that deal damage without waking anyone on Phoenix leave Sleep on.
+- A move that drains everyone around it counts as a hit on each of them, and so do a Drain that bursts and a Drain that shows 0 because its caster was at full HP.
+- A monster's Nightmare takes Dia and Bio off and shows the Bio it puts on, even when its sleep misses.
+
+### Phoenix's newest updates
+
+Vantage's data now follows Phoenix as of December 14, 2026. These came with its November 30 and December 14 updates.
+
+- Blue magic no longer makes skillchains or bursts under Azure Lore, so it only shows under Chain Affinity and Burst Affinity.
+- Drain and Aspir can magic burst, so they show with the spells you can burst with.
+- Nightingale and Troubadour count 20 minutes in Party cooldowns, less merits.
+- Fight, Deploy and Retrieve count 10 seconds on the Pet display.
+- Mountain Buster's Bind shows its range of 13 to 60 seconds, Weapon Bash's Stun 4 to 6 seconds, and Puppet Roll gives pet accuracy only.
+
+### Exports
+
+- An export made with 1.9.0 of the Pet display or a whole profile can't be read by 1.8.0 or older, as each holds the new Pet settings. It asks you to update Vantage. Every other export still can be read.
+
 ## 1.8.0
 
 This update adds casting range, a hit count, your ammo's name and Scavenge to the Ranged display, lets Self buffs show your debuffs too, and lets a display stay put while the one it follows is gone.

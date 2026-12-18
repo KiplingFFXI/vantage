@@ -31,7 +31,7 @@ SCENARIOS = ('alliance18', 'settings', 'search', 'filters', 'overhead', 'cooldow
 # cycles held 6,397 to 10,304 traces.
 MIXED = ('solo', 'party6', 'alliance18', 'settings', 'filters', 'overhead', 'cooldowns', 'rolls', 'pet', 'edit')
 WARMUP = 600
-# The traces this mixed session holds spread from run to run (about 5,700 to 7,650 after twelve cycles), 80 minutes
+# The traces this mixed session holds spread from run to run (about 5,700 to 7,750 after twelve cycles), 80 minutes
 # of such a session at 60 frames a second was still adding some, and a player's session runs code this one doesn't,
 # so a limit that only just fits here would still flush in play.
 FREE = 2500

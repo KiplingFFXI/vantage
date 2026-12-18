@@ -40,9 +40,8 @@
 --   (scripts/globals/job_utils/ranger.lua :72-78). It is Ranger's at level 10 (sql/abilities.sql).
 -- - A spell reaches its range plus the target's hitbox and the caster's, center to center with height counted
 --   (src/map/ai/states/magic_state.cpp :425 and :435). Cure, Raise and most other spells have a range of 20
---   (sql/spell_list.sql :170 and :181, spell_range 200 read in tenths at src/map/spell.cpp :536). Ninjutsu has 16
---   (:489) and some blue magic less, which the casting range doesn't fit. A player's hitbox goes by race, as above, and
---   anything else's is its model's.
+--   (data/spells.yaml). Ninjutsu has 16 and some blue magic less, which the casting range doesn't fit. A player's hitbox
+--   goes by race, as above, and anything else's is its model's.
 local ranged = {};
 local DATA = require('data.ranged');
 local numbers = require('ui.numbers');

@@ -214,8 +214,9 @@ return {
     ['pet'] = 'alert_ending alert_hp alert_hp_percent alert_tp anchor blink_icons blink_seconds conditions countdown_bold'
         .. ' countdown_outline countdown_outline_color'
         .. ' countdown_shadow effects_as enabled exact_hp exact_mp exclude height hp_color include kinds locked max_effects max_recasts'
-        .. ' mp_color preview shared_rules show_action show_attachments show_breath show_build show_charm show_cooldowns'
-        .. ' show_countdowns show_distance show_effects show_maneuvers show_recasts show_reward show_target show_time_out'
+        .. ' mp_color preview reward_mark reward_percent reward_regen shared_rules show_action show_attachments show_breath show_build'
+        .. ' show_charm show_cooldowns'
+        .. ' show_countdowns show_distance show_effects show_maneuvers show_recasts show_rest show_reward show_target show_time_out'
         .. ' show_upkeep show_vitals sic_mark tp_color width x y',
     ['pet.anchor'] = 'align dx dy element gap offset point side stay to',
     ['pet.conditions'] = 'engaged group level_max level_min level_sync main_except main_jobs pet'

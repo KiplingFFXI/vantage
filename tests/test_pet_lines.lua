@@ -1,8 +1,8 @@
 -- The pet display's optional lines (core/pet_lines.lua), each behind a tick on its Show tab that starts off: what your
 -- pet fights and does, its distance and how long it has been out; an automaton's attachment recasts, its own
 -- cooldowns, its build and its MP as a number; what an avatar costs; whether Healing Breath would fire; what Reward
--- would heal; the Sic mark; and the notices. The numbers are Phoenix's (data/pets.lua). The real addon takes the
--- packets here, over the pet fixture's game.
+-- would heal, as a percent, with its Regen and its mark; the Sic mark; and the notices. The numbers are Phoenix's
+-- (data/pets.lua). The real addon takes the packets here, over the pet fixture's game.
 local fx = require('pet_fixture')();
 local game, settings, pet = fx.game, fx.settings, require('core.pet');
 local memory = AshitaCore.GetMemoryManager();
@@ -36,7 +36,7 @@ for _, key in ipairs(pet.extras) do
     assert(fresh[key] == false and config[key] == false, key .. ' starts off.');
     assert(pet.tidy({ [key] = 1 })[key] == false and pet.tidy({ [key] = true })[key] == true, key .. ' is true or false.');
 end
-assert(#pet.extras == 15 and fresh.alert_hp_percent == 25 and pet.tidy({ alert_hp_percent = 500 }).alert_hp_percent == 99
+assert(#pet.extras == 19 and fresh.alert_hp_percent == 25 and pet.tidy({ alert_hp_percent = 500 }).alert_hp_percent == 99
     and pet.tidy({ alert_hp_percent = 'low' }).alert_hp_percent == 25, 'The low HP line is 25% at first, from 1 to 99.');
 
 -- A whole 0x044 PUP page: head, frame, attachments, name, HP, MP, skills and stats (0x044_extended_job_pup.h :40-81).
@@ -236,6 +236,104 @@ assert(line('Reward').value == 'Heals 125', 'Alpha at 60 MND: 25 + 2 * 50 = ' ..
 game.items[3], game.items[6], game.items[8] = 17021, 13706, 15140;
 fx.step();
 assert(line('Reward').value == 'Heals 513', 'Ogre Gloves and Monster Gaiters add 30%: 395 + 118 = ' .. line('Reward').value);
+-- Its percent is of a jug pet's max HP: 17 times its level to a power (src/map/utils/petutils.cpp :265-305). Courier
+-- Carrie at 75 comes out at 73 to 75, so 2927 to 3023 HP, and the percent is of the middle, 2975. The mark is for the
+-- lowest, so under it the heal always fits. Each of the three is a tick of its own.
+local function jug(name)
+    game.pet = { index = pet_index, id = PET, name = name, flags = 0x02, hpp = 80 };
+    sync(pet_index, name, 80, 0, 300);
+    fx.step();
+end
+game.items = { [3] = 17021 };
+jug('CourierCarrie');
+assert(line('Reward').value == 'Heals 395' and not shown().reward_mark, 'With their ticks off there is no percent, Regen or mark.');
+config.reward_percent = true;
+fx.step();
+assert(line('Reward').value == 'Heals 395 (13%)', '395 of 2975 is 13%: ' .. line('Reward').value);
+assert(line('Reward').details:find('about 2975 max HP', 1, true), 'The tooltip says of what: ' .. line('Reward').details);
+config.reward_regen = true;
+fx.step();
+assert(line('Reward').value == 'Heals 395 (13%), then 360', 'Zeta\'s Regen is 6 HP every 3 seconds for 180: ' .. line('Reward').value);
+assert(line('Reward').details:find('6 HP every 3 seconds for 3 minutes', 1, true), 'The tooltip says how: ' .. line('Reward').details);
+config.reward_percent = false;
+fx.step();
+assert(line('Reward').value == 'Heals 395, then 360', 'The Regen shows without the percent: ' .. line('Reward').value);
+for item, total in pairs({ [17016] = 60, [17017] = 120, [17018] = 180, [17019] = 240, [17020] = 300 }) do
+    game.items[3] = item;
+    fx.step();
+    assert(line('Reward').value:find(', then ' .. total .. '$'), 'Item ' .. item .. '\'s Regen heals ' .. total .. ': ' .. line('Reward').value);
+end
+game.items[3] = 17021;
+config.reward_percent, config.reward_regen, config.reward_mark = true, false, true;
+fx.step();
+assert(math.abs(shown().reward_mark - (100 - 39500 / 2927)) < 0.001, 'The mark is where 395 of 2927 is gone: ' .. tostring(shown().reward_mark));
+-- The mark needs no Reward line, and shows with no food in neither.
+config.show_reward = false;
+fx.step();
+assert(shown().reward_mark and not line('Reward'), 'The mark shows without the line.');
+game.items = {};
+fx.step();
+assert(not shown().reward_mark and not line('Reward'), 'With no pet food there is no mark, and no warning while the line is off.');
+game.items = { [3] = 17021 };
+config.show_reward = true;
+-- Every jug with a time has a level.
+local data = require('data.pets');
+for name in pairs(data.jugs) do assert(type(data.jug_levels[name]) == 'number', name .. ' has a level.'); end
+-- A jug stops at its own level, which Beast Affinity raises by 2 a rank for a BST main at 75 (petutils.cpp :1064-1072).
+jug('SheepFamiliar');
+assert(line('Reward').value == 'Heals 395 (53%)', 'Sheep Familiar stops at 35, so 395 of 739: ' .. line('Reward').value);
+fx.merits({ [2564] = 5 });
+fx.step();
+assert(line('Reward').value == 'Heals 395 (38%)', 'Five ranks take it to 45, so 395 of 1051: ' .. line('Reward').value);
+game.level = 74;
+fx.step();
+assert(line('Reward').value == 'Heals 395 (53%)', 'Under 75 the merits don\'t count: ' .. line('Reward').value);
+game.level, game.job, game.sub = 75, 1, 9;
+fx.step();
+assert(line('Reward').value == 'Heals 395 (53%)', 'Nor do they on /BST: ' .. line('Reward').value);
+game.job, game.sub = 9, 0;
+-- Your own level holds a jug back too. A heal as big as its max HP is all of it, and leaves nowhere for the mark.
+game.level = 24;
+fx.step();
+assert(line('Reward').value == 'Heals 395 (100%)' and not shown().reward_mark, 'At 24 the sheep has under 395 HP: ' .. line('Reward').value);
+game.level = 75;
+fx.merits({});
+-- A Monk jug has Max HP Boost, 60 HP from 35, 120 from 55 and 180 from 70 in era (modules/era/data/rov/traits.yaml). The
+-- mark leaves it out, as it counts only from the first effect put on the pet.
+fx.merits({ [2564] = 0 });
+jug('Homunculus');
+assert(line('Reward').details:find('about 3155 max HP', 1, true), 'Homunculus: ' .. line('Reward').details);
+assert(math.abs(shown().reward_mark - (100 - 39500 / 2927)) < 0.001, 'Its mark is for the HP it starts with: ' .. tostring(shown().reward_mark));
+for name, most in pairs({ FlowerpotBill = 921 + 60, FlowerpotBen = 2215 + 120 }) do
+    jug(name);
+    assert(line('Reward').details:find('about ' .. most .. ' max HP', 1, true), name .. ': ' .. line('Reward').details);
+end
+-- A level's HP goes by a higher power only past 65: called at 67, Courier Carrie comes out at 65 to 67, so 2342 HP at the
+-- least and 2593 in the middle.
+game.level = 67;
+jug('CourierCarrie');
+assert(line('Reward').value == 'Heals 395 (15%)' and math.abs(shown().reward_mark - (100 - 39500 / 2342)) < 0.001,
+    'The HP step is past 65: ' .. line('Reward').value .. ' and ' .. tostring(shown().reward_mark));
+-- A jug keeps the level it was called at. Courier Carrie called at 30 under a level restriction comes out at 28 to 30,
+-- so 601 HP at the least, and has no more once you're 75 again.
+game.level, game.pet = 30, nil;
+fx.step(40);
+fx.action(game.id, 6, 85, { { game.id, 100, 0 } });
+fx.step(1);
+jug('CourierCarrie');
+fx.step(1);
+game.level = 75;
+fx.step();
+assert(shown().jug and shown().jug.level == 30, 'Fixture: its clock knows the level: ' .. tostring(shown().jug and shown().jug.level));
+assert(line('Reward').value == 'Heals 395 (63%)', 'A jug called at 30 keeps its max HP: ' .. line('Reward').value);
+assert(math.abs(shown().reward_mark - (100 - 39500 / 601)) < 0.001, 'and its mark: ' .. tostring(shown().reward_mark));
+-- A charmed mob's max HP isn't known, so it keeps the number alone.
+game.pet = { index = crab_index, id = CRAB, name = 'Land Crab', flags = 0x10, hpp = 80 };
+sync(crab_index, 'Land Crab', 80, 0, 300);
+fx.step();
+assert(line('Reward').value == 'Heals 395' and not shown().reward_mark, 'A charmed mob has no percent and no mark: ' .. line('Reward').value);
+config.reward_percent, config.reward_mark = false, false;
+
 -- Reward heals only a jug pet or a charmed mob (scripts/globals/job_utils/beastmaster.lua :279-288). An avatar, a
 -- wyvern or an automaton has no line, whatever your jobs, and no warning with no pet food either. An automaton has
 -- none even before the status the server sends a PUP has named it. Every pet the server makes is at 0x700 or past it.

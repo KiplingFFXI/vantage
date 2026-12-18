@@ -1511,6 +1511,7 @@ function methods:reconcile(snapshot, now)
                 end
                 entity.known, entity.baseline = false, false;
                 for _, row in ipairs(entity.entries) do row.present = nil; end
+                if entity.scope == 'alliance' then self:ticked(entity, now); end
             end
         end
     end
@@ -1572,33 +1573,35 @@ local BIND = 11;
 local THIRD_EYE, SEIGAN = 67, 354;
 -- Stoneskin soaks damage until its pool runs out (utils.handleStoneskin, combat_utils.lua :243). A mob's own skill or spell
 -- puts it on with the mob as its origin (mobskills.lua :1617), and a wear-off reaches only the origin
--- (status_effect_container.cpp :611-670). So on a mob or a pet, damage that Stoneskin soaks first, from a hit or from
--- spikes, is the only sign it's gone (core/observer.lua).
+-- (status_effect_container.cpp :611-670). So on a mob, a pet or an alliance member, damage that Stoneskin soaks first,
+-- from a hit or from spikes, is the only sign it's gone (core/observer.lua).
 local STONESKIN = 37;
 -- The effects whose ticks deal damage (scripts/effects with REGEN_DOWN): poison 3, kaustra 23, burn to drown 128 to 133,
 -- dia 134, bio 135 and requiem 192. A tick wakes a sleeper without a message to anyone but its caster
 -- (status_effect_container.cpp :2047-2064), so a sleep beside one teaches nothing.
 local DOTS = { [3] = true, [23] = true, [128] = true, [129] = true, [130] = true, [131] = true, [132] = true,
     [133] = true, [134] = true, [135] = true, [192] = true };
+tracker.DOTS = DOTS;
 
--- A mob or a pet took damage: what Phoenix takes off at a hit leaves, and Bind keeps its icon with no time. A mob's
--- Nightmare is the sleep a hit doesn't end (status_effect_container.cpp :856-864). A hit that got through says Copy Image
--- had no shadows left, and a melee swing that landed says nothing anticipated it, so Third Eye was gone. An alliance
--- member's hits are read for those two only. Damage that went through Stoneskin first says a mob's or a pet's Stoneskin
--- was used up. Spike damage says only that, as spikes don't wake or break Bind (core/observer.lua).
-function methods:hurt(entity, now, through, melee, unsoaked, spikes_only)
-    local mob_or_pet = entity.scope ~= 'alliance';
-    local struck = mob_or_pet and not spikes_only;
+-- A mob, a pet or an alliance member took damage: what Phoenix takes off at a hit leaves, and Bind keeps its icon with no
+-- time. A mob's Nightmare is the sleep a hit doesn't end (status_effect_container.cpp :856-864). A hit that got through
+-- says Copy Image had no shadows left, and a melee swing that landed says nothing anticipated it, so Third Eye was gone.
+-- An alliance member's hits are read for those two, for a sleep, which a hit ends on a player as on a mob, and for
+-- Stoneskin. Damage that went through Stoneskin first says the Stoneskin was used up, as Phoenix takes its share out of a
+-- player's damage too (battleutils HandleStoneskin). Gentle damage says only that, as spikes and a few monster moves
+-- don't wake or break Bind (core/observer.lua).
+function methods:hurt(entity, now, through, melee, unsoaked, gentle)
+    local struck = entity.scope ~= 'alliance' and not gentle;
     for i = #entity.entries, 1, -1 do
         local row = entity.entries[i];
-        if struck and WAKES[row.effect] and not row.deep then
+        if not gentle and WAKES[row.effect] and not row.deep then
             row.learn_key, row.learn_start = nil, nil;
             self:erase(entity, i, now, 'Damage was observed.');
         elseif through and COPY_IMAGE[row.effect] then
             self:erase(entity, i, now, 'A hit got through, so it had no shadows left.');
         elseif melee and row.effect == THIRD_EYE then
             self:erase(entity, i, now, 'A swing landed, so nothing anticipated it.');
-        elseif mob_or_pet and unsoaked and row.effect == STONESKIN then
+        elseif unsoaked and row.effect == STONESKIN then
             self:erase(entity, i, now, 'Damage got through, so its Stoneskin was used up.');
         elseif struck and row.effect == BIND then
             row.learn_key, row.learn_start = nil, nil;
@@ -1612,9 +1615,9 @@ function methods:hurt(entity, now, through, melee, unsoaked, spikes_only)
 end
 
 -- What no unit can act under: Sleep, Sleep II, Lullaby, Petrification, Stun and Terror (Phoenix HasPreventActionEffect,
--- src/map/status_effect_container.cpp :2176-2186). A mob or a pet seen to finish an action (core/observer.lua acted)
--- has none of them left, a mob's Nightmare included. Nothing says when the effect ended, so it teaches no time: only
--- a wear-off does.
+-- src/map/status_effect_container.cpp :2176-2186). A mob, a pet or an alliance member seen to finish an action
+-- (core/observer.lua acted) has none of them left, a mob's Nightmare included. Nothing says when the effect ended, so it
+-- teaches no time: only a wear-off does.
 local STOPS = { [2] = true, [19] = true, [193] = true, [7] = true, [10] = true, [28] = true };
 function methods:acted(entity, now)
     for i = #entity.entries, 1, -1 do
@@ -1626,9 +1629,8 @@ end
 -- A pet under one of these can't move either. Phoenix holds it still: it follows no one
 -- (src/map/ai/controllers/pet_controller.cpp :65-68, ai/states/inactive_state.cpp :75-78) and chases nothing
 -- (inactive_state.cpp :80-83). So a second after the newest one landed, the pet's place is kept, and a pet then seen
--- a yalm or more from there is awake, as one seen to act is. That second covers one last step on the server, whose
--- tick moves the pet before it holds it (ai/ai_container.cpp :507, :561), and a step the client was still drawing. A
--- pet the game isn't showing has no place, and the kept one waits for it.
+-- a yalm or more from there is awake, as one seen to act is. That second covers a step the client was still
+-- drawing. A pet the game isn't showing has no place, and the kept one waits for it.
 function methods:stirred(pet, now)
     local entity = pet and self.entities[pet.id];
     if not entity then return; end
@@ -1656,12 +1658,14 @@ end
 -- status_effect_container.cpp :654-670), before the 0x028 that shows it (attack_state.cpp :92-100, magic_state.cpp
 -- :305-327), and with 32 packets at most in a datagram (map_constants.h :79) that 0x028 can come in the next one. So
 -- a wear-off of a cast of yours waits a second before it is learned, and these spoil it: a hit on the mob for a
--- sleep or Bind, a removal Vantage saw on that unit, and a copy of the effect or one that drops it, as Bio does
--- Dia (bio.lua :17-22). Spike damage alone ends neither a sleep nor Bind, so it spoils nothing.
+-- sleep or Bind, a heal that woke it for a sleep, a removal Vantage saw on that unit, and a copy of the effect or one
+-- that drops it, as Bio does Dia (bio.lua :17-22). Spike damage alone ends neither a sleep nor Bind, so it spoils
+-- nothing.
 local SAMPLE_HOLD = 1;
 local function spoils(sample, observation)
     local kind = observation.kind;
-    if kind == 'damage' then return not observation.spikes_only and (WAKES[sample.effect] == true or sample.effect == BIND); end
+    if kind == 'damage' then return not observation.gentle and (WAKES[sample.effect] == true or sample.effect == BIND); end
+    if kind == 'healed' then return WAKES[sample.effect] == true; end
     if kind == 'remove' or kind == 'removed' then return observation.reason == 'Observed removal'; end
     -- A guess is no word of an application: Phoenix puts none over one that is on, so it didn't end the one before.
     if kind ~= 'apply' or observation.guessed then return false; end
@@ -1677,6 +1681,41 @@ local function ticking(entity, except)
         if row ~= except and DOTS[row.effect] and not row.departing and not (finite(row.tier) and row.tier >= 11) then return true; end
     end
     return false;
+end
+
+-- An alliance member's damage over time ends their sleep with no word of it. Phoenix ticks each unit's effects every 3
+-- seconds, and a tick that deals damage takes off any sleep under tier 4, as Nightmare's is (status_effect_container.cpp
+-- :2042-2058, zone_entities.cpp :2190-2192). So a sleep goes 3 seconds after it and a damage over time are both on, but
+-- not while their Stoneskin shows, which can take the tick. Nightmare's own Bio counts for nothing, as in ticking above.
+-- A damage over time or a Stoneskin counts only inside its time: Vantage shows a row a while past its estimate
+-- (methods:view), and one with no time, like a monster's added Poison, says nothing of when it ended. You and your party
+-- go by your listings, and a mob or your pet by what it does next. Keep both loops
+-- this plain: an earlier form with ipairs crashed LuaJIT here after its trace cache emptied, which still happens now and
+-- then in a long session with vantage.lua's limits (docs/PERFORMANCE.md).
+local TICK = 3;
+function methods:ticked(entity, now)
+    local entries = entity.entries;
+    local since, slept = math.huge, false;
+    for i = 1, #entries do
+        local row = entries[i];
+        local effect = row.effect;
+        if WAKES[effect] then
+            slept = true;
+        elseif effect == STONESKIN or DOTS[effect] then
+            local ends = row.deadline or row.estimated_until;
+            if not row.departing and finite(ends) and ends > now then
+                if effect == STONESKIN then return; end
+                if not (finite(row.tier) and row.tier >= 11) then since = math.min(since, row.start or row.first_seen); end
+            end
+        end
+    end
+    if not slept or since == math.huge then return; end
+    for i = #entries, 1, -1 do
+        local row = entries[i];
+        if WAKES[row.effect] and not row.deep and now - math.max(row.start or row.first_seen, since) >= TICK then
+            self:erase(entity, i, now, 'A damage over time woke it.');
+        end
+    end
 end
 
 -- What keeps an effect off: its negative, which a new one has to be as strong as (status_effect_container.cpp
@@ -1765,11 +1804,17 @@ function methods:observe(observations, now, snapshot)
         elseif kind == 'damage' and id then
             local entity = self.entities[id];
             if entity and (entity.scope == 'enemy' or entity.scope == 'pet' or entity.scope == 'alliance') then
-                self:hurt(entity, now, observation.through, observation.melee, observation.unsoaked, observation.spikes_only);
+                self:hurt(entity, now, observation.through, observation.melee, observation.unsoaked, observation.gentle);
             end
         elseif kind == 'acted' and id then
             local entity = self.entities[id];
-            if entity and (entity.scope == 'enemy' or entity.scope == 'pet') then self:acted(entity, now); end
+            if entity and (entity.scope == 'enemy' or entity.scope == 'pet' or entity.scope == 'alliance') then self:acted(entity, now); end
+        elseif kind == 'healed' and id then
+            -- A heal Phoenix pairs with a wake-up (core/observer.lua) takes every sleep off, Nightmare too.
+            local entity = self.entities[id];
+            for i = #(entity and entity.entries or EMPTY), 1, -1 do
+                if WAKES[entity.entries[i].effect] then self:erase(entity, i, now, 'A heal woke it.'); end
+            end
         elseif kind == 'shadows' and id then
             -- Shadows a mob or an alliance member lost come off the count their Utsusemi or Blink started, and Utsusemi's
             -- icon shows what's left.
@@ -1802,8 +1847,8 @@ function methods:observe(observations, now, snapshot)
         elseif kind == 'pet_gone' then
             self:release_pet(now);
         elseif kind == 'cure' and id then
-            -- What your job ability took off your pet, or a monster's move took off a mob: all of its list, or the first
-            -- count Vantage holds, in that order.
+            -- What your job ability took off your pet, a monster's move took off a mob, or Benediction took off an
+            -- alliance member: all of its list, or the first count Vantage holds, in that order.
             local entity = self.entities[id];
             local left = observation.count or math.huge;
             for _, effect in ipairs(entity and observation.effects or EMPTY) do
@@ -2073,7 +2118,7 @@ local function cap_first(a, b)
 end
 
 -- A Soulflayer's Immortal Shield (1965, and 2289 with the same script) puts on a Magic Shield with subType 45
--- (actions/mobskills/Immortal_shield.lua :15, sql/mob_skills.sql :1996, :2320). Phoenix turns removals away only while a
+-- (actions/mobskills/Immortal_shield.lua :15, data/mob_skills.yaml). Phoenix turns removals away only while a
 -- Magic Shield with subType 0 is on (combat/basic/magic_hit_rate.lua :547-550), so this one blocks nothing, and it comes
 -- off as any Magic Shield can (data/status_effects.yaml :1471-1474).
 local IMMORTAL_SHIELD = { [1965] = true, [2289] = true };

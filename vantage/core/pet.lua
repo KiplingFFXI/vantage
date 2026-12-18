@@ -19,7 +19,8 @@ local extra_lines = require('core.pet_lines');
 pet.kinds = { 'all', 'buff', 'debuff' };
 -- The ticks that add a line or a notice, each off at first.
 pet.extras = { 'exact_mp', 'show_target', 'show_action', 'show_distance', 'show_time_out', 'show_attachments', 'show_cooldowns', 'show_build',
-    'show_upkeep', 'show_breath', 'sic_mark', 'show_reward', 'alert_hp', 'alert_tp', 'alert_ending' };
+    'show_upkeep', 'show_breath', 'sic_mark', 'show_reward', 'reward_percent', 'reward_regen', 'reward_mark', 'show_rest',
+    'alert_hp', 'alert_tp', 'alert_ending' };
 pet.effect_styles = { 'icons', 'list' };
 -- The display's least width, for its tidy, its Width row and its drag.
 pet.MIN_WIDTH = 160;
@@ -57,7 +58,8 @@ function pet.make()
         tp_color = { 0.95, 0.75, 0.3, 1 },
         exact_mp = false, show_target = false, show_action = false, show_distance = false, show_time_out = false,
         show_attachments = false, show_cooldowns = false, show_build = false, show_upkeep = false, show_breath = false,
-        sic_mark = false, show_reward = false, alert_hp = false, alert_hp_percent = 25, alert_tp = false, alert_ending = false };
+        sic_mark = false, show_reward = false, reward_percent = false, reward_regen = false, reward_mark = false, show_rest = false,
+        alert_hp = false, alert_hp_percent = 25, alert_tp = false, alert_ending = false };
 end
 
 local table_of, number, choice = numbers.table_of, numbers.clamp_round, numbers.choice;
@@ -134,8 +136,8 @@ local function kept_text(text)
     if type(text) ~= 'string' then return nil; end
     local fields = {};
     for field in (text .. ';'):gmatch('([^;]*);') do fields[#fields + 1] = field; end
-    if fields[1] ~= '1' or #fields ~= 13 then return nil; end
-    return { owner = tonumber(fields[2]), name = fields[3], jug_end = tonumber(fields[4]), jug_seconds = tonumber(fields[5]), charm = fields[6] == '1',
+    if fields[1] ~= '1' or #fields < 13 then return nil; end
+    return { owner = tonumber(fields[2]), name = fields[3], jug_end = tonumber(fields[4]), jug_seconds = tonumber(fields[5]), jug_level = tonumber(fields[14]), charm = fields[6] == '1',
         charm_end = tonumber(fields[7]), chr = tonumber(fields[8]), level = tonumber(fields[9]), mob_level = tonumber(fields[10]),
         charm_time = tonumber(fields[11]) or 0, familiar = fields[12] == '1' or nil, familiar_bonus = tonumber(fields[13]) or 0 };
 end
@@ -160,7 +162,7 @@ end
 -- its clock waits to see the pet again; each clear of one zone change starts that wait over, the last when you arrive.
 function methods:clear(now)
     local jug = finite(now) and (self.jug or self.held);
-    self.held = jug and { name = jug.name, seconds = jug.seconds, deadline = jug.deadline, owner = jug.owner, until_at = now + RETURN_WINDOW } or nil;
+    self.held = jug and { name = jug.name, seconds = jug.seconds, deadline = jug.deadline, level = jug.level, owner = jug.owner, until_at = now + RETURN_WINDOW } or nil;
     self.jug, self.called, self.ward_waiting, self.percents = nil, nil, nil, {};
     self.levels, self.level_count, self.charms = {}, 0, {};
     self.extras:clear();
@@ -170,7 +172,7 @@ end
 
 -- What the observer gives this watch.
 methods.takes = { check = true, charm = true, familiar = true, call_beast = true, maneuver = true, ward = true,
-    pet_start = true, pet_action = true };
+    pet_start = true, pet_action = true, pet_swing = true };
 
 -- One observation from core/observer.lua: a /check of a mob ('check'), your Charm that took ('charm'), your Familiar
 -- ('familiar'), your Call Beast ('call_beast'), the overload chance your maneuver reported ('maneuver') or a ward of your
@@ -179,7 +181,7 @@ function methods:observe(observation, now, snapshot)
     local id = observation.entity_id;
     if not finite(id) or not finite(now) then return; end
     -- What your pet starts and finishes is for the optional lines.
-    if observation.kind == 'pet_start' or observation.kind == 'pet_action' then
+    if observation.kind == 'pet_start' or observation.kind == 'pet_action' or observation.kind == 'pet_swing' then
         self.extras:observe(observation, now);
         return;
     end
@@ -207,7 +209,7 @@ function methods:observe(observation, now, snapshot)
         end
     elseif observation.kind == 'call_beast' then
         -- You can't call a pet with one out, so any clock from before is over.
-        self.called, self.jug, self.held, self.dirty = { at = now, item = observation.item }, nil, nil, true;
+        self.called, self.jug, self.held, self.dirty = { at = now, item = observation.item, level = snapshot and snapshot.level }, nil, nil, true;
     elseif observation.kind == 'maneuver' and finite(observation.percent) then
         self.percents[observation.maneuver] = { percent = observation.percent, at = now };
     elseif observation.kind == 'ward' then
@@ -218,6 +220,10 @@ function methods:observe(observation, now, snapshot)
         self.ward_waiting = observation.own and ward or nil;
     end
 end
+
+-- Your use of a job ability, and a hit that did damage, for what Stay heals (core/pet_lines.lua).
+function methods:used(ability, now, snapshot) self.extras:used(ability, now, snapshot); end
+function methods:hit(target, now, scripted) self.extras:hit(target, now, scripted); end
 
 -- What /vg report says of the pet: the last few wards, with the skill and level read, the length worked out from them
 -- and the length your own copy had, so the one can be checked against the other.
@@ -258,14 +264,14 @@ local function memory_text(self, now, snapshot)
     return table.concat({ '1', tostring(snapshot.id), jug and jug.name or self.current_name or '', wall(jug and jug.deadline), text(jug and jug.seconds),
         charm and '1' or '0', wall(charm and charm.deadline), text(charm and charm.chr), text(charm and charm.level),
         text(charm and charm.mob_level), text(charm and charm.charm_time), charm and charm.familiar and '1' or '0',
-        text(charm and charm.familiar_bonus) }, ';');
+        text(charm and charm.familiar_bonus), text(jug and jug.level) }, ';');
 end
 
 -- Puts back what a reload kept, once the pet it was for is out. A deadline that passed in the meantime is gone with it.
 local function restore(self, kept, now, id, name, owner)
     local left = kept.jug_end and kept.jug_end - os.time();
     if left and left > 0 and finite(kept.jug_seconds) then
-        self.jug = { id = id, name = name, owner = owner, seconds = kept.jug_seconds, deadline = now + left };
+        self.jug = { id = id, name = name, owner = owner, seconds = kept.jug_seconds, deadline = now + left, level = kept.jug_level };
     end
     if kept.charm then
         self.charms[id] = { id = id, at = now, linked = true, chr = kept.chr, level = kept.level, mob_level = kept.mob_level, charm_time = kept.charm_time,
@@ -311,7 +317,7 @@ function methods:watch(now, snapshot, subjects)
         if now > held.until_at or now >= held.deadline or held.owner ~= snapshot.id then
             self.held, dirty = nil, true;
         elseif id and name == held.name then
-            self.jug = { id = id, name = name, owner = held.owner, seconds = held.seconds, deadline = held.deadline };
+            self.jug = { id = id, name = name, owner = held.owner, seconds = held.seconds, deadline = held.deadline, level = held.level };
             self.held, dirty = nil, true;
         end
     end
@@ -322,7 +328,7 @@ function methods:watch(now, snapshot, subjects)
     if called and id and not self.jug and math.abs(self.current_at - called.at) <= CALL_WINDOW then
         local seconds = name and JUGS[jug_key(name)] or DATA.jugs[DATA.jug_items[called.item]];
         if seconds then
-            self.jug, dirty = { id = id, name = name or DATA.jug_items[called.item], owner = snapshot.id, seconds = seconds, deadline = called.at + seconds }, true;
+            self.jug, dirty = { id = id, name = name or DATA.jug_items[called.item], owner = snapshot.id, seconds = seconds, deadline = called.at + seconds, level = called.level }, true;
         end
         if seconds or name then self.called = nil; end
     end
@@ -463,6 +469,11 @@ function pet.mp_details() return 'Your automaton\'s MP and max MP.'; end
 function pet.sic_details()
     return 'The mark is at 1000 TP, where your pet can use a move when you use Sic. Under it, a pet with spells casts one '
         .. 'and any other waits for the TP.';
+end
+
+-- The tooltip of the mark on the HP bar.
+function pet.reward_details()
+    return 'The mark is where your jug pet has lost as much HP as Reward would heal. Once its HP is under it, none of the heal is wasted.';
 end
 
 -- The tooltip of one maneuver line.

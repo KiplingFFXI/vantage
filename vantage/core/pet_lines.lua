@@ -1,10 +1,10 @@
 -- The pet display's optional lines and alerts (settings.pet), each behind a tick on its Show tab that starts off: what
 -- your pet is fighting and doing, how far off it is and how long it has been out; for an automaton its attachments'
 -- recasts, its own cooldowns and its build; for an avatar what it takes from your MP; for a wyvern whether Healing
--- Breath would fire; for a BST what Reward would heal; and notices for low pet HP, pet TP at 1000 and a charm or jug
--- about to end. core/pet.lua owns one of these, hands it what the observer saw and asks it for the lines at each
--- refresh. ui/pet_display.lua draws a line as a name with a value or the time until its deadline. Nothing here sends
--- anything.
+-- Breath would fire; for a BST what Reward would heal, with the mark it puts on the HP bar, and when Stay heals next;
+-- and notices for low pet HP, pet TP at 1000 and a charm or jug about to end. core/pet.lua owns one of these, hands it
+-- what the observer saw and asks it for the lines at each refresh. ui/pet_display.lua draws a line as a name with a
+-- value or the time until its deadline. Nothing here sends anything.
 --
 -- What the game gives: the 0x044 for a PUP holds the automaton's head, frame and twelve attachments (core/client.lua);
 -- the 0x068 names what your pet attacks; a 0x028 from your pet says what it starts and finishes (core/observer.lua).
@@ -25,13 +25,28 @@ local QUIET = 12;
 -- The message of a start whose id is a pet ability's. Any other start of a move holds a monster skill's id (Phoenix
 -- src/map/ai/states/petskill_state.cpp :90-91, mobskill_state.cpp :119-120).
 local READIES_ABILITY = 326;
+-- Your Stay rests a jug pet or a charmed mob, and your Heel ends that, or your Fight within its range
+-- (scripts/globals/job_utils/beastmaster.lua :653-694). The server looks at what is due every LOOK seconds, the same
+-- clock for everything in the zone (src/map/zone_entities.cpp :1878-1882, :2219-2221). The pet's HP and target can be
+-- behind its action by up to SETTLE. A rest not read for UNREAD seconds is dropped.
+local FIGHT, HEEL, STAY, REWARD, LOOK, SETTLE, UNREAD = 69, 70, 73, 78, 3, 2, 5;
+-- Nothing heals a resting pet under Disease, Curse II or Plague (scripts/effects/healing.lua :53-59), and one that is
+-- asleep, petrified, stunned or in terror doesn't rest at all (beastmaster.lua :666).
+local NO_HEAL = { [8] = true, [20] = true, [31] = true };
+local NO_REST = { [2] = true, [7] = true, [10] = true, [19] = true, [28] = true, [193] = true };
+-- A poison or any other damage over time ends a rest at the server's next look, however much a Regen gives back, but not
+-- what a Stoneskin takes (src/map/status_effect_container.cpp TickRegen :2040-2050). Nightmare's Bio, tier 11, doesn't
+-- (scripts/effects/bio.lua :10-27).
+local DOTS, STONESKIN = require('core.tracker').DOTS, 37;
 -- The avatars and spirits, by a key that leaves out how the client spells a name, as core/pet.lua keeps the jugs.
 local function summon_key(name) return type(name) == 'string' and (name:gsub('[%s_]', '')):lower() or ''; end
 local SUMMONS = {};
 for _, name in ipairs(DATA.summons) do SUMMONS[summon_key(name)] = true; end
 -- The jugs by the same key.
 local JUGS = {};
-for name in pairs(DATA.jugs) do JUGS[summon_key(name)] = true; end
+for name in pairs(DATA.jugs) do JUGS[summon_key(name)] = DATA.jug_levels[name]; end
+local MONK_JUGS = {};
+for _, name in ipairs(DATA.jug_hp.monks) do MONK_JUGS[summon_key(name)] = true; end
 -- What your pet is, told by the pet itself, for the lines that are for one kind alone: Healing Breath comes only from
 -- the wyvern (scripts/globals/pets/wyvern.lua :164-189), Repair is only for the automaton
 -- (scripts/globals/job_utils/puppetmaster.lua :209-210) and Reward heals only a jug pet or a charmed mob
@@ -98,12 +113,14 @@ function lines.new()
     return setmetatable({ looked = false, seen_none = false, ready = {}, casts = {}, edges = {}, list = {}, count = 0 }, methods);
 end
 
--- A zone change: the server makes your pet anew, so every recast it had starts over when it is seen again. Vantage
--- also clears as it loads, before this has looked for a pet, and that says nothing about one already out.
+-- A zone change: the server makes your pet anew, so every recast it had starts over when it is seen again, as does any
+-- rest, and the new zone has its own looks. Vantage also clears as it loads, before this has looked for a pet, and that
+-- says nothing about one already out.
 function methods:clear()
     self.id, self.seen_none = nil, self.looked;
     self.ready, self.casts, self.edges = {}, {}, {};
     self.doing, self.last, self.bash, self.ranged, self.spawned, self.loaded, self.samples = nil, nil, nil, nil, nil, nil, nil;
+    self.looked_at = nil;
 end
 
 -- At each refresh, whatever is ticked: follows which pet is out. One that comes out while this watched starts every
@@ -117,7 +134,7 @@ function methods:track(now, snapshot)
         self.id = id;
         self.ready, self.casts, self.edges = {}, {}, {};
         self.doing, self.last, self.bash, self.ranged, self.samples = nil, nil, nil, nil, nil;
-        self.spawned, self.loaded = nil, nil;
+        self.spawned, self.loaded, self.rest = nil, nil, nil;
         if id then
             if self.seen_none then self.spawned = now; else self.loaded = now; end
         end
@@ -125,8 +142,9 @@ function methods:track(now, snapshot)
     if not id then self.seen_none = true; end
 end
 
--- What the observer saw your pet start ('pet_start') or finish ('pet_action'). The server counts a cooldown from the
--- start of a spell, whether or not it is stopped later, and an attachment's recast from its use.
+-- What the observer saw your pet start ('pet_start') or finish ('pet_action'), and its swings ('pet_swing'). A finished
+-- action or a swing, hit or miss, ends its rest. The server counts a cooldown from the start of a spell, whether or not
+-- it is stopped later, and an attachment's recast from its use.
 function methods:observe(observation, now)
     if observation.entity_id ~= self.id then return; end
     if observation.kind == 'pet_start' then
@@ -138,13 +156,36 @@ function methods:observe(observation, now)
         self.doing = not observation.stopped and { category = observation.category, id = observation.id, at = now,
             ability = observation.category == 7 and observation.message == READIES_ABILITY } or nil;
     elseif observation.kind == 'pet_action' then
-        self.doing = nil;
+        self.doing, self.rest = nil, nil;
         self.last = { category = observation.category, id = observation.id, amount = observation.amount, at = now };
         if observation.category == 11 then
             if RECAST[observation.id] then self.ready[observation.id] = now + RECAST[observation.id]; end
             if observation.id == AUTO.bash_skill then self.bash = now; elseif observation.id == AUTO.ranged_skill then self.ranged = now; end
         end
+    elseif observation.kind == 'pet_swing' then self.rest = nil;
     end
+end
+
+-- Your use of a job ability. A Stay starts the pet's rest, or starts it over: a tick of it is 10 seconds less one for
+-- each 20 of your BST levels, rounded up (beastmaster.lua :666-682).
+function methods:used(ability, now, snapshot)
+    if ability == STAY then
+        local level = snapshot.job == 9 and snapshot.level or snapshot.sub_job == 9 and snapshot.sub_level;
+        -- before is the rest it was on, which goes on if it can't start another.
+        if self.rest then self.rest.before = nil; end
+        self.rest = finite(level) and { at = now, tick = math.max(1, 10 - math.ceil(level / 20)), heals = 0, before = self.rest } or nil;
+    elseif ability == HEEL then self.rest = nil;
+    elseif ability == FIGHT then
+        local squared = self.rest and snapshot.pet and call(call(memory(), 'GetEntity'), 'GetDistance', snapshot.pet.index);
+        if finite(squared) and squared <= DATA.ranges[9][1] ^ 2 then self.rest = nil; end
+    elseif ability == REWARD then self.rewarded = now; end
+end
+
+-- A hit that did damage ends the rest of the pet it hit (src/map/utils/battleutils.cpp :2213), but a monster's move only
+-- takes its HP (core/observer.lua scripted).
+function methods:hit(target, now, scripted)
+    if target ~= self.id then return; end
+    if scripted then self.clipped = now; else self.rest = nil; end
 end
 
 -- How many maneuvers of an element (1 fire to 8 dark) are up, at most 3, and 3 with any up under Overdrive
@@ -506,11 +547,38 @@ local function breath(self, snapshot, mine, items)
     add(self, 'Breath', 'At ' .. share .. '% HP', nil, nil, false, details);
 end
 
--- What Reward would heal with the pet food and gear you have on.
-local function reward(self, snapshot, items)
+-- A jug pet's max HP at a level, with a Monk's Max HP Boost or without.
+local function jug_hp(level, monk)
+    local boost = 0;
+    if monk then
+        for _, step in ipairs(DATA.jug_hp.boosts) do
+            if level >= step[1] then boost = step[2]; break; end
+        end
+    end
+    for _, step in ipairs(DATA.jug_hp.powers) do
+        if level > step[1] then return math.floor(DATA.jug_hp.base * level ^ step[2]) + boost; end
+    end
+end
+
+-- What your jug pet's max HP is, at the middle and at the lowest of the levels it can be, or nil for any other pet. It
+-- never passes the level you called it at (src/map/utils/petutils.cpp :1077), so one called under a level restriction
+-- stays low after it. A Monk jug's boost starts with the first effect put on it, so the lowest leaves it out.
+local function jug_most(mine, snapshot, called)
+    local key = summon_key(mine.name);
+    local level = JUGS[key];
+    if not level or not finite(snapshot.level) or snapshot.level < 3 then return nil; end
+    if snapshot.job == 9 and snapshot.level >= 75 then
+        level = level + DATA.beast_affinity.per_rank * (require('core.client').merit(DATA.beast_affinity.merit) or 0);
+    end
+    level = math.max(3, math.min(level, snapshot.level, finite(called) and called or snapshot.level));
+    return jug_hp(level - 1, MONK_JUGS[key]), jug_hp(level - 2);
+end
+
+-- What Reward would heal with the pet food and gear you have on, and the mark where a jug pet has lost that much.
+local function reward(self, shown, mine, config, snapshot, items)
     local food = DATA.reward.foods[snapshot.ammo or 0];
     if not food then
-        add(self, 'Reward', 'No pet food', nil, nil, true, 'Reward needs pet food in your ammo slot.');
+        if config.show_reward then add(self, 'Reward', 'No pet food', nil, nil, true, 'Reward needs pet food in your ammo slot.'); end
         return;
     end
     local player = call(memory(), 'GetPlayer');
@@ -520,9 +588,79 @@ local function reward(self, snapshot, items)
     local percent = 0;
     for _, item in pairs(items or EMPTY) do percent = percent + (DATA.reward.bonus[item] or 0); end
     if percent > 0 then heal = heal + math.floor(heal * percent / 100); end
-    add(self, 'Reward', 'Heals ' .. math.max(0, heal), nil, nil, false,
+    heal = math.max(0, heal);
+    -- The percent goes by the middle level. The mark goes by the lowest, so under it the heal fits whatever the level is.
+    local most, least;
+    if config.reward_mark or config.reward_percent then most, least = jug_most(mine, snapshot, shown.jug and shown.jug.level); end
+    if config.reward_mark and least and heal > 0 and heal < least then shown.reward_mark = 100 - heal * 100 / least; end
+    if not config.show_reward then return; end
+    local value = 'Heals ' .. heal;
+    if config.reward_percent and most then value = value .. ' (' .. math.min(100, math.floor(heal * 100 / most + 0.5)) .. '%)'; end
+    if config.reward_regen then value = value .. ', then ' .. food.regen * DATA.own[REWARD].seconds / LOOK; end
+    add(self, 'Reward', value, nil, nil, false,
         'What Reward would heal with this pet food, your MND ' .. (base + bonus) .. (percent > 0 and ' and gear that adds ' .. percent .. '%' or '')
-            .. ', by Phoenix\'s formula. It never heals more than your pet has lost.');
+            .. ', by Phoenix\'s formula. It never heals more than your pet has lost.'
+            .. (config.reward_percent and most and ' The percent is of about ' .. most .. ' max HP. A jug pet can come out up to 2 levels under its best, so it can be off by a few points.' or '')
+            .. (config.reward_regen and ' Its Regen then heals ' .. food.regen .. ' HP every ' .. LOOK .. ' seconds for 3 minutes.' or ''));
+end
+
+-- 'Next heal +12', made once for each amount.
+local heal_names = {};
+local REST_DETAILS = 'Your pet is resting on Stay. Each heal gives 1 HP more than the last. Heel, a fight, a hit or a poison ends it. '
+    .. 'The time can be off by a second or two until you see its HP go up.';
+
+-- When the next heal of the rest lands: the server's first look once its tick is up. The first tick heals nothing, the
+-- second 10 HP and each one after it 1 more (healing.lua :34-38, :82). Until the pet's HP has gone up once, when the
+-- server looks isn't known, so it is taken as half way between two looks.
+local function next_heal(self, rest)
+    local due = rest.at + (rest.heals + 2) * rest.tick;
+    if not self.looked_at then return due + LOOK / 2; end
+    return self.looked_at + math.ceil((due - self.looked_at) / LOOK) * LOOK;
+end
+
+local function resting(self, now, mine, shown)
+    local rest = self.rest;
+    -- A rest nothing read for a while, as the display or its tick was off, may have ended with no word of it.
+    if not rest or now - (rest.read_at or rest.at) > UNREAD then self.rest = nil; return; end
+    rest.read_at = now;
+    local hpp, barred, held, ticking, soaked = shown.hpp, false, false, false, false;
+    for _, row in ipairs(shown.effects) do
+        -- A row shows a while past its estimate (core/tracker.lua view), and counts for nothing then.
+        local ends = row.deadline or row.estimated_until;
+        if not row.departing and (not finite(ends) or ends > now) then
+            barred = barred or NO_REST[row.effect] == true;
+            held = held or NO_HEAL[row.effect] == true;
+            soaked = soaked or row.effect == STONESKIN;
+            -- One with no time, like a monster's added Poison, counts if it landed on the rest.
+            ticking = ticking or DOTS[row.effect] and not (finite(row.tier) and row.tier >= 11)
+                and (finite(ends) or (row.start or row.first_seen or 0) >= rest.at);
+        end
+    end
+    -- A pet that can't act can't start to rest, and one already resting goes on (beastmaster.lua :666).
+    if barred and not rest.hpp and now - rest.at <= SETTLE then
+        rest = rest.before;
+        self.rest = rest;
+    end
+    if not rest then return; end
+    rest.before = nil;
+    if ticking and not soaked then self.rest = nil; return; end
+    local before = rest.hpp or hpp;
+    -- A fight ends the rest, and so does any other damage the game doesn't report, which shows only as HP going down.
+    local clipped = self.clipped and now - self.clipped < SETTLE;
+    if now - rest.at > SETTLE and (mine.target_id or not clipped and hpp and hpp < before) then self.rest = nil; return; end
+    -- HP goes up only as the server looks, whether from the rest or a Regen, except by your Reward.
+    if hpp and hpp > before and not (self.rewarded and now - self.rewarded < SETTLE) then self.looked_at = now; end
+    rest.hpp = hpp or rest.hpp;
+    local due = next_heal(self, rest);
+    while due <= now do
+        rest.heals = rest.heals + 1;
+        due = next_heal(self, rest);
+    end
+    if hpp == 100 then add(self, 'Next heal', 'HP full', nil, nil, false, REST_DETAILS); return; end
+    if held then add(self, 'Next heal', 'Stopped', nil, nil, true, 'Disease, Plague or Curse II keeps Stay from healing your pet.'); return; end
+    local amount = 10 + rest.heals;
+    heal_names[amount] = heal_names[amount] or 'Next heal +' .. amount;
+    add(self, heal_names[amount], nil, due, rest.heals == 0 and rest.tick * 2 or rest.tick, false, REST_DETAILS);
 end
 
 -- Whether a notice's line was just crossed: on now, and off when edges last had it.
@@ -559,6 +697,7 @@ end
 function lines.wanted(config)
     return config.show_target or config.show_action or config.show_distance or config.show_time_out or config.show_attachments
         or config.show_cooldowns or config.show_build or config.show_upkeep or config.show_breath or config.show_reward
+        or config.show_rest or config.reward_mark
         or config.alert_hp or config.alert_tp or config.alert_ending or false;
 end
 
@@ -566,14 +705,15 @@ end
 -- raises the notices that are due through announce(key, message, now).
 function methods:fill(shown, now, config, snapshot, announce)
     self.count = 0;
-    shown.lines, shown.line_count = self.list, 0;
+    shown.lines, shown.line_count, shown.reward_mark = self.list, 0, nil;
     local mine = snapshot.pet;
     if not mine or not lines.wanted(config) then return; end
     local build = mine.automaton;
     -- Breath is for the wyvern alone, and Reward for any pet but an avatar, a wyvern or an automaton.
-    local kind = (config.show_distance or config.show_breath or config.show_reward) and kind_of(mine, snapshot);
+    local reads_reward = config.show_reward or config.reward_mark;
+    local kind = (config.show_distance or config.show_breath or reads_reward) and kind_of(mine, snapshot);
     local breathes = config.show_breath and snapshot.job == 14 and kind == 'wyvern';
-    local rewards = config.show_reward and (snapshot.job == 9 or snapshot.sub_job == 9) and kind ~= 'avatar' and kind ~= 'wyvern' and kind ~= 'automaton';
+    local rewards = reads_reward and (snapshot.job == 9 or snapshot.sub_job == 9) and kind ~= 'avatar' and kind ~= 'wyvern' and kind ~= 'automaton';
     -- What you have on, for a Drachen Armet and for gear that adds to Reward.
     local items;
     if breathes or rewards then
@@ -595,7 +735,8 @@ function methods:fill(shown, now, config, snapshot, announce)
         upkeep(self, now, snapshot);
     else self.samples = nil; end
     if breathes then breath(self, snapshot, mine, items); end
-    if rewards then reward(self, snapshot, items); end
+    if rewards then reward(self, shown, mine, config, snapshot, items); end
+    if config.show_rest then resting(self, now, mine, shown); end
     shown.line_count = self.count;
     if announce then alerts(self, now, config, shown, announce); end
 end
@@ -624,7 +765,11 @@ function lines.samples(shown, now, config, job)
     end
     if job == 15 and config.show_upkeep then add(self, 'MP cost', '7 a tick, 4:20 left', nil, nil, false, 'Sample.'); end
     if job == 14 and config.show_breath then add(self, 'Breath', 'At 33% HP', nil, nil, false, 'Sample.'); end
-    if job == 9 and config.show_reward then add(self, 'Reward', 'Heals 412', nil, nil, false, 'Sample.'); end
+    shown.reward_mark = job == 9 and config.reward_mark and 86 or nil;
+    if job == 9 and config.show_reward then
+        add(self, 'Reward', 'Heals 412' .. (config.reward_percent and ' (14%)' or '') .. (config.reward_regen and ', then 360' or ''), nil, nil, false, 'Sample.');
+    end
+    if job == 9 and config.show_rest then add(self, 'Next heal +12', nil, now + 4, 6, false, 'Sample.'); end
     shown.line_count = self.count;
 end
 

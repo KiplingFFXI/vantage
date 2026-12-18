@@ -45,7 +45,7 @@ h.draw('Only skills I have##chain_plan_mine');
 h.draw();
 names = listed();
 local pacts = 0;
-for _, row in pairs(DATA.pet_skills) do if row.avatar then pacts = pacts + 1; end; end;
+for _ in pairs(DATA.pet_skills) do pacts = pacts + 1; end;
 local avatars = 0;
 for name in pairs(names) do if name:match(' %((%a+)%)$') and not name:find('(automaton)', 1, true) then avatars = avatars + 1; end; end;
 assert(pacts == 16 and avatars == 16, 'Every era pact: ' .. avatars);

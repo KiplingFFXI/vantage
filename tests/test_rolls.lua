@@ -54,6 +54,7 @@ end
 assert(DATA[112].lucky == 5 and DATA[112].unlucky == 9, 'Evoker\'s Roll ties, so it takes the script header\'s 5 and 9.');
 assert(DATA[111].powers[3] == 18 and DATA[111].lucky == 3 and DATA[115].powers[4] == 40 and DATA[115].lucky == 4,
     'Drachen and Puppet Roll take their era tables, swapped from the base ones.');
+assert(DATA[115].gives == 'Pet accuracy +%d', 'Puppet Roll gives pet accuracy alone in era: ' .. DATA[115].gives);
 assert(DATA[110].powers[4] == 25 and DATA[110].bonus == 10, 'Ninja Roll takes the table from before SoA.');
 local count = 0;
 for _ in pairs(DATA) do count = count + 1; end

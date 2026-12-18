@@ -103,6 +103,11 @@ assert(shown.recasts[2].full == 120, 'Below 75 the merits don\'t count: ' .. sho
 local sub = with_pet({ valid = true, id = self_id, zone = 102, name = 'Tester', level = 75, job = 1, party = {}, entities = snapshot.entities });
 shown = watch:refresh(22, s, sub, subjects, recasts);
 assert(shown.recast_count == 2 and shown.recasts[2].full == 120, 'On /BST the merits don\'t count and the two-hour is not a pet one.');
+-- Fight, Deploy and Retrieve are 10 seconds in era.
+recasts[6] = { kind = 'ability', recast_id = 100, remaining = 4 };
+shown = watch:refresh(22, s, snapshot, subjects, recasts);
+assert(shown.recasts[1].info.name == 'Fight' and shown.recasts[1].full == 10, 'Fight counts down from 10 seconds: ' .. shown.recasts[1].full);
+recasts[6] = nil;
 -- MP once the client gives some, and kept.
 game.mpp = 40;
 shown = watch:refresh(23, s, snapshot, subjects, recasts);

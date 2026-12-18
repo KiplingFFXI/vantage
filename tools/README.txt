@@ -49,18 +49,18 @@ default to the addons/libs folder of the Ashita install the client is in, or
 ASHITA_LIBS.
 --libs picks another.
 
-The catalog exporter reads pinned Git objects from the source repositories,
-never dirty checkout files. --phoenix picks the Phoenix checkout. If you leave
-it out, the exporter uses a sibling folder. --duration-source and
+The catalog exporter needs PyYAML. It reads pinned Git objects from the source
+repositories, never dirty checkout files. --phoenix picks the Phoenix checkout.
+If you leave it out, the exporter uses a sibling folder. --duration-source and
 --duration-path name the checkout that holds the duration tables and their path
-there. Those tables are the author's own committed work, with the same Phoenix
-revision, and generation copies them into the addon. docs/SOURCE_MANIFEST.json
-records the revisions and hashes. --check verifies that the output can be
-reproduced, without editing it.
+there. Those tables are the author's own committed work. They're built from an
+earlier Phoenix revision than the pin (docs/VALIDATION.md), and generation
+copies them into the addon. docs/SOURCE_MANIFEST.json records the revisions and
+hashes. --check verifies that the output can be reproduced, without editing it.
 The exporter leaves out the effects an audit found can't exist on Phoenix. The
 list is in the tool, and the audit is in docs/VALIDATION.md. It also lists the
 spells and job abilities players can have there, for the Timer durations page.
 It writes vantage/data/skillchains.lua too: every chain and the pairs that make
 them, the properties of each weapon skill, monster skill, pet skill and blue
 magic spell, and the spells that can burst, from the same pinned Phoenix
-revision with the era module SQL applied over the tables.
+revision with the era modules' SQL and data applied over the tables.

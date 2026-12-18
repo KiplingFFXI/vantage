@@ -4,9 +4,9 @@
 -- unnamed one. Your own effects and renewals that keep their time are left alone. Learning keeps the time from a cast
 -- of yours landing to its wear-off and, past the number of casts asked for, uses their middle one for that spell on
 -- that mob name. A removal Vantage saw, a removal with no wear-off (death, Dispel, a zone change), a sleep woken by
--- a hit or beside a damage tick, a hit on Bind and another caster's overwrite teach nothing; an overwrite of your own
--- starts the clock again. Phoenix sends the caster's wear-off before the 0x028 of the hit, removal or new copy that
--- ended it, so a wear-off waits a second before it is learned.
+-- a hit or a heal or beside a damage tick, a hit on Bind and another caster's overwrite teach nothing; an overwrite of
+-- your own starts the clock again. Phoenix sends the caster's wear-off before the 0x028 of the hit, removal or new copy
+-- that ended it, so a wear-off waits a second before it is learned.
 local durations = require('core.durations');
 local observer = require('core.observer');
 local hud = require('ui.hud');
@@ -185,6 +185,9 @@ local before = samples(253, 2);
 -- A sleep woken by a hit: it leaves at the hit, and the caster's wear-off after it finds nothing.
 sleep(1000); step(1010, { action(ALLY, 1, 0, MOB, 1, 30) }); wear(1010.1, { wearoff(SELF, MOB, 2) });
 assert(samples(253, 2) == before, 'A woken sleep is no sample.');
+-- A sleep a heal woke: the caster's wear-off comes first, then the 0x028 of the heal, here a monster's Healing Breeze.
+sleep(1020); wear(1060, { wearoff(SELF, MOB, 2), action(MOB2, 11, 287, MOB, 367, 30) });
+assert(samples(253, 2) == before, 'A sleep a heal woke is no sample.');
 -- A sleep beside a damage tick (your Dia), and one that a later Poison joins.
 step(1100, { action(SELF, 4, 23, MOB, 2, 4) }); sleep(1101); wear(1130, { wearoff(SELF, MOB, 2) });
 assert(samples(253, 2) == before, 'A sleep beside Dia is no sample.');

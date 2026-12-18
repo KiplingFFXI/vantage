@@ -1,8 +1,9 @@
 """Rebuild pinned status metadata and the previously audited duration tables.
 
 Reads Git objects, never the mutable source checkouts. The duration tables are
-the author's own committed work and record the same Phoenix revision. Updating either
-pin requires a new source review. This tool will not follow a moving branch.
+the author's own committed work and record the Phoenix revision they were built from.
+Updating any pin requires a new source review. This tool will not follow a moving
+branch. It needs PyYAML.
 """
 import argparse
 import hashlib
@@ -11,8 +12,13 @@ from pathlib import Path
 import re
 import subprocess
 
-PHOENIX = '978502097031e587dbc618392cc8b868e3cbe3ab'
-DURATION_REV = '2c23661d5b8c87130a0b4d5b9e2e09d0fcf09938'
+import yaml
+
+PHOENIX = '197a6cf3092fa21bb08c41b8a24c1358b875bed0'
+DURATION_REV = 'e9725a7fd11792fe8bfc449c85db47b545754306'
+# The Phoenix revision the duration tables were built from. The same tables built at PHOENIX give every action here the
+# same effects and times (docs/VALIDATION.md).
+DURATION_PHOENIX = 'bad97fd681'
 ROOT = Path(__file__).resolve().parents[1]
 # The effects that can't exist on Phoenix, by why, from an audit of all 668 judged at phoenix/live ed41f351f6 with its
 # era settings (docs/VALIDATION.md). The pin above doesn't move this list: recheck it when Phoenix opens WotG content
@@ -73,10 +79,12 @@ DESCRIPTIONS = {
     805: "The monster's resistances and weaknesses to physical and elemental damage are a quarter weaker.",
 }
 # What players can have: spells and abilities of these content tags (NULL is the base game), on a job up to 18 at level
-# 75 or under. Phoenix's era SQL moves nothing across 75 (Reraise I to III, Banishga and Sekkanoki only). Group 8 is the
-# Trust spells, which every job has at level 1 and nobody can cast on Phoenix.
+# 75 or under. Phoenix's era data moves nothing across 75 (Reraise I to III, Banishga and Sekkanoki only). Two spells with
+# no tag can't be had: Chocobo Hum has no script, and the era shops sell no scroll of Inundation
+# (modules/era/lua/zones/lower_jeuno/npcs/lower_jeuno_vendors.lua).
 OPEN_CONTENT = {'NULL', 'ROTZ', 'COP', 'TOAU'}
-TRUST_GROUP = '8'
+LATER_JOBS = {'dnc', 'sch', 'geo', 'run'}
+NO_SOURCE = {'chocobo_hum', 'inundation'}
 
 
 def blob(repo, ref, path):
@@ -88,14 +96,46 @@ def tree(repo, ref, path):
     return sorted(line for line in out.splitlines() if line)
 
 
+# The files under path that hold pattern (a git grep basic regular expression), at ref.
+def grep_paths(repo, ref, pattern, path):
+    found = subprocess.run(['git', '-C', str(repo), 'grep', '-l', '-e', pattern, ref, '--', path], capture_output=True)
+    if found.returncode not in (0, 1):
+        raise RuntimeError('git grep failed: ' + found.stderr.decode())
+    return sorted(line.split(':', 1)[1] for line in found.stdout.decode().splitlines() if line)
+
+
+def merge(base, patch):
+    """Lays a module's patch over a dataset as the server does: a null takes a key out, a map merges, the rest replaces."""
+    for key, value in patch.items():
+        if value is None:
+            base.pop(key, None)
+        elif isinstance(value, dict) and isinstance(base.get(key), dict):
+            merge(base[key], value)
+        else:
+            base[key] = value
+
+
+def dataset(read, repo, name):
+    """data/<name>.yaml with every loaded module's patch over it, in modules/init.txt's order. A line with a data folder in
+    it loads that folder alone, and any other line its first folder's data (src/map/data/yaml/merge.cpp :116-163)."""
+    rows = yaml.safe_load(read('data/' + name + '.yaml'))[name]
+    roots = []
+    for line in read('modules/init.txt').split('\n'):
+        parts = [part for part in line.strip().split('/') if part]
+        if parts and not parts[0].startswith('#'):
+            roots.append('/'.join(parts if 'data' in parts else [parts[0], 'data']))
+    for root in dict.fromkeys(roots):
+        path = 'modules/' + root + '/' + name + '.yaml'
+        if subprocess.run(['git', '-C', str(repo), 'cat-file', '-e', PHOENIX + ':' + path], capture_output=True).returncode == 0:
+            merge(rows, yaml.safe_load(read(path))[name])
+    return rows
+
+
 # The Lua folders init.txt loads SQL from, in its order (modules/init.txt). dbtool runs them on the live database after
 # the base tables, so what they change about a skill's properties is what the server has.
 SQL_MODULES = ['phoenix/sql', 'era/sql/rov', 'era/sql/abyssea', 'era/sql/soa', 'era/sql/wotg']
-# The tables whose rows give skills their properties, and the columns that hold them.
+# The table whose rows give a pet's skills their properties, and the columns that hold them.
 SKILL_TABLES = {
-    'mob_skills': ['mob_skill_id', 'mob_anim_id', 'mob_skill_name', 'mob_skill_aoe', 'mob_skill_aoe_radius', 'mob_skill_distance',
-                   'mob_anim_time', 'mob_prepare_time', 'mob_valid_targets', 'mob_skill_flag', 'mob_skill_param', 'knockback',
-                   'primary_sc', 'secondary_sc', 'tertiary_sc'],
     'pet_skills': ['pet_skill_id', 'mob_skill_id', 'pet_anim_id', 'pet_skill_name', 'pet_skill_aoe', 'pet_skill_radius',
                    'pet_skill_distance', 'pet_anim_time', 'pet_prepare_time', 'pet_valid_targets', 'pet_message', 'pet_skill_flag',
                    'pet_skill_param', 'pet_skill_finish_category', 'knockback', 'primary_sc', 'secondary_sc', 'tertiary_sc'],
@@ -105,10 +145,11 @@ SKILL_TABLES = {
 ERA_SKILL_LEVEL = 276
 RELIC_WEAPONSKILLS = {10, 26, 43, 57, 73, 89, 105, 121, 137, 153, 170, 185, 200, 216}
 # Which spell scripts can magic burst, by the helper they call (scripts/combat/basic/magic_burst.lua is asked by these
-# alone). Drain, Aspir and the Absorb spells call xi.spells.absorb, which never asks, so they can't. Blue magic asks only
-# under Burst Affinity or Azure Lore (scripts/globals/bluemagic.lua :882, :956, :1053, :1266).
+# alone). The Absorb spells never ask, so they can't. Blue magic asks only under Burst Affinity, as the era module leaves
+# Azure Lore out (scripts/globals/bluemagic.lua :881, :955, :1052, :1265,
+# modules/era/lua/globals/job_utils/blue_mage.lua).
 BURST_HELPERS = {'xi.spells.damage.useDamageSpell(': 'damage', 'xi.spells.enfeebling.useEnfeeblingSpell(': 'enfeeble',
-                 'xi.spells.enfeebling.useEnfeeblingSong(': 'song', 'xi.spells.blue.useMagicalSpell(': 'blue',
+                 'xi.spells.absorb.doDrainingSpell(': 'damage', 'xi.spells.enfeebling.useEnfeeblingSong(': 'song', 'xi.spells.blue.useMagicalSpell(': 'blue',
                  'xi.spells.blue.useDrainSpell(': 'blue', 'xi.spells.blue.useBreathSpell(': 'blue',
                  'xi.spells.blue.useEnfeeblingSpell(': 'blue'}
 SPELL_FOLDERS = ['black', 'white', 'ninjutsu', 'songs', 'blue']
@@ -198,37 +239,97 @@ def skillchain_data(read, repo):
         for ident, on in enumerate(row.split(','), 1):
             if on.strip() == '1':
                 types[ident].setdefault('elements', []).append(element_ids[element])
-    weapon = read('data/weapon_skills.yaml').split('\nweapon_skills:\n', 1)[1]
-    era = dict(re.findall(r'^  (\w+):\s*\{[^}]*\blevel:\s*(\d+)', read('modules/era/data/weapon_skills.yaml'), re.M))
     weaponskills = {}
-    for name, body in re.findall(r'^  (\w+):\n((?:    .*\n|\s*\n)*)', weapon, re.M):
-        ident = int(re.search(r'^    id:\s*(\d+)', body, re.M)[1])
-        chain = re.search(r'^    skillchain:\s*\[([^\]]*)\]', body, re.M)
-        level = re.search(r'^    level:\s*(\d+)', body, re.M)
-        level = int(era.get(name, level[1] if level else 0)) or None
-        row = {'name': title(name), 'skill': re.search(r'^    skill:\s*(\w+)', body, re.M)[1],
-               'properties': [names[part.strip()] for part in chain[1].split(',')] if chain else []}
+    for name, entry in dataset(read, repo, 'weapon_skills').items():
+        level = entry.get('level')
+        row = {'name': title(name), 'skill': entry['skill'], 'properties': [names[part] for part in entry.get('skillchain', [])]}
         if level:
             row['level'] = level
-        if row['properties'] and ((level and level <= ERA_SKILL_LEVEL) or ident in RELIC_WEAPONSKILLS):
-            weaponskills[ident] = row
-    tables = {}
-    for table, path in (('mob_skills', 'sql/mob_skills.sql'), ('pet_skills', 'sql/pet_skills.sql')):
-        text = read(path)
-        tables[table] = sql_rows(text, table, sql_values(text))
+        if row['properties'] and ((level and level <= ERA_SKILL_LEVEL) or entry['id'] in RELIC_WEAPONSKILLS):
+            weaponskills[entry['id']] = row
+    text = read('sql/pet_skills.sql')
+    tables = {'pet_skills': sql_rows(text, 'pet_skills', sql_values(text))}
+    # Any line of init.txt that isn't for data, Lua or C++ loads SQL. phoenix_ac isn't in the public repository.
+    loads = [line for line in map(str.strip, read('modules/init.txt').split('\n')) if line and not line.startswith('#')
+             and not re.search(r'(^|/)(data|lua|cpp)(/|$)|\.(cpp|lua)$', line)]
+    if loads != SQL_MODULES + ['phoenix_ac/sql']:
+        raise RuntimeError('modules/init.txt loads other SQL.')
+    module_sql = []
     for folder in SQL_MODULES:
         for file in tree(repo, PHOENIX, 'modules/' + folder):
             if file.endswith('.sql'):
                 text = read('modules/' + folder + '/' + file)
                 apply_module_sql(text, tables, sql_values(text))
-    mob_skills = {ident: properties(row) for ident, row in tables['mob_skills'].items() if properties(row)}
-    pet_skills = {}
-    for ident, row in tables['pet_skills'].items():
-        if properties(row):
-            pet_skills[ident] = {'name': title(row['pet_skill_name']), 'properties': properties(row),
-                                 'category': row['pet_skill_finish_category'], 'prepare': row['pet_prepare_time'] / 1000}
-            if row['mob_skill_id']:
-                pet_skills[ident]['mob_skill'] = row['mob_skill_id']
+                module_sql.append(text)
+    moves = {entry['id']: dict(entry, name=entry.get('name', name)) for name, entry in dataset(read, repo, 'mob_skills').items()}
+    mob_skills = {ident: [names[part] for part in entry['skillchain']] for ident, entry in moves.items() if entry.get('skillchain')}
+    # Each automaton frame's weapon skills. The automaton is its frame's pet_list row (src/map/utils/petutils.cpp :1767),
+    # whose pool names its skill list, and it uses a skill once its own skill reaches the skill's level, its ranged skill
+    # on Sharpshot and its melee skill on the others (src/map/ai/controllers/automaton_controller.cpp :1545-1556).
+    controller = read('src/map/ai/controllers/automaton_controller.cpp')
+    if ('skilltype = xi::SkillType::AutomatonRanged' not in controller
+            or 'PAutomaton->GetSkill(skilltype) >= PSkill->getParam()' not in controller):
+        raise RuntimeError('Pinned automaton weapon skill rule changed unexpectedly.')
+    frames = re.findall(r'^  (\w+):\s*(0x[\da-fA-F]+)', read('data/enums/automaton_frame.yaml'), re.M)
+    pet_pools = dict(re.findall(r"^INSERT INTO `pet_list` VALUES \(\d+,'(\w+)',(\d+),", read('sql/pet_list.sql'), re.M))
+    pool_text = read('sql/mob_pools.sql')
+    columns = re.findall(r'^\s*`(\w+)`', re.search(r'CREATE TABLE `mob_pools` \((.*?)\) ENGINE', pool_text, re.S)[1], re.M)
+    pools = {}
+    for row in re.findall(r'^INSERT INTO `mob_pools` VALUES \((.*)\);', pool_text, re.M):
+        fields = re.findall(r"'[^']*'|[^,]+", row)
+        pools[int(fields[0])] = int(fields[columns.index('skill_list_id')])
+    skill_lists = {}
+    for list_id, skill in re.findall(r"^INSERT INTO `mob_skill_lists` VALUES \('[^']*',(\d+),(\d+)\);",
+                                     read('sql/mob_skill_lists.sql'), re.M):
+        skill_lists.setdefault(int(list_id), []).append(int(skill))
+    automaton = {}
+    for name, value in frames:
+        list_id = pools[int(pet_pools[name.capitalize() + 'Frame'])]
+        if any(re.search(r'mob_skill_lists[^;]*(Automaton|\b' + str(list_id) + r'\b)', text) for text in module_sql):
+            raise RuntimeError('Module SQL changes an automaton skill list.')
+        # The pick below weighs every move the automaton can use, so each must be listed here.
+        if any(skill not in mob_skills for skill in skill_lists[list_id]):
+            raise RuntimeError('An automaton move has no skillchain properties.')
+        automaton[int(value, 16)] = {'moves': {skill: moves[skill].get('param', 0) for skill in sorted(skill_lists[list_id])},
+                                     'ranged': name == 'sharpshot'}
+    if len(automaton) != 4:
+        raise RuntimeError('Pinned automaton frames changed unexpectedly.')
+    # Which move the automaton uses (TryTPMove :1536-1650). With an attachment that sets AUTO_TP_EFFICIENCY it takes the
+    # highest level move that continues the chain on its target. Without, it takes the move most of its master's
+    # maneuvers match, as each move's onAutomatonAbilityCheck counts one maneuver, then the highest level, then the
+    # higher id. The game gives an attachment as its item id less 0x2100 (src/map/utils/puppetutils.cpp setAttachment).
+    for rule in ('bool attemptChain = (PAutomaton->getMod(xi::Mod::AUTO_TP_EFFICIENCY) != 0);',
+                 'int8 maneuvers = luautils::OnAutomatonAbilityCheck(PTarget, PAutomaton, PSkill);',
+                 'return newManeuvers > currentManeuvers;', 'return PNewSkill->getParam() > currentSkill;',
+                 'return PWSkill && PNewSkill->getID() > PWSkill->getID();',
+                 'if (attemptChain && PSCEffect && PSCEffect->GetStartTime() + 3s >= timer::now())'):
+        if rule not in controller:
+            raise RuntimeError('Pinned automaton weapon skill pick changed unexpectedly.')
+    if 'lookup<CItemPuppet>(0x2100 + attachment)' not in read('src/map/utils/puppetutils.cpp'):
+        raise RuntimeError('Pinned automaton attachment ids changed unexpectedly.')
+    if grep_paths(repo, PHOENIX, 'AUTO_TP_EFFICIENCY', 'modules'):
+        raise RuntimeError('A module changes which attachments make the automaton wait for a chain.')
+    maneuver_ids = {name: int(ident) for name, ident in
+                    re.findall(r'^  (\w+_maneuver):\n    id: (\d+)$', read('data/status_effects.yaml'), re.M)}
+    automaton_maneuvers = {}
+    for move in sorted({move for frame in automaton.values() for move in frame['moves']}):
+        name = moves[move]['name']
+        if grep_paths(repo, PHOENIX, 'automaton\\.' + name + '\\.onAutomatonAbilityCheck', 'modules'):
+            raise RuntimeError('A module changes the maneuver an automaton move counts.')
+        script = read('scripts/actions/abilities/pets/automaton/' + name + '.lua')
+        found = re.findall(r'countEffect\(xi\.effect\.(\w+_MANEUVER)\)', script)
+        if len(found) != 1 or found[0].lower() not in maneuver_ids:
+            raise RuntimeError('An automaton move counts something other than one maneuver.')
+        automaton_maneuvers[move] = maneuver_ids[found[0].lower()]
+    puppets = dict(re.findall(r"^INSERT INTO `item_basic` VALUES \((\d+),\d+,'(\w+)',.*@PUPPET_TYPE", read('sql/item_basic.sql'), re.M))
+    puppets = {name: int(ident) for ident, name in puppets.items()}
+    automaton_holds = {}
+    for path in grep_paths(repo, PHOENIX, 'AUTO_TP_EFFICIENCY', 'scripts/actions/abilities/pets/attachments'):
+        if 'pet:setMod(xi.mod.AUTO_TP_EFFICIENCY, 900)' not in read(path):
+            raise RuntimeError('An attachment sets AUTO_TP_EFFICIENCY another way.')
+        automaton_holds[puppets[path.rsplit('/', 1)[1][:-4]] - 0x2100] = True
+    if not automaton_holds:
+        raise RuntimeError('Pinned automaton attachments changed unexpectedly.')
     blue_text = read('sql/blue_spell_list.sql')
     blue = {}
     for row in re.findall(r'^INSERT INTO `blue_spell_list` VALUES \((.*)\);', blue_text, re.M):
@@ -237,47 +338,60 @@ def skillchain_data(read, repo):
         chain = [int(value) for value in fields[5:7] if int(value)]
         if chain:
             blue[int(fields[0])] = chain
-    spell_text = read('sql/spell_list.sql')
-    values = sql_values(spell_text)
-    spells = {}
-    for row in re.findall(r'^INSERT INTO `spell_list` VALUES \((.*)\);', spell_text, re.M):
-        fields = row.split(',')
-        if fields[3] != TRUST_GROUP and fields[24].strip("'") in OPEN_CONTENT:
-            spells[fields[1].strip("'")] = (int(fields[0]), sql_field(fields[5], values), int(fields[10]))
+    spells = open_spells(dataset(read, repo, 'spells'))
     bursts = {}
     for folder in SPELL_FOLDERS:
         for file in tree(repo, PHOENIX, 'scripts/actions/spells/' + folder):
             name = file[:-4]
             if not file.endswith('.lua') or name not in spells:
                 continue
-            ident, element, cast = spells[name]
+            entry = spells[name]
+            element = element_ids.get(entry.get('element', 'none').upper())
             script = read('scripts/actions/spells/' + folder + '/' + file)
             kind = next((kind for helper, kind in BURST_HELPERS.items() if helper in script), None)
-            if kind and 1 <= element <= 8:
-                bursts[ident] = {'element': element, 'kind': kind, 'cast': cast / 1000}
+            if kind and element:
+                bursts[entry['id']] = {'element': element, 'kind': kind, 'cast': float(entry.get('cast_time', 0))}
+    if 'xi.combat.magicBurst.getMagicBurstTier(target, xi.element.DARK)' not in read('scripts/globals/spells/absorb_spell.lua'):
+        raise RuntimeError('Drain and Aspir may no longer burst.')
     ability_text = read('sql/abilities.sql')
     abilities = {name: int(ident) for ident, name in re.findall(r"^INSERT INTO `abilities` VALUES \((\d+),'(\w+)'", ability_text, re.M)}
     # Each avatar's blood pacts, by the pact's ability id: Carbuncle's from 512 to 520, sixteen each from Fenrir's at 528
     # to Ramuh's, and Diabolos's from 656 to 667. The game lists one as a pet command once the avatar's level reaches the
-    # pact's (src/map/utils/charutils.cpp :3336-3368, src/map/utils/petutils.h :44-52).
+    # pact's (src/map/utils/charutils.cpp :3336-3368, src/map/utils/petutils.h :44-52). Only those are kept. A jug pet's
+    # Ready move is listed only for a BST without Sic (:3388-3395), and Ready isn't loaded in era (sql/abilities.sql :269),
+    # so Sic picks its move from the era jug skill lists (modules/era/sql/wotg/job_adjustments.sql), whose monster moves
+    # have no properties.
     avatars = [('Carbuncle', 512, 520), ('Diabolos', 656, 667)]
     for offset, name in enumerate(['Fenrir', 'Ifrit', 'Titan', 'Leviathan', 'Garuda', 'Shiva', 'Ramuh']):
         avatars.append((name, 528 + offset * 16, 543 + offset * 16))
+    pet_skills = {}
     for row in re.findall(r'^INSERT INTO `abilities` VALUES \((.*)\);', ability_text, re.M):
         fields = row.split(',')
         ident = int(fields[0])
         avatar = next((name for name, low, high in avatars if low <= ident <= high), None)
-        if avatar and ident in pet_skills and pet_skills[ident]['category'] == 13 and fields[20].strip("'") in OPEN_CONTENT:
-            pet_skills[ident].update({'avatar': avatar, 'level': int(fields[3]), 'timer': int(fields[6])})
+        pact = tables['pet_skills'].get(ident)
+        if (avatar and pact and properties(pact) and pact['pet_skill_finish_category'] == 13
+                and fields[20].strip("'") in OPEN_CONTENT):
+            # A packet carries a pact by its own id while it has no monster skill (src/map/entities/pet_entity.cpp
+            # :422-432), and core/chain_reader.lua looks it up by that id.
+            if pact['mob_skill_id'] != 0:
+                raise RuntimeError('A blood pact has a monster skill id.')
+            pet_skills[ident] = {'name': title(pact['pet_skill_name']), 'properties': properties(pact), 'avatar': avatar,
+                                 'level': int(fields[3]), 'timer': int(fields[6])}
     blue_mage = read('scripts/globals/job_utils/blue_mage.lua')
     seconds = {effect: int(value) for effect, value in re.findall(r'xi.effect.(\w+), \{ duration = (\d+)', blue_mage)}
-    if not (seconds.get('CHAIN_AFFINITY') == seconds.get('AZURE_LORE') == seconds.get('BURST_AFFINITY') == 30):
+    if not (seconds.get('CHAIN_AFFINITY') == seconds.get('BURST_AFFINITY') == 30):
         raise RuntimeError('Pinned blue mage durations changed unexpectedly.')
+    # Blue magic chains and bursts under Azure Lore only by a mod its effect adds, and the era module empties that.
+    if "m:addOverride('xi.effects.azure_lore.onEffectGain', function(target, effect)\nend)" not in \
+            read('modules/era/lua/globals/job_utils/blue_mage.lua'):
+        raise RuntimeError('Azure Lore may let blue magic skillchain and burst again.')
     return {
         'types': types, 'combos': combos, 'weaponskills': weaponskills, 'mob_skills': mob_skills, 'pet_skills': pet_skills,
+        'automaton': automaton, 'automaton_maneuvers': automaton_maneuvers, 'automaton_holds': automaton_holds,
         'blue': blue, 'bursts': bursts,
         'abilities': {'chain_affinity': abilities['chain_affinity'], 'burst_affinity': abilities['burst_affinity'],
-                      'azure_lore': abilities['azure_lore'], 'meikyo_shisui': abilities['meikyo_shisui'], 'seconds': 30},
+                      'meikyo_shisui': abilities['meikyo_shisui'], 'seconds': 30},
     }
 
 
@@ -286,8 +400,13 @@ def skillchain_lua(data):
         return ''.join(f'        [{key}] = {lua(value)},\n' for key, value in sorted(table.items()))
     out = ['-- Generated by tools/export_catalog.py. Skillchain properties and rules from phoenix/live ' + PHOENIX[:10] + '.',
            '-- types: each chain by its id, with its level and the elements that burst on it. combos: resonance, then closer,',
-           '-- then the chain they make. A skill lists its properties highest priority first.', 'return {']
-    for key in ('types', 'combos', 'weaponskills', 'mob_skills', 'pet_skills', 'blue', 'bursts'):
+           '-- then the chain they make. A skill lists its properties highest priority first. pet_skills: the avatars\' blood',
+           '-- pacts the game lists. automaton: each frame\'s weapon skills by the byte the game gives for the frame, with the',
+           '-- skill level each needs, and whether the automaton\'s ranged skill is the one that counts. automaton_maneuvers: the',
+           '-- maneuver each move counts. automaton_holds: the attachments, by the byte the game gives, that make the automaton',
+           '-- wait to continue a chain.', 'return {']
+    for key in ('types', 'combos', 'weaponskills', 'mob_skills', 'pet_skills', 'automaton', 'automaton_maneuvers',
+                'automaton_holds', 'blue', 'bursts'):
         out.append(f'    {key} = {{\n{rows(data[key])}    }},')
     out.append(f"    abilities = {lua(data['abilities'])},")
     return '\n'.join(out) + '\n}\n'
@@ -423,14 +542,18 @@ def item_art(rows, item_text):
         rows[ident]['item'] = item
 
 
-def player_actions(spell_text, ability_text):
-    spells, abilities = [], []
-    # jobs is hex bytes, byte N the level of job N and 0 for none.
-    for row in re.findall(r'^INSERT INTO `spell_list` VALUES \((.*)\);', spell_text, re.M):
-        fields = row.split(',')
-        if (fields[3] != TRUST_GROUP and fields[24].strip("'") in OPEN_CONTENT
-                and any(0 < level <= 75 for level in bytes.fromhex(fields[2][2:])[:18])):
-            spells.append(int(fields[0]))
+def open_spells(rows):
+    """The spells of content Phoenix has open, by name, less the ones no job has and the Trust spells, which nobody can
+    cast there."""
+    return {name: entry for name, entry in rows.items()
+            if entry.get('jobs') and entry['group'] != 'trust' and name not in NO_SOURCE
+            and entry.get('content', 'null').upper() in OPEN_CONTENT}
+
+
+def player_actions(spell_rows, ability_text):
+    abilities = []
+    spells = [entry['id'] for entry in open_spells(spell_rows).values()
+              if any(level <= 75 for job, level in entry.get('jobs', {}).items() if job not in LATER_JOBS)]
     for row in re.findall(r'^INSERT INTO `abilities` VALUES \((.*)\);', ability_text, re.M):
         fields = row.split(',')
         if fields[20].strip("'") in OPEN_CONTENT and 1 <= int(fields[2]) <= 18 and int(fields[3]) <= 75:
@@ -648,17 +771,17 @@ def main():
 
     status_text = read(args.phoenix, PHOENIX, 'data/status_effects.yaml')
     duration = read(args.duration_source, DURATION_REV, args.duration_path, 'duration tables')
-    if 'phoenix/live ' + PHOENIX[:10] not in duration:
+    if 'phoenix/live ' + DURATION_PHOENIX not in duration:
         raise RuntimeError('Duration artifact does not match the reviewed Phoenix revision.')
     # The source's header names the tool that built it; here it names this one.
-    header = '-- Built by tools\\export_data.py from phoenix/live ' + PHOENIX[:10] + '.\n'
+    header = '-- Built by tools\\export_data.py from phoenix/live ' + DURATION_PHOENIX + '.\n'
     if duration.count(header) != 1:
         raise RuntimeError('Duration artifact header changed.')
-    effects = what_is_read(duration.replace(header, '-- Built from phoenix/live ' + PHOENIX[:10] + ' by tools/export_catalog.py.\n'))
+    effects = what_is_read(duration.replace(header, '-- Built from phoenix/live ' + DURATION_PHOENIX + ' by tools/export_catalog.py.\n'))
     for path in ['modules/init.txt', 'src/map/packets/s2c/0x063_miscdata_status_icons.cpp',
                  'src/map/packets/s2c/0x076_group_effects.cpp', 'src/map/status_effect_container.cpp',
                  'src/map/packets/s2c/0x028_battle2.cpp', 'src/map/packets/s2c/0x029_battle_message.cpp',
-                 'src/map/packets/s2c/0x08c_merit.h', 'src/map/enums/msg_basic.h', 'src/map/enums/msg_std.h',
+                 'src/map/packets/s2c/0x08c_merit.h', 'data/enums/msg_basic.yaml', 'src/map/enums/msg_std.h',
                  'scripts/globals/spells/enhancing_spell.lua', 'scripts/globals/spells/enhancing_song.lua',
                  'scripts/globals/spells/enfeebling_spell.lua', 'scripts/globals/spells/enfeebling_song.lua',
                  'scripts/globals/job_utils/corsair.lua', 'modules/era/lua/globals/job_utils/corsair.lua',
@@ -683,10 +806,9 @@ def main():
     if len(rolls) != 18:
         raise RuntimeError('Pinned roll list changed unexpectedly.')
     supplemental = {'rolls': rolls}
-    supplemental['spells'], supplemental['abilities'] = player_actions(read(args.phoenix, PHOENIX, 'sql/spell_list.sql'),
-                                                                       read(args.phoenix, PHOENIX, 'sql/abilities.sql'))
-    magic = read(args.phoenix, PHOENIX, 'scripts/enum/magic.lua').split('xi.magic.spell =', 1)[1]
-    spell_ids = {k: int(v) for k, v in re.findall(r'^\s*(\w+)\s*=\s*(\d+)', magic, re.M)}
+    spell_rows = dataset(lambda path: read(args.phoenix, PHOENIX, path), args.phoenix, 'spells')
+    supplemental['spells'], supplemental['abilities'] = player_actions(spell_rows, read(args.phoenix, PHOENIX, 'sql/abilities.sql'))
+    spell_ids = {name.upper(): entry['id'] for name, entry in spell_rows.items()}
     enhancing = blob(args.phoenix, PHOENIX, 'scripts/globals/spells/enhancing_spell.lua').decode()
     supplemental['enhancing'] = {}
     for name, level, composure in re.findall(r'^\s*\[xi.magic.spell.(\w+)\s*\]\s*=\s*\{\s*\d+,\s*xi.effect.\w+,\s*(\d+),\s*\d+,\s*\d+,\s*(true|false)', enhancing, re.M):

@@ -1,7 +1,7 @@
 -- How the pet display draws its optional lines (ui/pet_display.lua), over the pet fixture's game: a line with a
 -- deadline shows its countdown over a fill, one that wants attention is in the warning color, the display grows to
--- hold every line, pointing at a line, the MP number or the Sic mark gives its tooltip, a value too wide for its row
--- starts at the row's left, and the Sic mark keeps clear of the TP number.
+-- hold every line, pointing at a line, the MP number, the Sic mark or Reward's mark gives its tooltip, a value too wide
+-- for its row starts at the row's left, and the Sic mark keeps clear of the TP number.
 local fx = require('pet_fixture')();
 local game, settings, display, theme = fx.game, fx.settings, require('ui.pet_display'), require('ui.theme');
 local config = settings.pet;
@@ -138,6 +138,35 @@ assert(display.details(spot, MOCK.now):find('1000 TP', 1, true), 'It says what t
 config.sic_mark = false;
 fx.step();
 assert(not hover('sic'), 'With the tick off, the TP bar has no tooltip.');
+game.pet.name = 'Ironsides';
+
+-- Reward's mark: one more box on a jug pet's HP bar, with its own tooltip.
+game.pet.name = 'CourierCarrie';
+sync(index, 'CourierCarrie', 78, 40, 300);
+game.items[3] = 17021;
+player.GetStat = function(_, at) return at == 5 and 60 or 0; end;
+fx.step();
+_, _, before = frame();
+assert(not hover('reward'), 'With the tick off, the HP bar has no tooltip.');
+config.reward_mark = true;
+fx.step();
+_, _, after = frame();
+assert(after == before + 1, 'The mark is one box on the HP bar: ' .. after .. ' against ' .. before);
+local mark;
+for _, call in ipairs(MOCK.imgui_calls) do
+    local box = call[1] == 'draw:AddRectFilled' and MOCK.drawn[call];
+    if box and box[3][1] - box[2][1] <= 1 then mark = box[2][1]; end
+end
+assert(mark and math.abs(mark - (config.x + 6 + (config.width - 12) * shown().reward_mark / 100)) <= 1, 'It is as far along as the HP it stands for: ' .. tostring(mark));
+spot = assert(hover('reward'), 'The HP bar has the mark\'s tooltip.');
+assert(display.details(spot, MOCK.now):find('none of the heal is wasted', 1, true), 'It says what the mark is.');
+-- With a heal so big that the mark falls within the HP text, it is a notch above and one below, as Sic's is.
+player.GetStat = function(_, at) return at == 5 and 820 or 0; end;
+fx.step();
+local _, _, split = frame();
+assert(shown().reward_mark > 5 and shown().reward_mark < 12 and split == before + 2, 'Over the text the mark is two notches: ' .. split .. ' against ' .. before .. ' at ' .. shown().reward_mark);
+config.reward_mark = false;
+game.items[3] = nil;
 game.pet.name = 'Ironsides';
 
 -- A value too wide for its row starts at the row's left and is cut at its right, where the name would have been.

@@ -16,6 +16,7 @@ local numbers = require('ui.numbers');
 local finite = numbers.finite;
 local guard = require('core.guard');
 local call, field = guard.call, guard.field;
+local client = require('core.client');
 local DATA = require('data.skillchains');
 local TYPES, COMBOS = DATA.types, DATA.combos;
 
@@ -188,7 +189,8 @@ local function clean(value)
     value = value:gsub('%c', ''):match('^%s*(.-)%s*$');
     if value ~= '' and value ~= '.' then return value:sub(1, 60); end
 end
--- A skill's name by where it came from: the client's for a weapon skill, a spell or a monster's move, Phoenix's for a pet.
+-- A skill's name by where it came from: the client's for a weapon skill, a spell or a monster's move, Phoenix's for a
+-- blood pact. An automaton's weapon skill is a monster move, marked as the automaton's in Plan a chain and the log.
 function chains.skill_name(source, id)
     local key = source .. id;
     local kept = names[key];
@@ -198,31 +200,18 @@ function chains.skill_name(source, id)
         name = guard.resource_name(call(resources(), 'GetAbilityById', id), 60) or DATA.weaponskills[id] and DATA.weaponskills[id].name;
     elseif source == 'blue' or source == 'spell' then
         name = guard.resource_name(call(resources(), 'GetSpellById', id), 60);
-    elseif source == 'mob' then
+    elseif source == 'mob' or source == 'automaton' then
         name = id >= 256 and clean(call(resources(), 'GetString', 'monsters.abilities', id - 256)) or nil;
         if not name and id < 256 then name = guard.resource_name(call(resources(), 'GetAbilityById', id), 60); end
     elseif source == 'pet' then
-        for ident, row in pairs(DATA.pet_skills) do
-            if (row.mob_skill or ident) == id then name = row.name; break; end
-        end
+        name = DATA.pet_skills[id] and DATA.pet_skills[id].name;
     end
+    -- A name the client doesn't have yet is asked for again.
+    local known = name ~= nil;
     name = name or 'Skill ' .. tostring(id);
-    names[key] = name;
+    if source == 'automaton' then name = name .. ' (automaton)'; end
+    if known then names[key] = name; end
     return name;
-end
-
--- A pet skill's blood pact id from the id an action packet gives, which is its monster skill when it has one.
-local pet_abilities = {};
-function chains.pet_ability(id)
-    if type(id) ~= 'number' then return nil; end
-    local kept = pet_abilities[id];
-    if kept ~= nil then return kept or nil; end
-    local found = false;
-    for ident, row in pairs(DATA.pet_skills) do
-        if (row.mob_skill or ident) == id then found = ident; break; end
-    end
-    pet_abilities[id] = found;
-    return found or nil;
 end
 
 local methods = {};
@@ -234,18 +223,21 @@ function chains.new()
     return self;
 end
 
--- states: each mob's chain by id. learned: each party or alliance member's weapon skills seen this session, by id. readying: what
--- each unit is readying. log: the newest entries first. stats: this session's counts.
+-- states: each mob's chain by id. learned: each party or alliance member's weapon skills seen this session, by id.
+-- learned_pets: each member's pet, by the member's id, with the pet's id and the moves it was seen to use, each with its
+-- source. readying: what each unit is readying. log: the newest entries first. stats: this session's counts.
 function methods:clear()
     self.states, self.state_count = {}, 0;
     self.learned = self.learned or {};
+    self.learned_pets = self.learned_pets or {};
     self.readying = {};
     self.log = self.log or {};
     self.stats = self.stats or { chains = { 0, 0, 0, 0 }, damage = 0, bursts = 0, windows = 0, resets = 0, best = 0 };
     self.mismatch = nil;
 end
 -- A zone change forgets the chains; the log, the stats and what members were seen using stay.
-function methods:forget_all() self.states, self.state_count, self.readying = {}, 0, {}; end
+-- A zone change. The members' pets are made anew there, where a new one can have the old one's index.
+function methods:forget_all() self.states, self.state_count, self.readying, self.learned_pets = {}, 0, {}, {}; end
 function methods:forget(id)
     if self.states[id] then self.states[id], self.state_count = nil, self.state_count - 1; end
     self.readying[id] = nil;
@@ -270,15 +262,30 @@ end
 chains.reason_of = reason_of;
 
 -- Only a party or alliance member's skills are kept, as only party members' are read: in a busy area every player
--- passing by would be kept until a reload.
-local function learn(self, observation, snapshot)
-    local actor = observation.actor;
-    if observation.source ~= 'weaponskill' or actor == snapshot.id or actor >= 0x1000000 then return; end
+-- passing by would be kept until a reload. A pet's blood pact or weapon skill is kept under its owner, and a new pet
+-- starts over, as each pet Phoenix makes takes the next free id (src/map/zone_entities.cpp :660-699).
+local function learn(self, observation, snapshot, now)
+    local actor, source = observation.actor, observation.source;
+    local owner = actor;
+    if actor >= 0x1000000 then
+        if source ~= 'pet' and source ~= 'automaton' then return; end
+        owner = client.pet_owner(actor, now);
+    elseif source ~= 'weaponskill' then return; end
+    if not owner or owner == snapshot.id then return; end
     local member;
     for _, row in ipairs(snapshot.party or {}) do
-        if row.id == actor then member = row; break; end
+        if row.id == owner then member = row; break; end
     end
     if not member then return; end
+    if owner ~= actor then
+        local pet = self.learned_pets[owner];
+        if not pet or pet.pet ~= actor then
+            pet = { pet = actor, moves = {} };
+            self.learned_pets[owner] = pet;
+        end
+        pet.moves[observation.id] = source;
+        return;
+    end
     local seen = self.learned[actor];
     if not seen then
         seen = {};
@@ -319,17 +326,15 @@ function methods:observe(observation, now, snapshot, alerts)
     end
     if kind ~= 'chain_skill' then return; end
     self.readying[observation.actor] = nil;
-    learn(self, observation, snapshot);
+    learn(self, observation, snapshot, now);
     local target, props = observation.target, observation.properties;
     local state = self.states[target];
     if state and now > state.start + state.duration + LINGER then
         self:forget(target);
         state = nil;
     end
-    local name = chains.skill_name(observation.source or 'weaponskill', observation.id);
-    -- For the log's icon: a pet's move as its blood pact's id, which the packet may give as its monster skill.
-    local icon_source, icon_id = observation.source or 'weaponskill', observation.id;
-    if icon_source == 'pet' then icon_id = chains.pet_ability(observation.id); end
+    local source = observation.source or 'weaponskill';
+    local name = chains.skill_name(source, observation.id);
     -- A skill that missed changes nothing, and the log has no line for it.
     if not observation.landed then return; end
     if observation.chain then
@@ -362,7 +367,7 @@ function methods:observe(observation, now, snapshot, alerts)
             if observation.damage > stats.best then stats.best = observation.damage; end
         end
         add_log(self, { at = now, kind = 'chain', actor = observation.actor_name, skill = name, chain = made, step = state.step,
-            damage = observation.damage, absorbed = observation.absorbed, target = state.name, source = icon_source, id = icon_id });
+            damage = observation.damage, absorbed = observation.absorbed, target = state.name, source = source, id = observation.id });
         if self.alerts and self.alerts.alert_formed and self.announce and self:followed(target, snapshot) then
             local elements = {};
             for _, element in ipairs(TYPES[made].elements) do elements[#elements + 1] = chains.ELEMENTS[element]; end
@@ -377,7 +382,7 @@ function methods:observe(observation, now, snapshot, alerts)
         reason = reason_of(state, props, now);
         self.stats.resets = self.stats.resets + 1;
         add_log(self, { at = now, kind = 'reset', actor = observation.actor_name, skill = name, reason = reason, target = state.name,
-            had = state.tier > 0 and state.chain or nil, source = icon_source, id = icon_id });
+            had = state.tier > 0 and state.chain or nil, source = source, id = observation.id });
         if self.alerts and self.alerts.alert_reset and self.announce and self:followed(target, snapshot) then
             self.announce('chain_reset', (observation.actor_name or 'Someone') .. '\'s ' .. name .. ' started the chain over, ' .. (reason or 'it doesn\'t combine') .. '.', now);
         end
@@ -398,17 +403,30 @@ end
 local function avatar_key(name) return type(name) == 'string' and (name:gsub('[%s_]', '')):lower() or ''; end
 local SMN = 15;
 
--- The weapon skills you have, the blue magic you have set and your avatar's blood pacts, read again every few seconds
--- or when your job, your pet or your blue magic set changes. Blue magic is the set the game sent (core/dispel.lua), or
--- every spell you have learned until it has. An avatar has the pacts up to its level, which is your Summoner level,
--- main or support (src/map/utils/petutils.cpp :781-805), and the game lists only the summoned avatar's
--- (src/map/utils/charutils.cpp :3336-3368). Gear that raises an avatar's level isn't counted.
+-- The weapon skills you have, the blue magic you have set, your avatar's blood pacts and your automaton's weapon skills,
+-- read again every few seconds or when your job, your pet, your automaton's skill or your blue magic set changes. Blue
+-- magic is the set the game sent (core/dispel.lua), or every spell you have learned until it has. An avatar has the
+-- pacts up to its level, which is your Summoner level, main or support (src/map/utils/petutils.cpp :781-805), and the
+-- game lists only the summoned avatar's (src/map/utils/charutils.cpp :3336-3368). Gear that raises an avatar's level
+-- isn't counted. An automaton has its frame's weapon skills up to its skill, which the job extra page gives the same as
+-- the server works it out (src/map/packets/s2c/0x044_extended_job_pup.cpp :69-80, src/map/utils/puppetutils.cpp
+-- :782-814), and the same page gives its attachments, which can't change while it's out.
 local OWN_EVERY = 5;
 local function own_skills(self, now, snapshot)
     local blue_set, blue_version = require('core.dispel').blue_set();
     local avatar = avatar_key(snapshot.pet and snapshot.pet.name);
+    local automaton = snapshot.pet and snapshot.pet.automaton;
+    local frame = automaton and DATA.automaton[automaton.frame];
+    local skill = frame and automaton.skills and automaton.skills[frame.ranged and 2 or 1];
+    skill = skill and skill[1];
+    local holds = false;
+    if frame and automaton.attachments then
+        for _, attachment in ipairs(automaton.attachments) do
+            if DATA.automaton_holds[attachment] then holds = true; end
+        end
+    end
     local key = tostring(snapshot.job) .. '/' .. tostring(snapshot.sub_job) .. '/' .. tostring(snapshot.level) .. '/' .. avatar
-        .. '/' .. tostring(blue_version);
+        .. '/' .. tostring(blue_version) .. '/' .. tostring(frame and automaton.frame) .. '/' .. tostring(skill) .. '/' .. tostring(holds);
     if self.own and self.own_key == key and now - self.own_at < OWN_EVERY then return self.own; end
     local player = call(memory(), 'GetPlayer');
     local list = {};
@@ -425,9 +443,17 @@ local function own_skills(self, now, snapshot)
             or call(player, 'GetSubJob') == SMN and call(player, 'GetSubJobLevel') or nil;
         if avatar ~= '' and finite(level) then
             for id, row in pairs(DATA.pet_skills) do
-                if row.avatar and avatar_key(row.avatar) == avatar and row.level <= level then
+                if avatar_key(row.avatar) == avatar and row.level <= level then
                     list[#list + 1] = { source = 'pet', id = id, properties = row.properties, timer = row.timer };
                 end
+            end
+        end
+    end
+    if finite(skill) then
+        for id, needs in pairs(frame.moves) do
+            if skill >= needs then
+                list[#list + 1] = { source = 'automaton', id = id, properties = DATA.mob_skills[id], needs = needs,
+                    maneuver = DATA.automaton_maneuvers[id], holds = holds };
             end
         end
     end
@@ -441,7 +467,31 @@ local function own_effect(snapshot, effect)
     end
     return false;
 end
-local AZURE_LORE, CHAIN_AFFINITY, BURST_AFFINITY = 163, 164, 165;
+-- The weapon skill your automaton will use, of those it has (TryTPMove, src/map/ai/controllers/automaton_controller.cpp
+-- :1536-1650). With an attachment that makes it wait for a chain, like Inhibitor, it's the highest level one that
+-- continues the chain. Without, it's the one that most of your maneuvers match, then the highest level, then the higher
+-- id, whether or not it continues the chain. How far the mob is isn't counted.
+local function automaton_pick(list, snapshot, state)
+    local best, best_count, best_needs;
+    for _, entry in ipairs(list) do
+        if entry.source == 'automaton' then
+            local count = 0;
+            if entry.holds then
+                count = combine(held(state), entry.properties) and 1 or nil;
+            else
+                for _, row in ipairs(snapshot.self_effects or {}) do
+                    if row.effect == entry.maneuver then count = count + 1; end
+                end
+            end
+            if count and (not best or count > best_count
+                or count == best_count and (entry.needs > best_needs or entry.needs == best_needs and entry.id > best)) then
+                best, best_count, best_needs = entry.id, count, entry.needs;
+            end
+        end
+    end
+    return best;
+end
+local CHAIN_AFFINITY, BURST_AFFINITY = 164, 165;
 -- Whether an ability's recast is done: no slot of the client's recasts holds its timer with time left.
 local function recast_done(timer)
     local recast = call(memory(), 'GetRecast');
@@ -540,14 +590,20 @@ function methods:refresh(now, settings, snapshot)
     if chain and not chain.over and (config.show_yours or config.show_party or config.show_incoming) then
         local tp = member_tp(0);
         if config.show_yours then
-            local affinity = own_effect(snapshot, CHAIN_AFFINITY) or own_effect(snapshot, AZURE_LORE);
-            for _, entry in ipairs(own_skills(self, now, snapshot)) do
-                if entry.source ~= 'blue' or affinity then
-                    entry.name = chains.skill_name(entry.source, entry.id);
+            local affinity = own_effect(snapshot, CHAIN_AFFINITY);
+            local pet_tp = snapshot.pet and snapshot.pet.tp;
+            local own = own_skills(self, now, snapshot);
+            local pick = automaton_pick(own, snapshot, state);
+            for _, entry in ipairs(own) do
+                if (entry.source ~= 'blue' or affinity) and (entry.source ~= 'automaton' or entry.id == pick) then
+                    -- An automaton's moves go by their names alone in the display, where there is little room.
+                    entry.name = chains.skill_name(entry.source == 'automaton' and 'mob' or entry.source, entry.id);
                     local row = continuation(state, entry, now, row_of(pools.yours, #view.yours + 1));
                     if row then
-                        -- A blood pact waits on Blood Pact: Rage's recast, a weapon skill on 1000 TP.
+                        -- A blood pact waits on Blood Pact: Rage's recast, your automaton's weapon skill on its 1000 TP
+                        -- and a weapon skill on yours.
                         if entry.source == 'pet' then row.ready = recast_done(entry.timer);
+                        elseif entry.source == 'automaton' then row.ready = not finite(pet_tp) or pet_tp >= 1000;
                         else row.ready = entry.source == 'blue' or tp == nil or tp >= 1000; end
                         row.source, row.id = entry.source, entry.id;
                         view.yours[#view.yours + 1] = row;
@@ -558,17 +614,39 @@ function methods:refresh(now, settings, snapshot)
         end
         if config.show_party then
             for _, member in ipairs(snapshot.party or {}) do
-                local seen = member.scope == 'party' and member.id ~= snapshot.id and self.learned[member.id];
-                if seen and (not member.zone or member.zone == snapshot.zone) then
-                    local member_points = member_tp(member.slot);
-                    for id in pairs(seen) do
-                        local row = DATA.weaponskills[id];
-                        local result = row and combine(held(state), row.properties);
-                        if result then
-                            local at = row_of(pools.party, #view.party + 1);
-                            at.who, at.id, at.name, at.result, at.level = member.name or 'Member', id, chains.skill_name('weaponskill', id), result, level(result);
-                            at.tp, at.ready = member_points, member_points == nil or member_points >= 1000;
-                            view.party[#view.party + 1] = at;
+                if member.scope == 'party' and member.id ~= snapshot.id and (not member.zone or member.zone == snapshot.zone) then
+                    local seen = self.learned[member.id];
+                    if seen then
+                        local member_points = member_tp(member.slot);
+                        for id in pairs(seen) do
+                            local row = DATA.weaponskills[id];
+                            local result = row and combine(held(state), row.properties);
+                            if result then
+                                local at = row_of(pools.party, #view.party + 1);
+                                at.who, at.id, at.name, at.result, at.level = member.name or 'Member', id, chains.skill_name('weaponskill', id), result, level(result);
+                                at.tp, at.ready, at.source = member_points, member_points == nil or member_points >= 1000, 'weaponskill';
+                                view.party[#view.party + 1] = at;
+                            end
+                        end
+                    end
+                    -- A pet's moves go once the member is in view without that pet. Another player's pet TP and recasts
+                    -- aren't sent, so each counts as ready.
+                    local pet = self.learned_pets[member.id];
+                    if pet and client.pet_left(member.id, member.index, pet.pet) then
+                        self.learned_pets[member.id], pet = nil, nil;
+                    end
+                    if pet then
+                        for id, source in pairs(pet.moves) do
+                            local row = source == 'pet' and DATA.pet_skills[id];
+                            local props = row and row.properties or source == 'automaton' and DATA.mob_skills[id];
+                            local result = props and combine(held(state), props);
+                            if result then
+                                local at = row_of(pools.party, #view.party + 1);
+                                at.who, at.id, at.name, at.result, at.level = member.name or 'Member', id,
+                                    chains.skill_name(source == 'automaton' and 'mob' or source, id), result, level(result);
+                                at.tp, at.ready, at.source = nil, true, source;
+                                view.party[#view.party + 1] = at;
+                            end
                         end
                     end
                 end
@@ -585,9 +663,8 @@ function methods:refresh(now, settings, snapshot)
                     local row = DATA.weaponskills[entry.id];
                     props, source = row and row.properties, 'weaponskill';
                 elseif entry.pet then
-                    for ident, row in pairs(DATA.pet_skills) do
-                        if (row.mob_skill or ident) == entry.id then props, source = row.properties, 'pet'; break; end
-                    end
+                    local row = DATA.pet_skills[entry.id];
+                    props, source = row and row.properties, 'pet';
                 else
                     props, source = DATA.mob_skills[entry.id], 'mob';
                 end
@@ -633,13 +710,13 @@ function methods:refresh(now, settings, snapshot)
         end
         table.sort(view.list, newest_first);
     end
-    -- The burst window on the chain you follow, and the spells you can burst with. Up to 118 spells are asked about, so
-    -- the list is made once for each step of the chain, your job and whether Burst Affinity or Azure Lore is on you. Only
-    -- whether each fits the time left changes in between.
+    -- The burst window on the chain you follow, and the spells you can burst with. Up to 105 spells are asked about, so
+    -- the list is made once for each step of the chain, your job and whether Burst Affinity is on you. Only whether each
+    -- fits the time left changes in between.
     local spells = view.spells or {};
     view.spells = spells;
     if chain and chain.burst and settings.burst and settings.burst.enabled and settings.burst.show_spells then
-        local blue = (own_effect(snapshot, BURST_AFFINITY) or own_effect(snapshot, AZURE_LORE)) and true or false;
+        local blue = own_effect(snapshot, BURST_AFFINITY) and true or false;
         local made = self.burst_spells;
         if not made or made.target ~= chain.target or made.open_at ~= chain.open_at or made.chain ~= chain.chain
             or made.blue ~= blue or made.job ~= snapshot.job then
@@ -723,10 +800,10 @@ function chains.samples(now)
     sample.chain = shape(nil, state, now, sample.chain or {});
     sample.yours = sample.yours or { { source = 'weaponskill', id = 42, name = 'Savage Blade', result = 13, level = 3, ready = true },
         { source = 'weaponskill', id = 41, name = 'Swift Blade', result = 9, level = 2, ready = false } };
-    sample.party = sample.party or { { who = 'Aster', id = 42, name = 'Savage Blade', result = 13, level = 3, ready = true, tp = 1200 } };
+    sample.party = sample.party or { { who = 'Aster', id = 42, name = 'Savage Blade', result = 13, level = 3, ready = true, tp = 1200, source = 'weaponskill' } };
     sample.incoming = sample.incoming or { { who = 'Bramble', name = 'Raging Rush', breaks = true, why = 'doesn\'t combine' } };
-    sample.spells = sample.spells or { { id = 146, name = 'Fire III', element = 1, cast = 5, fits = true, kind = 'damage' },
-        { id = 29, name = 'Banish II', element = 7, cast = 3.25, fits = true, kind = 'damage' } };
+    sample.spells = sample.spells or { { id = 146, name = 'Fire III', element = 1, cast = 6, fits = true, kind = 'damage' },
+        { id = 29, name = 'Banish II', element = 7, cast = 3.75, fits = true, kind = 'damage' } };
     sample.on_players = sample.on_players or {};
     -- A second mob with a chain of its own, for the list and Skillchain's other mobs.
     local crab = sample.crab or { target = 0x1000002, name = 'Sample Crab', tier = 1, step = 1, chain = 4, bursts = 0, duration = 9, links = 1,

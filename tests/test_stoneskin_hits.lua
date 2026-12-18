@@ -1,9 +1,9 @@
--- A mob's or a pet's Stoneskin goes at the first hit Vantage sees on it for more than 0 damage, and at spikes that hurt it
--- for more than 0. Phoenix takes Stoneskin's share out of a hit, and out of spike damage from a spell or a roll, before it
--- shows the damage, and a mob's own buff sends its wear-off to no one. Weapon Bash deals its damage straight to HP and an
--- absorbed skillchain heals, so neither says anything about it. Gear spikes show their number from before Stoneskin, so
--- spikes from you or a party member count only while the listing shows a spikes effect. An alliance member's Stoneskin
--- isn't read from hits. Real 0x028s through observer.read.
+-- A mob's, a pet's or an alliance member's Stoneskin goes at the first hit Vantage sees on it for more than 0 damage,
+-- and at spikes that hurt it for more than 0. Phoenix takes Stoneskin's share out of a hit, and out of spike damage
+-- from a spell or a roll, before it shows the damage, and a mob's own buff sends its wear-off to no one. Weapon Bash
+-- deals its damage straight to HP and an absorbed skillchain heals, so neither says anything about it. Gear spikes show
+-- their number from before Stoneskin, so spikes from you or a party member count only while the listing shows a spikes
+-- effect. Real 0x028s through observer.read.
 local observer = require('core.observer');
 local catalog = require('core.catalog');
 local SELF, ALLY, FRIEND, MOB, PET = 1001, 1002, 1007, 0x1000123, 0x1000124;
@@ -48,16 +48,17 @@ assert(catalog.duration('skills', 448, 37) == 300, 'Metallic Body lasts 300 seco
 assert(catalog.duration('spells', 54, 37) == 300, 'So does the Stoneskin spell.');
 
 -- Every hit that wakes a mob went through Stoneskin first, at more than 0 (scripts/enum/msg.lua; Sange 77 and Barrage 157 in
--- src/map/enums/msg_basic.h).
-for _, message in ipairs({ 1, 2, 67, 77, 110, 157, 163, 185, 187, 227, 229, 252, 264, 317, 352, 353, 379, 576, 577, 747 }) do
+-- data/enums/msg_basic.yaml).
+for _, message in ipairs({ 1, 2, 67, 77, 110, 157, 163, 185, 187, 227, 229, 252, 264, 274, 281, 317, 352, 353, 379, 576, 577, 747 }) do
     local seen = hit(observer.read(action(ALLY, 1, 0, { { MOB, message, 25 } }), 1, snapshot()));
     assert(seen and seen.entity_id == MOB and seen.unsoaked, 'Message ' .. message .. ' for 25 got through Stoneskin.');
     assert(hit(observer.read(action(ALLY, 1, 0, { { MOB, message, 0 } }), 1, snapshot())) == nil, 'Message ' .. message .. ' for 0 is no hit.');
 end;
--- Weapon Bash, ability 77, wakes a mob but deals its damage straight to HP. Jump, ability 66, goes through Stoneskin.
-local bash = hit(observer.read(action(ALLY, 6, 77, { { MOB, 110, 21 } }), 1, snapshot()));
+-- Weapon Bash, ability 77, wakes a mob but deals its damage straight to HP. Jump, ability 66, goes through Stoneskin. Both
+-- finish as category 3, as a weapon skill does (sql/abilities.sql :86, :97).
+local bash = hit(observer.read(action(ALLY, 3, 77, { { MOB, 110, 21 } }), 1, snapshot()));
 assert(bash and not bash.unsoaked, 'Weapon Bash says nothing about Stoneskin.');
-local jump = hit(observer.read(action(ALLY, 6, 66, { { MOB, 110, 21 } }), 1, snapshot()));
+local jump = hit(observer.read(action(ALLY, 3, 66, { { MOB, 317, 21 } }), 1, snapshot()));
 assert(jump and jump.unsoaked, 'Jump went through it.');
 -- Added damage and the drains went through it, after a swing it soaked whole.
 for _, added in ipairs({ 161, 162, 163, 165, 229 }) do
@@ -86,25 +87,25 @@ assert(bitten and bitten.scope == 'pet' and bitten.unsoaked, 'So did a hit on a 
 local function spikes(target, reaction, param) return action(MOB, 1, 0, { { target, 1, 30, nil, nil, reaction, param } }); end
 for _, effect in ipairs({ 34, 35, 38, 173, 316 }) do
     local seen = hit(observer.read(spikes(SELF, 44, 12), 1, snapshot({ self = { 40, effect } })));
-    assert(seen and seen.entity_id == MOB and seen.unsoaked and seen.spikes_only, 'Spikes with ' .. effect .. ' on you got through.');
+    assert(seen and seen.entity_id == MOB and seen.unsoaked and seen.gentle, 'Spikes with ' .. effect .. ' on you got through.');
     seen = hit(observer.read(spikes(ALLY, 44, 12), 1, snapshot({ ally = { effect } })));
-    assert(seen and seen.entity_id == MOB and seen.unsoaked and seen.spikes_only, 'And with ' .. effect .. ' on a party member.');
+    assert(seen and seen.entity_id == MOB and seen.unsoaked and seen.gentle, 'And with ' .. effect .. ' on a party member.');
 end;
 local drained = hit(observer.read(spikes(SELF, 132, 9), 1, snapshot({ self = { 173 } })));
-assert(drained and drained.entity_id == MOB and drained.unsoaked and drained.spikes_only, 'Dread Spikes draining 9 got through.');
+assert(drained and drained.entity_id == MOB and drained.unsoaked and drained.gentle, 'Dread Spikes draining 9 got through.');
 local round = observer.read(action(PET, 1, 0, { { MOB, 1, 30, nil, nil, 44, 15 } }), 1, snapshot());
 local pet_spiked, mob_hit = hit(round, PET), hit(round, MOB);
-assert(pet_spiked and pet_spiked.scope == 'pet' and pet_spiked.unsoaked and pet_spiked.spikes_only, 'A mob\'s spikes got through your pet\'s.');
-assert(mob_hit and mob_hit.unsoaked and not mob_hit.spikes_only, 'Your pet\'s swing on the mob is a hit.');
+assert(pet_spiked and pet_spiked.scope == 'pet' and pet_spiked.unsoaked and pet_spiked.gentle, 'A mob\'s spikes got through your pet\'s.');
+assert(mob_hit and mob_hit.unsoaked and not mob_hit.gentle, 'Your pet\'s swing on the mob is a hit.');
 local mob_spiked = hit(observer.read(spikes(PET, 44, 15), 1, snapshot()), MOB);
-assert(mob_spiked and mob_spiked.unsoaked and mob_spiked.spikes_only, 'Your pet\'s spikes got through a mob\'s.');
+assert(mob_spiked and mob_spiked.unsoaked and mob_spiked.gentle, 'Your pet\'s spikes got through a mob\'s.');
 -- A counter beside spikes in one round is a hit, in either order.
 local both = hit(observer.read(action(MOB, 1, 0, { { SELF, 1, 30, nil, nil, 44, 12 }, { SELF, 15, 0, nil, nil, 33, 20 } }), 1,
     snapshot({ self = { 34 } })));
-assert(both and both.through and both.unsoaked and not both.spikes_only, 'A counter after spikes is a hit.');
+assert(both and both.through and both.unsoaked and not both.gentle, 'A counter after spikes is a hit.');
 both = hit(observer.read(action(MOB, 1, 0, { { SELF, 15, 0, nil, nil, 33, 20 }, { SELF, 1, 30, nil, nil, 44, 12 } }), 1,
     snapshot({ self = { 34 } })));
-assert(both and both.through and not both.spikes_only, 'So is one before them.');
+assert(both and both.through and not both.gentle, 'So is one before them.');
 -- Spikes for 0, spikes that healed (383) or gave a status (374), gear spikes with no spikes effect listed, and an alliance
 -- member's spikes, whose listing the game doesn't send, say nothing.
 for _, case in ipairs({
@@ -140,7 +141,7 @@ local USED_UP = 'Damage got through, so its Stoneskin was used up.';
 local rows, events = step(10, { metallic(MOB) });
 local row = find(rows, MOB, 37);
 assert(row and row.total == 300 and row.remaining == 300 and row.scope == 'enemy', 'Metallic Body counts down 300 seconds.');
-rows, events = step(11, { action(ALLY, 1, 0, { { MOB, 15, 0 } }), action(ALLY, 1, 0, { { MOB, 1, 0 } }), action(ALLY, 6, 77, { { MOB, 110, 21 } }),
+rows, events = step(11, { action(ALLY, 1, 0, { { MOB, 15, 0 } }), action(ALLY, 1, 0, { { MOB, 1, 0 } }), action(ALLY, 3, 77, { { MOB, 110, 21 } }),
     action(SELF, 3, 0, { { MOB, 185, 0, 288, 0 } }), action(SELF, 3, 0, { { MOB, 185, 0, 390, 60 } }) });
 assert(find(rows, MOB, 37) and not removed(events, MOB, 37), 'A miss, a hit for 0, Weapon Bash and those skillchains leave it.');
 -- The first hit for more than 0 takes it off, and the mob's other effects stay.
@@ -203,10 +204,11 @@ rows, events = step(416, { action(PET, 1, 0, { { MOB, 1, 0, nil, nil, 44, 15 } }
 gone = removed(events, PET, 37);
 assert(not find(rows, PET, 37) and gone and gone.reason == USED_UP, 'A mob\'s spikes for 15 take your pet\'s off.');
 
--- An alliance member's own Stoneskin isn't read from hits, so it keeps its time.
+-- An alliance member's Stoneskin goes the same way, as Phoenix takes its share out of a player's damage too.
 rows = step(500, { action(FRIEND, 4, 54, { { FRIEND, 230, 37 } }) });
 row = find(rows, FRIEND, 37);
 assert(row and row.scope == 'alliance', 'An alliance member\'s Stoneskin.');
 rows, events = step(501, { action(MOB, 1, 0, { { FRIEND, 1, 40 } }) });
-assert(find(rows, FRIEND, 37) and not removed(events, FRIEND, 37), 'A hit on them leaves it.');
-return 'A mob\'s or a pet\'s Stoneskin goes at the first hit or spikes Vantage sees for more than 0, but not at Weapon Bash, an absorbed skillchain or gear spikes';
+gone = removed(events, FRIEND, 37);
+assert(not find(rows, FRIEND, 37) and gone and gone.reason == USED_UP, 'A hit on them for 40 takes it off.');
+return 'A mob\'s, a pet\'s or an alliance member\'s Stoneskin goes at the first hit or spikes Vantage sees for more than 0, but not at Weapon Bash, an absorbed skillchain or gear spikes';
